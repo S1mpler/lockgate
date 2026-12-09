@@ -468,6 +468,23 @@ pre code {
   text-align: center;
 }
 
+/* The mark's artwork fills the middle 56% of its square, so the empty
+   bands above and below are pulled in to keep the hero rhythm even. */
+.hero-mark {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: -24px 0 -20px;
+}
+
+@media (min-width: 640px) {
+  .hero-mark {
+    width: 144px;
+    height: 144px;
+    margin: -32px 0 -24px;
+  }
+}
+
 .h1-code {
   font-family: var(--mono);
   font-weight: 500;

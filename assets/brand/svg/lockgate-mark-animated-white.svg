@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <style>
+    :root { --ink: #fff; --loop: 9s; --swing: cubic-bezier(.5,0,.2,1); }
+    path { fill: var(--ink); }
+
+    .leaf, .fillet, .ship {
+      transform-box: view-box;
+      animation-duration: var(--loop);
+      animation-iteration-count: infinite;
+    }
+
+    /* Each leaf turns about the point where its inner face meets the wall,
+       so when open it lies flat inside the wall and no edge shows. */
+    #leaf-left-top     { transform-origin: 187.77px 144.60px; animation-name: left-top; }
+    #leaf-left-bottom  { transform-origin: 187.77px 367.40px; animation-name: left-bottom; }
+    #leaf-right-top    { transform-origin: 324.23px 144.60px; animation-name: right-top; }
+    #leaf-right-bottom { transform-origin: 324.23px 367.40px; animation-name: right-bottom; }
+
+    /* Fillets shrink into the corner they round as the gate leaves it */
+    .fillet.left  { animation-name: fillet-left; }
+    .fillet.right { animation-name: fillet-right; }
+    #fillet-lt-outer { transform-origin: 145.10px 145.10px; }
+    #fillet-lt-inner { transform-origin: 187.46px 145.10px; }
+    #fillet-lb-outer { transform-origin: 145.10px 366.90px; }
+    #fillet-lb-inner { transform-origin: 187.46px 366.90px; }
+    #fillet-rt-outer { transform-origin: 366.90px 145.10px; }
+    #fillet-rt-inner { transform-origin: 324.54px 145.10px; }
+    #fillet-rb-outer { transform-origin: 366.90px 366.90px; }
+    #fillet-rb-inner { transform-origin: 324.54px 366.90px; }
+
+    #ship { animation-name: sail; }
+
+    /* 0-6% hold with the left gate open
+       6-30% ship sails in and settles in the middle
+       30-40% left gate closes, 44-54% right gate opens
+       54-76% ship sails out to the right
+       76-84% right gate closes, 84-94% left gate opens, loop */
+
+    @keyframes left-top {
+      0%, 30%   { transform: rotate(58.28deg); animation-timing-function: var(--swing); }
+      40%, 84%  { transform: rotate(0deg);     animation-timing-function: var(--swing); }
+      94%, 100% { transform: rotate(58.28deg); }
+    }
+    @keyframes left-bottom {
+      0%, 30%   { transform: rotate(-58.28deg); animation-timing-function: var(--swing); }
+      40%, 84%  { transform: rotate(0deg);      animation-timing-function: var(--swing); }
+      94%, 100% { transform: rotate(-58.28deg); }
+    }
+    @keyframes right-top {
+      0%, 44%   { transform: rotate(0deg);      animation-timing-function: var(--swing); }
+      54%, 76%  { transform: rotate(-58.28deg); animation-timing-function: var(--swing); }
+      84%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes right-bottom {
+      0%, 44%   { transform: rotate(0deg);     animation-timing-function: var(--swing); }
+      54%, 76%  { transform: rotate(58.28deg); animation-timing-function: var(--swing); }
+      84%, 100% { transform: rotate(0deg); }
+    }
+
+    @keyframes fillet-left {
+      0%, 35%   { transform: scale(0); animation-timing-function: cubic-bezier(.3,0,.2,1); }
+      40%, 84%  { transform: scale(1); animation-timing-function: cubic-bezier(.6,0,.8,1); }
+      88%, 100% { transform: scale(0); }
+    }
+    @keyframes fillet-right {
+      0%, 44%   { transform: scale(1); animation-timing-function: cubic-bezier(.6,0,.8,1); }
+      48%, 79%  { transform: scale(0); animation-timing-function: cubic-bezier(.3,0,.2,1); }
+      84%, 100% { transform: scale(1); }
+    }
+
+    @keyframes sail {
+      0%, 6%       { transform: translateX(-350px); animation-timing-function: cubic-bezier(.22,.6,.25,1); }
+      30%, 54%     { transform: translateX(0);      animation-timing-function: cubic-bezier(.6,0,.78,.4); }
+      76%          { transform: translateX(350px);  animation-timing-function: step-end; }
+      76.01%, 100% { transform: translateX(-350px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .leaf, .fillet, .ship { animation: none; }
+    }
+  </style>
+  <defs>
+    <!-- Rounds every join between wall and leaf as the leaf swings,
+         so a leaf never meets a wall at a hard, thin angle -->
+    <filter id="soft-joins" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.2"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 9 -4"/>
+    </filter>
+    <clipPath id="lock-walls"><rect x="0" y="112.74" width="512" height="286.52"/></clipPath>
+    <linearGradient id="horizon" x1="0" x2="512" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.14" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="0.86" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="fade-at-ends" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="url(#horizon)"/>
+    </mask>
+  </defs>
+
+  <g filter="url(#soft-joins)">
+  <path d="M40.38 112.74H471.62A16.18033988749895 16.18033988749895 0 0 1 487.80 128.92V128.92A16.18033988749895 16.18033988749895 0 0 1 471.62 145.10H40.38A16.18033988749895 16.18033988749895 0 0 1 24.20 128.92V128.92A16.18033988749895 16.18033988749895 0 0 1 40.38 112.74Z"/>
+  <path d="M40.38 366.90H471.62A16.18033988749895 16.18033988749895 0 0 1 487.80 383.08V383.08A16.18033988749895 16.18033988749895 0 0 1 471.62 399.26H40.38A16.18033988749895 16.18033988749895 0 0 1 24.20 383.08V383.08A16.18033988749895 16.18033988749895 0 0 1 40.38 366.90Z"/>
+
+  <g clip-path="url(#lock-walls)">
+    <g id="leaf-left-top" class="leaf">
+      <path d="M155.10 128.92L197.46 128.92L131.75 235.24A16.18 16.18 0 0 1 117.99 242.91L113.67 242.91A16.18 16.18 0 0 1 99.90 218.22Z"/>
+      <path id="fillet-lt-outer" class="fillet left" d="M127.16 141.10L127.16 145.10A10.00 10.00 0 0 1 135.67 160.36L139.67 160.36L149.10 141.10Z"/>
+    </g>
+    <g id="leaf-left-bottom" class="leaf">
+      <path d="M155.10 383.08L197.46 383.08L131.75 276.76A16.18 16.18 0 0 0 117.99 269.09L113.67 269.09A16.18 16.18 0 0 0 99.90 293.78Z"/>
+      <path id="fillet-lb-outer" class="fillet left" d="M127.16 370.90L127.16 366.90A10.00 10.00 0 0 0 135.67 351.64L139.67 351.64L149.10 370.90Z"/>
+    </g>
+    <g id="leaf-right-top" class="leaf">
+      <path d="M356.90 128.92L314.54 128.92L380.25 235.24A16.18 16.18 0 0 0 394.01 242.91L398.33 242.91A16.18 16.18 0 0 0 412.10 218.22Z"/>
+      <path id="fillet-rt-outer" class="fillet right" d="M384.84 141.10L384.84 145.10A10.00 10.00 0 0 0 376.33 160.36L372.33 160.36L362.90 141.10Z"/>
+    </g>
+    <g id="leaf-right-bottom" class="leaf">
+      <path d="M356.90 383.08L314.54 383.08L380.25 276.76A16.18 16.18 0 0 1 394.01 269.09L398.33 269.09A16.18 16.18 0 0 1 412.10 293.78Z"/>
+      <path id="fillet-rb-outer" class="fillet right" d="M384.84 370.90L384.84 366.90A10.00 10.00 0 0 1 376.33 351.64L372.33 351.64L362.90 370.90Z"/>
+    </g>
+  </g>
+
+  <path id="fillet-lt-inner" class="fillet left" d="M193.03 141.10L193.03 145.10A10.00 10.00 0 0 0 184.53 149.84L180.53 149.84L183.46 141.10Z"/>
+  <path id="fillet-lb-inner" class="fillet left" d="M193.03 370.90L193.03 366.90A10.00 10.00 0 0 1 184.53 362.16L180.53 362.16L183.46 370.90Z"/>
+  <path id="fillet-rt-inner" class="fillet right" d="M318.97 141.10L318.97 145.10A10.00 10.00 0 0 1 327.47 149.84L331.47 149.84L328.54 141.10Z"/>
+  <path id="fillet-rb-inner" class="fillet right" d="M318.97 370.90L318.97 366.90A10.00 10.00 0 0 0 327.47 362.16L331.47 362.16L328.54 370.90Z"/>
+  </g>
+
+  <g mask="url(#fade-at-ends)">
+    <path id="ship" class="ship" fill-rule="evenodd" d="M167.28 213.64H254.54A110.90 110.90 0 0 1 341.72 256A110.90 110.90 0 0 1 254.54 298.36H167.28A5.0 5.0 0 0 1 162.28 293.36V218.64A5.0 5.0 0 0 1 167.28 213.64ZM183.46 234.82H199.64A5.0 5.0 0 0 1 204.64 239.82V272.18A5.0 5.0 0 0 1 199.64 277.18H183.46A5.0 5.0 0 0 1 178.46 272.18V239.82A5.0 5.0 0 0 1 183.46 234.82Z"/>
+  </g>
+</svg>

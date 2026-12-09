@@ -30,7 +30,7 @@ jobs:
           cp assets/brand/favicon/favicon.ico assets/brand/favicon/favicon.svg \
             assets/brand/favicon/apple-touch-icon.png _site/
           cp assets/brand/svg/lockgate-logo-black.svg assets/brand/svg/lockgate-logo-white.svg \
-            _site/brand/
+            assets/brand/svg/lockgate-mark-animated-white.svg _site/brand/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
