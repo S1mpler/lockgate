@@ -1,14 +1,21 @@
-import type {
-  Answer,
-  CodeResult,
-  CodeTool,
-  Journal,
-  PendingCall,
-  RunOptions,
+import {
+  type Answer,
+  type CodeResult,
+  type CodeTool,
+  codeMode,
+  createRegistry,
+  defaultPolicy,
+  type Journal,
+  type Json,
+  type PendingCall,
+  type RunOptions,
+  type ToolDescriptor,
 } from "@forceps/lockgate-core";
-import type { ToolExecutionOptions } from "ai";
-import { describe, expect, it } from "vitest";
-import { type AiSdkToolOptions, aiSdkTools } from "./ai-sdk-tool.js";
+import { fakeExecutor } from "@forceps/lockgate-testkit";
+import type { Tool } from "ai";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { type AiSdkCall, type AiSdkToolOptions, aiSdkTools } from "./ai-sdk-tool.js";
+import { runDetails } from "./output-shape.js";
 
 const journal: Journal = { formatVersion: 1, runId: "run-1", events: [] };
 
@@ -75,10 +82,16 @@ function codeToolReturning(...results: CodeResult[]): Scripted {
   return scripted;
 }
 
-const toolCall = {
-  toolCallId: "tool-call-1",
-  messages: [],
-} as unknown as ToolExecutionOptions<unknown>;
+const sdkCall: AiSdkCall = { toolCallId: "tool-call-1", messages: [] };
+const toolCall = sdkCall as never;
+
+/** What the AI SDK would send the model for an output it stored, as it asks in each later request. */
+function modelReads(tool: unknown, output: unknown, input: unknown = {}) {
+  const { toModelOutput } = tool as {
+    toModelOutput(options: { toolCallId: string; input: unknown; output: unknown }): unknown;
+  };
+  return toModelOutput({ toolCallId: "tool-call-1", input, output });
+}
 
 function call(code: CodeTool, options?: AiSdkToolOptions, script = "return 1;") {
   const execute = aiSdkTools(code, options).code?.execute;
@@ -97,7 +110,12 @@ describe("aiSdkTools", () => {
   });
 
   it("returns the script's value", async () => {
-    const scripted = codeToolReturning({ status: "completed", value: { total: 12 }, journal });
+    const scripted = codeToolReturning({
+      status: "completed",
+      value: { total: 12 },
+      artifacts: [],
+      journal,
+    });
 
     const output = await call(scripted.code, {}, "return { total: 12 };");
 
@@ -124,7 +142,7 @@ describe("aiSdkTools", () => {
   it("denies a call that needs approval when the host has nobody to ask", async () => {
     const scripted = codeToolReturning(
       { status: "suspended", pending: deleteCustomer, journal },
-      { status: "completed", value: "kept", journal },
+      { status: "completed", value: "kept", artifacts: [], journal },
     );
 
     const output = await call(scripted.code);
@@ -140,7 +158,7 @@ describe("aiSdkTools", () => {
     const scripted = codeToolReturning(
       { status: "suspended", pending: deleteCustomer, journal },
       { status: "suspended", pending: archive, journal },
-      { status: "completed", value: "done", journal },
+      { status: "completed", value: "done", artifacts: [], journal },
     );
     const asked: string[] = [];
 
@@ -161,14 +179,14 @@ describe("aiSdkTools", () => {
   it("passes the abort signal and the host context to every part of the run", async () => {
     const scripted = codeToolReturning(
       { status: "suspended", pending: deleteCustomer, journal },
-      { status: "completed", value: null, journal },
+      { status: "completed", value: null, artifacts: [], journal },
     );
     const { signal } = new AbortController();
     const execute = aiSdkTools(scripted.code, {
-      context: (sdkCall) => ({ user: "ada", toolCallId: sdkCall.toolCallId }),
-    }).code?.execute;
+      context: (received) => ({ user: "ada", toolCallId: received.toolCallId }),
+    }).code.execute;
 
-    await execute?.({ code: "return null;" }, { ...toolCall, abortSignal: signal });
+    await execute?.({ code: "return null;" }, { ...sdkCall, abortSignal: signal } as never);
 
     const expected = { signal, context: { user: "ada", toolCallId: "tool-call-1" } };
     expect(scripted.runOptions).toEqual([expected, expected]);
@@ -182,5 +200,137 @@ describe("aiSdkTools", () => {
     await expect(call(code, { onRun: (run) => runs.push(run) })).rejects.toThrow("boom");
 
     expect(runs).toEqual([failed]);
+  });
+});
+
+describe("aiSdkTools typing and settings", () => {
+  it("types the code tool's input as a code string", () => {
+    const { code } = codeToolReturning();
+
+    expectTypeOf(aiSdkTools(code).code).toEqualTypeOf<Tool<{ code: string }, Json>>();
+  });
+
+  it("passes strict to the code tool, and leaves it unset otherwise", () => {
+    const { code } = codeToolReturning();
+
+    expect(aiSdkTools(code, { strict: true }).code.strict).toBe(true);
+    expect(aiSdkTools(code).code.strict).toBeUndefined();
+  });
+});
+
+describe("aiSdkTools output", () => {
+  const called: Journal = {
+    formatVersion: 2,
+    runId: "run-2",
+    events: ["crm.getCustomer", "billing.listInvoices", "crm.getCustomer"].map((name, index) => ({
+      type: "tool.requested" as const,
+      callId: `call-${index + 1}`,
+      tool: name,
+      input: {},
+      runId: "run-2",
+      seq: index,
+      at: "2026-12-09T00:00:00.000Z",
+    })),
+  };
+  const table = { name: "table", value: { rows: [1, 2] } };
+
+  it("gives the model a script's value as it is: a string as text, the rest as JSON", async () => {
+    const { code } = codeToolReturning();
+    const tool = aiSdkTools(code).code;
+
+    expect(await modelReads(tool, { total: 12 })).toEqual({ type: "json", value: { total: 12 } });
+    expect(await modelReads(tool, "done")).toEqual({ type: "text", value: "done" });
+  });
+
+  it("returns the run's details to the host with runDetails, and the result alone to the model", async () => {
+    const { code } = codeToolReturning({
+      status: "completed",
+      value: { total: 12 },
+      artifacts: [table],
+      journal: called,
+    });
+    const tool = aiSdkTools(code, { output: runDetails }).code;
+
+    const output = await tool.execute?.({ code: "return 1;" }, toolCall);
+
+    expect(output).toEqual({
+      result: { total: 12 },
+      tools: ["crm.getCustomer", "billing.listInvoices"],
+      artifacts: [table],
+    });
+    expect(await modelReads(tool, output)).toEqual({ type: "json", value: { total: 12 } });
+  });
+
+  it("lets the host shape the output and say what the model reads of it", async () => {
+    const { code } = codeToolReturning({
+      status: "completed",
+      value: [1, 2, 3],
+      artifacts: [],
+      journal,
+    });
+    const tool = aiSdkTools(code, {
+      output: {
+        of: (run) => ({ rows: run.value, runId: run.journal.runId }),
+        forModel: (output) => `${(output.rows as number[]).length} rows`,
+      },
+    }).code;
+
+    const output = await tool.execute?.({ code: "return 1;" }, toolCall);
+
+    expect(output).toEqual({ rows: [1, 2, 3], runId: "run-1" });
+    expect(await modelReads(tool, output)).toEqual({ type: "text", value: "3 rows" });
+  });
+});
+
+describe("aiSdkTools with tools the model calls directly", () => {
+  async function invoices() {
+    const listInvoices: ToolDescriptor = {
+      name: "billing.listInvoices",
+      description: "Lists invoices.",
+      input: { type: "object", properties: { customerId: { type: "string" } } },
+      effects: "read",
+      effectsSource: "declared",
+      invoke: async () => [{ amount: 7_000 }, { amount: 1_200 }],
+      toModel: (output, input) => ({
+        count: (output as unknown[]).length,
+        for: (input as { customerId: string }).customerId,
+      }),
+    };
+    const code = codeMode({
+      registry: await createRegistry([listInvoices]),
+      executor: fakeExecutor(),
+      policy: defaultPolicy(),
+      direct: "all",
+    });
+    return code;
+  }
+
+  it("returns the whole output to the host and the tool's toModel of it to the model", async () => {
+    const tool = aiSdkTools(await invoices()).billing_listInvoices;
+    const input = { customerId: "acme" };
+
+    const output = await tool?.execute?.(input as never, toolCall);
+
+    expect(output).toEqual([{ amount: 7_000 }, { amount: 1_200 }]);
+    expect(await modelReads(tool, output, input)).toEqual({
+      type: "json",
+      value: { count: 2, for: "acme" },
+    });
+  });
+
+  it("carries the model's reading in runDetails, so a later request needs no tool to find it", async () => {
+    const tool = aiSdkTools(await invoices(), { output: runDetails }).billing_listInvoices;
+
+    const output = await tool?.execute?.({ customerId: "acme" } as never, toolCall);
+
+    expect(output).toMatchObject({
+      result: [{ amount: 7_000 }, { amount: 1_200 }],
+      modelResult: { count: 2, for: "acme" },
+      tools: ["billing.listInvoices"],
+    });
+    expect(await modelReads(tool, output)).toEqual({
+      type: "json",
+      value: { count: 2, for: "acme" },
+    });
   });
 });

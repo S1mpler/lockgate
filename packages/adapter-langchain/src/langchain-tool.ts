@@ -4,6 +4,7 @@ import {
   type CodeTool,
   type FinishedRun,
   type GateTool,
+  modelValueOf,
   type RunError,
   runToEnd,
 } from "@forceps/lockgate-core";
@@ -63,7 +64,7 @@ function toolFor<HostContext>(
       });
       options.onRun?.(run);
       return run.status === "completed"
-        ? JSON.stringify(run.value)
+        ? JSON.stringify(modelValueOf(run))
         : failure(explain(run.error), code, config);
     },
   });

@@ -16,7 +16,12 @@ const result = await generateText({
 
 `code` is what `codeMode()` returns. `aiSdkTools` returns the code tool under its
 name, `code`, ready for `tools`. With [`direct`](https://s1mpler.github.io/lockgate/docs/guide/direct-tools), the tools the model may call directly come with it. The tool works with `generateText`,
-`streamText` and agents. It needs `ai` version 7.
+`streamText` and agents, on `ai` version 6 and 7. Both run in this package's
+tests.
+
+`tools.code` is typed as a tool that takes `{ code: string }`, so `tools.code`,
+a `toModelOutput` of your own and the UI's tool parts need no cast.
+`aiSdkTools(code, { strict: true })` sets the code tool's `strict`.
 
 ## What the model receives
 
@@ -24,6 +29,41 @@ name, `code`, ready for `tools`. With [`direct`](https://s1mpler.github.io/lockg
 - **A failed run:** a tool error with the message, the line and the code around
   it. This covers type errors, runtime errors, denied tool calls and limits. The
   model can read it and write a fixed script in its next step.
+
+## What your UI gets
+
+By default the tool's output is the value the script returned. A UI usually
+wants more: which tools ran, and what the script
+[showed the user](https://s1mpler.github.io/lockgate/docs/guide/artifacts).
+`runDetails` puts that into the output, and the model still reads the value
+alone:
+
+```ts
+import { aiSdkTools, runDetails } from "@forceps/lockgate-adapter-ai-sdk";
+
+const tools = aiSdkTools(code, { output: runDetails });
+// output: { result, modelResult?, tools: ["fleet.listPositions"], artifacts: [...] }
+```
+
+For another shape, write the two functions yourself:
+
+```ts
+aiSdkTools(code, {
+  output: {
+    of: (run) => ({ result: run.value, tools: toolsCalledIn(run.journal) }),
+    forModel: (output) => output.result,
+  },
+});
+```
+
+`of` builds the output from a completed run, and `forModel` is the tool's
+`toModelOutput`. The AI SDK calls it again when it converts stored messages in a
+later request, so it gets only the output: put into the output what it needs.
+`toolsCalledIn` is from `@forceps/lockgate-core`.
+
+A [direct tool](https://s1mpler.github.io/lockgate/docs/guide/direct-tools#a-large-result)
+with `toModel` returns its whole output to your code, and the model reads the
+summary.
 
 ## Approvals
 
@@ -123,10 +163,20 @@ const registry = await createRegistry([
 ]);
 ```
 
+When your tools are built per request, give the function that builds them:
+`fromAiSdkTools((session) => toolsFor(session), options)`. It runs once when the
+tools load, with a context that throws when read, and once per run with that
+run's host context. So the code tool is built once per process.
+
 - A tool counts as `write` until `effects` names it, by its key in `tools`. A
   warning lists the tools you have not named.
 - `execute` receives the call's id, the run's abort signal and the host context
-  as `context`. `messages` is empty, because a script calls the tool.
+  as `context` (`experimental_context` in AI SDK 6). `messages` is empty,
+  because a script calls the tool.
+- Schemas from Zod 3 and Zod 4 both work: they are read the way the AI SDK
+  reads them.
+- A tool's `toModelOutput` that returns text or JSON becomes the tool's
+  `toModel`, for when the model calls it directly.
 - A tool that streams its progress gives the script its last value.
 - A tool without `execute` and a tool of the model's provider are left out,
   with a warning.

@@ -5,6 +5,7 @@ import {
   type CodeTool,
   type FinishedRun,
   type GateTool,
+  modelValueOf,
   runToEnd,
 } from "@forceps/lockgate-core";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
@@ -103,7 +104,7 @@ function describe(code: GateTool): Tool {
 }
 
 function resultOf(run: FinishedRun): CallToolResult {
-  if (run.status === "completed") return text(JSON.stringify(run.value));
+  if (run.status === "completed") return text(JSON.stringify(modelValueOf(run)));
   const { message, codeExcerpt } = run.error;
   return failure(codeExcerpt ? `${message}\n\n${codeExcerpt}` : message);
 }

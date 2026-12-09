@@ -39,8 +39,11 @@ await generateText({
 });
 ```
 
-Works with `generateText`, `streamText` and agents. Needs `ai` version 7.
-[More](/packages/adapter-ai-sdk)
+Works with `generateText`, `streamText` and agents, on `ai` version 6 and 7.
+`tools.code` is typed, `output: runDetails` gives a UI the tools a script called
+and what it showed, and `strict: true` sets the code tool's `strict`.
+[More](/packages/adapter-ai-sdk), and a
+[chat route with its UI](/guide/nextjs#a-chat-route-and-its-ui).
 
 ## Anthropic SDK
 

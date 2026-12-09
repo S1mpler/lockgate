@@ -17,6 +17,8 @@ export interface FrameworkTool {
   output?: JSONSchema;
   examples?: ToolExample[];
   invoke(input: unknown, ctx: CallContext): Promise<unknown>;
+  /** What the model reads of the output when it calls the tool directly. See `ToolDescriptor`. */
+  toModel?(output: unknown, input: unknown): unknown;
 }
 
 /** A tool the host cannot run, such as one the model's provider runs. */
@@ -83,6 +85,7 @@ function descriptorOf(tool: FrameworkTool, options: FrameworkToolsOptions): Tool
     ...(tool.examples && { examples: tool.examples }),
     ...(options.labels && { labels: options.labels }),
     invoke: tool.invoke,
+    ...(tool.toModel && { toModel: tool.toModel }),
   };
 }
 

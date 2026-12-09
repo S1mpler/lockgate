@@ -11,6 +11,7 @@ import {
   type FinishedRun,
   type GateTool,
   inputOf,
+  modelValueOf,
   type RunError,
   type RunOptions,
   resumeCall,
@@ -144,7 +145,7 @@ function toolFor<HostContext>(
   function outcomeOf(run: FinishedRun): Outcome {
     options.onRun?.(run);
     return run.status === "completed"
-      ? { failed: false, text: JSON.stringify(run.value) }
+      ? { failed: false, text: JSON.stringify(modelValueOf(run)) }
       : { failed: true, text: explain(run.error) };
   }
 

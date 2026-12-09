@@ -45,6 +45,7 @@ bun add @forceps/lockgate
 | `@forceps/lockgate/openai`        | [`@forceps/lockgate-adapter-openai`](/packages/adapter-openai)               |
 | `@forceps/lockgate/openai-agents` | [`@forceps/lockgate-adapter-openai-agents`](/packages/adapter-openai-agents) |
 | `@forceps/lockgate/langchain`     | [`@forceps/lockgate-adapter-langchain`](/packages/adapter-langchain)         |
+| `@forceps/lockgate/next`          | The lists for [`next.config`](/guide/nextjs)                                 |
 
 `codeTool` and `codeMode` from `@forceps/lockgate` let the model write TypeScript
 and check it before a run. With `@forceps/lockgate-core` alone, the model writes plain
@@ -57,7 +58,7 @@ the one you use:
 
 | Adapter       | Install                                   |
 | ------------- | ----------------------------------------- |
-| Vercel AI SDK | `npm install ai@7`                        |
+| Vercel AI SDK | `npm install ai@7`, or `ai@6`             |
 | Anthropic SDK | `npm install @anthropic-ai/sdk@1`         |
 | OpenAI SDK    | `npm install openai@7`                    |
 | OpenAI Agents | `npm install @openai/agents`              |
@@ -73,15 +74,37 @@ Valibot or ArkType. Install the one you already use:
 npm install zod
 ```
 
+Zod 3 validates but cannot produce the JSON Schema the model's types come from.
+Use [`withJsonSchema`](/guide/tools#a-schema-library-that-cannot-produce-json-schema),
+or keep your AI SDK tools and convert them with `fromAiSdkTools`.
+
 ## Only the parts you need
 
-Each piece is also published on its own. Install the scoped packages directly to
-keep the install small, for example core with the QuickJS sandbox and the AI SDK
-adapter:
+`@forceps/lockgate` installs every adapter, both sources and the command line,
+with what they depend on: the MCP SDK and an OpenAPI parser among them. That is
+convenient while you build. For production, install the pieces you import. The
+usual set is core, the sandbox, the compiler and one adapter:
 
 ```sh
-npm install @forceps/lockgate-core @forceps/lockgate-executor-quickjs @forceps/lockgate-adapter-ai-sdk
+npm install @forceps/lockgate-core @forceps/lockgate-executor-quickjs @forceps/lockgate-compiler @forceps/lockgate-adapter-ai-sdk
 ```
+
+```ts
+import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { typescript } from "@forceps/lockgate-compiler";
+import { quickjs } from "@forceps/lockgate-executor-quickjs";
+
+const code = codeMode({
+  registry: await createRegistry(tools),
+  executor: quickjs(),
+  compiler: typescript(),
+  policy: defaultPolicy(),
+});
+```
+
+Importing `codeTool` from `@forceps/lockgate` loads only what a run uses:
+`terminalApprove` loads the command line when it is first called, not when the
+package is imported.
 
 Every package depends only on `@forceps/lockgate-core`, never on another one.
 

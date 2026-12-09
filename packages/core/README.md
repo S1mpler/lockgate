@@ -79,6 +79,25 @@ no sandbox starts. A result too large to return tells the model to use the code
 tool. The prompt does not describe a direct tool twice: the `.d.ts` keeps its
 result type and refers to the tool for the input.
 
+A tool's `toModel(output, input)` is what the model reads of a direct call; the
+run's `value` stays whole and `modelValueOf(run)` gives the one to send.
+`limits.maxDirectOutputBytes` limits what the model reads of a direct call.
+
+## More options of `codeMode`
+
+- `artifacts` gives a script `codemode.show.<name>(value)`: the host reads what
+  a run showed from `artifacts` of its result, and the model gets a note.
+- `inputsDefinedBy` names the definition the model already has of a tool's
+  input, so the prompt does not repeat it.
+- `nullableAsOptional` lets a script leave out a required property that may be
+  `null`.
+- `withJsonSchema(schema, jsonSchema)` is for a schema library that validates
+  but cannot produce JSON Schema, such as Zod 3.
+- `toolsCalledIn(journal)` names the tools a run called.
+
+Object types that repeat in the generated `.d.ts` are declared once and
+referred to by name.
+
 Adapters give a framework all of them at once: `aiSdkTools(code)`,
 `anthropicTools(code)`, `openaiTools(code)`, `openaiAgentsTools(code)`,
 `langchainTools(code)`. `mcpServer(code)` lists them without a change.

@@ -34,6 +34,13 @@ export interface ToolDescriptor {
    * `invoke` for a tool that writes. Without it, a dry run gives the script `null`.
    */
   simulate?(input: unknown, ctx: CallContext): Promise<unknown>;
+  /**
+   * What the model reads of the output when it calls the tool directly: a summary, a count,
+   * the first rows. The host still receives the whole output, for example to show it on screen.
+   * It gets the output and the input as JSON, and must return the same for the same two:
+   * an adapter may call it again in a later request. A script always gets the whole output.
+   */
+  toModel?(output: unknown, input: unknown): unknown;
 }
 
 export interface ToolSource {

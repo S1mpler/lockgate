@@ -143,6 +143,10 @@ agent uses most need no search turn. See [decision 0027](docs/decisions/0027-dir
 
 ## More
 
+- **[Showing results to the user](https://s1mpler.github.io/lockgate/docs/guide/artifacts):**
+  a script puts a table or a chart in front of the person, and the model gets a note.
+- **[Next.js and serverless](https://s1mpler.github.io/lockgate/docs/guide/nextjs):**
+  the configuration, and a chat route with its UI.
 - **[Serve your API to agents](https://s1mpler.github.io/lockgate/docs/guide/serve-your-api):**
   one typed tool per OpenAPI operation, served over MCP with OAuth.
 - **[Dry runs and approved plans](https://s1mpler.github.io/lockgate/docs/guide/policies#dry-runs-and-approved-plans):**

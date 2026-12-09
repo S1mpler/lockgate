@@ -20,6 +20,11 @@ export interface CodeToolOptions<HostContext = unknown>
   executor?: Executor;
   /** Decides about every tool call. Defaults to `defaultPolicy()`: reads run, writes ask, destructive tools are refused. */
   policy?: Policy<HostContext>;
+  /**
+   * Receives what the host should fix after the tools load, such as tools that declare
+   * no output. Defaults to `console.warn`. Pass `() => {}` to silence it.
+   */
+  onWarning?: (message: string) => void;
 }
 
 /**
@@ -30,14 +35,33 @@ export interface CodeToolOptions<HostContext = unknown>
 export async function codeTool<HostContext = unknown>(
   options: CodeToolOptions<HostContext>,
 ): Promise<CodeTool<HostContext>> {
-  const { tools, executor, policy, ...rest } = options;
-  return codeMode({
+  const { tools, executor, policy, onWarning = warnOnConsole, ...rest } = options;
+  const registry = await createRegistry(tools);
+  const code = codeMode({
     compiler: typescript(),
     ...rest,
-    registry: await createRegistry(tools),
+    registry,
     executor: executor ?? (await defaultExecutor()),
     policy: policy ?? defaultPolicy<HostContext>(),
   });
+  const untyped = untypedToolsWarning(code.untypedTools, registry.list().length);
+  if (untyped !== undefined) onWarning(untyped);
+  return code;
+}
+
+const LISTED_NAMES = 10;
+
+function untypedToolsWarning(untyped: readonly string[], toolCount: number): string | undefined {
+  if (untyped.length === 0) return undefined;
+  const shown = untyped.slice(0, LISTED_NAMES).join(", ");
+  const more = untyped.length - LISTED_NAMES;
+  const names = more > 0 ? `${shown} and ${more} more` : shown;
+  return `${untyped.length} of ${toolCount} tools declare no output: ${names}. A script reads their result as "any", so the type check cannot catch a wrong property name and the model has no shape to go on. Give them an output schema.`;
+}
+
+function warnOnConsole(message: string): void {
+  // biome-ignore lint/suspicious/noConsole: a warning the host has not chosen a place for
+  console.warn(`[lockgate] ${message}`);
 }
 
 /** Loaded on first use, so a host with an executor of its own never loads QuickJS. */

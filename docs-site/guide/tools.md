@@ -28,10 +28,39 @@ const refundOrder = defineTool({
 | `input`       | Any [Standard Schema](https://standardschema.dev). Validated before `invoke`. |
 | `output`      | Optional. Gives the model a typed return value instead of `any`.              |
 | `examples`    | Optional. Shown to the model with the function.                               |
+| `toModel`     | Optional. What the model reads when it [calls the tool directly][direct].     |
 | `invoke`      | Runs in your process, never in the sandbox.                                   |
+
+[direct]: /guide/direct-tools#a-large-result
 
 Every dot-separated part of a name must be a JavaScript identifier. Two tools
 cannot share a name, and a tool cannot have the name of a namespace.
+
+### A schema library that cannot produce JSON Schema
+
+lockgate generates the model's types from JSON Schema. Zod 4, Valibot and
+ArkType produce it. Zod 3 validates but does not, so `defineTool` refuses its
+schema with an error that names the way out: give the JSON Schema next to it.
+
+```ts
+import { defineTool, withJsonSchema } from "@forceps/lockgate";
+import { z } from "zod"; // zod 3
+import { zodToJsonSchema } from "zod-to-json-schema";
+
+const input = z.object({ imo: z.string() });
+
+const getVessel = defineTool({
+  name: "fleet.getVessel",
+  description: "Get a vessel by its IMO number.",
+  effects: "read",
+  input: withJsonSchema(input, zodToJsonSchema(input)),
+  invoke: ({ imo }) => fleet.get(imo),
+});
+```
+
+The schema still validates and still types `invoke`. Tools you already have as
+AI SDK tools need none of this: [`fromAiSdkTools`](#tools-you-already-have)
+reads Zod 3 and Zod 4 schemas the way the AI SDK does.
 
 ## Effects
 
@@ -118,6 +147,32 @@ Four things to know:
 - **Some tools are left out**, with a warning: a tool without a function to
   run, and a tool that the model's provider runs, such as web search.
 
+### Tools that close over the request
+
+Many applications build their tools per request, around the session or the
+tenant: `toolsFor(session)`. Give `fromAiSdkTools` that function, and build the
+code tool once per process:
+
+```ts
+const code = await codeTool<Session>({
+  tools: [
+    fromAiSdkTools((session: Session) => toolsFor(session), {
+      namespace: "app",
+      effects: { getVessel: "read" },
+    }),
+  ],
+});
+
+// per request
+aiSdkTools(code, { context: () => session });
+```
+
+The function runs once when the tools load, to read their names and schemas.
+There is no request then, so the context it gets throws when it is read: build
+the tools without touching it, and read it inside `execute`. After that the
+function runs once per run with that run's host context, and the tool it builds
+is the one that executes.
+
 The function gets what lockgate has for a call: the run's abort signal and the
 [host context](#host-context). An AI SDK tool receives the host context as
 `context` and an empty `messages`, because a script calls it, not a model turn.
@@ -165,3 +220,28 @@ declare const codemode: {
 
 `code.typings` holds the exact text, and `code.description` the full prompt of
 the code tool. To write your own prompt, pass `describe` to `codeTool`.
+
+### A smaller prompt
+
+The types are sent on every turn. Three things keep them short:
+
+- **Shapes that repeat are declared once.** An object type that two or more
+  tools share becomes `type Vessel = { ... }` above the API, and the tools refer
+  to it by name. The name comes from the schema's `title`, its key in `$defs`,
+  or the property it sits under. This needs no option.
+- **`inputsDefinedBy`** is for a tool the model also has on its own, outside
+  lockgate, with the same input. The prompt then points at that definition
+  and does not repeat the description and the input type:
+
+  ```ts
+  codeTool({
+    tools,
+    inputsDefinedBy: (tool) => (tool.name === "app.searchPositions" ? "search_positions" : undefined),
+  });
+  ```
+
+  A tool in [`direct`](/guide/direct-tools) is pointed at without this.
+- **`nullableAsOptional: true`** is for schemas written for strict providers,
+  where every property is required and `null` means "not used". A script then
+  names only the properties it uses, and the tool receives `null` for the
+  rest. The policy and the journal see the input with the nulls filled in.

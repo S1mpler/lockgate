@@ -7,6 +7,7 @@ import { APPROVED_PLAN, type PlanApprovals, type PlannedChange } from "../plan/p
 import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
 import { chargeQuotas, type QuotaCheck } from "../quota/charge-quotas.js";
 import type { ToolRegistry } from "../registry/registry.js";
+import { fillNulls } from "../typegen/nullable-inputs.js";
 import type { PendingCall } from "./code-mode.js";
 import { denialMessage, type Replay } from "./replay.js";
 
@@ -22,6 +23,8 @@ export interface ToolBridgeOptions {
   traceContext: TraceContext | undefined;
   replay: Replay | undefined;
   mode: BridgeMode;
+  /** Gives `null` to the required properties a script leaves out and the tool lets be null. */
+  fillNullInputs: boolean;
 }
 
 /**
@@ -81,7 +84,7 @@ export class ToolBridge {
   private async respond(rawRequest: BridgeRequest): Promise<BridgeResponse> {
     if (this.isStopping) return SUSPEND;
 
-    const request = { tool: rawRequest.tool, input: toJson(rawRequest.input) };
+    const request = { tool: rawRequest.tool, input: this.inputOf(rawRequest) };
     const callNumber = ++this.callCount;
     const callId = `call-${callNumber}`;
     const { replay, recorder } = this.options;
@@ -97,6 +100,13 @@ export class ToolBridge {
     }
 
     return this.recordedAnswers?.answer(callId) ?? this.handle(callId, callNumber, request);
+  }
+
+  /** The input as the journal, the policy and the tool get it. */
+  private inputOf(request: BridgeRequest): Json {
+    const input = toJson(request.input);
+    const tool = this.options.fillNullInputs ? this.options.registry.get(request.tool) : undefined;
+    return tool === undefined ? input : fillNulls(tool.input, input);
   }
 
   private async handle(

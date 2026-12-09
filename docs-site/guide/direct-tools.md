@@ -57,6 +57,46 @@ await generateText({
 `approve`, `context` and `onRun` apply to the direct tools as they do to the
 code tool.
 
+## A large result
+
+A direct tool often exists for the UI: its result feeds a map or a table, and
+the model needs only a summary. Two things serve that.
+
+`toModel` on the tool says what the model reads. Your code and your UI get the
+whole output:
+
+```ts
+const searchPositions = defineTool({
+  name: "fleet.searchPositions",
+  description: "Search vessel positions in an area.",
+  effects: "read",
+  input: z.object({ area: z.string() }),
+  output: z.object({ positions: z.array(position) }),
+  toModel: ({ positions }, { area }) =>
+    `${positions.length} positions in ${area}, shown on the map.`,
+  invoke: ({ area }) => fleet.search(area),
+});
+```
+
+It applies to a direct call only. A script that calls the tool gets the whole
+output, because filtering it is what the script is for. Keep `toModel` a pure
+function of the output and the input: a framework may ask for the model's
+reading again in a later request.
+
+`limits.maxDirectOutputBytes` is the limit on what the model reads of a direct
+call. It defaults to `maxOutputBytes`, 64 KiB. With `toModel`, the limit
+applies to the summary, and the whole output is limited only by
+`maxToolOutputBytes`:
+
+```ts
+codeTool({ tools, direct, limits: { maxDirectOutputBytes: 16 * 1024 } });
+```
+
+| Framework     | Where the whole output is                                      |
+| ------------- | -------------------------------------------------------------- |
+| Vercel AI SDK | The tool's output. The model's reading is its `toModelOutput`. |
+| Others        | `value` of the run in `onRun`; `modelValue` is the summary.    |
+
 ## What stays the same
 
 A direct call is a run with one tool call:
@@ -66,9 +106,9 @@ A direct call is a run with one tool call:
 - it can **wait for a person**, and `code.resume` continues it;
 - the time limit and the output limits apply.
 
-No code runs, so no sandbox starts. A result too large for the model becomes an
-error that tells it to call the tool from the code tool and return only the part
-it needs.
+No code runs, so no sandbox starts. A result too large for the model, with no
+`toModel` to shorten it, becomes an error that tells it to call the tool from
+the code tool and return only the part it needs.
 
 You can also run a direct tool yourself:
 

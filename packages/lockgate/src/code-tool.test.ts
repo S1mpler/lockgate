@@ -1,7 +1,7 @@
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { allow, codeTool, defineTool, type RunEvent } from "./index.js";
+import { allow, codeTool, defineTool, type RunEvent, terminalApprove } from "./index.js";
 
 const findCustomer = defineTool({
   name: "crm.find",
@@ -63,6 +63,90 @@ describe("codeTool", () => {
     expect(result).toMatchObject({ status: "completed", value: "renamed" });
     expect(runStarted(result.journal.events)).toMatchObject({ executor: "fake" });
     expect(events).toContain("run.completed");
+  });
+
+  it("tells the host once which tools declare no output, and nothing when all do", async () => {
+    const warnings: string[] = [];
+    const onWarning = (message: string) => warnings.push(message);
+
+    await codeTool({ tools: [findCustomer, renameCustomer], executor: fakeExecutor(), onWarning });
+    await codeTool({ tools: [findCustomer], executor: fakeExecutor(), onWarning });
+
+    expect(warnings).toEqual([
+      '1 of 2 tools declare no output: crm.rename. A script reads their result as "any", so the type check cannot catch a wrong property name and the model has no shape to go on. Give them an output schema.',
+    ]);
+  });
+
+  it("lets a script written as a model writes one pass the type check", async () => {
+    const searchPositions = defineTool({
+      name: "searchPositions",
+      description: "Find open positions.",
+      effects: "read",
+      input: z.object({ sizes: z.array(z.enum(["supramax", "panamax"])), port: z.string() }),
+      output: z.object({ count: z.number() }),
+      invoke: ({ sizes }) => ({ count: sizes.length }),
+    });
+    const code = await codeTool({ tools: [searchPositions] });
+
+    const result = await code.execute({
+      code: `const sizes = ["supramax", "panamax"];
+             const params = place => ({ sizes, port: place });
+             const counts = [];
+             for (const size of sizes) counts.push(await codemode.searchPositions({ sizes: [size], port: "Rotterdam" }));
+             return [counts, await codemode.searchPositions(params("Oslo"))];`,
+    });
+
+    expect(result).toMatchObject({
+      status: "completed",
+      value: [[{ count: 1 }, { count: 1 }], { count: 2 }],
+    });
+  });
+
+  it("still has the tool refuse a value its input does not list, when the script runs", async () => {
+    const searchPositions = defineTool({
+      name: "searchPositions",
+      description: "Find open positions.",
+      effects: "read",
+      input: z.object({ size: z.enum(["supramax", "panamax"]) }),
+      output: z.number(),
+      invoke: () => 1,
+    });
+    const code = await codeTool({ tools: [searchPositions] });
+
+    const result = await code.execute({
+      code: `const size = ["capesize"][0]; return await codemode.searchPositions({ size });`,
+    });
+
+    expect(result).toMatchObject({
+      status: "failed",
+      error: { message: expect.stringContaining("Invalid input") },
+    });
+  });
+});
+
+describe("terminalApprove", () => {
+  it("asks through the terminal code it loads with the first question", async () => {
+    const questions: string[] = [];
+    const approve = terminalApprove({
+      confirm: async (question) => {
+        questions.push(question);
+        return true;
+      },
+    });
+
+    const answer = await approve({
+      callId: "call-1",
+      tool: "crm.rename",
+      input: { id: "42" },
+      effects: "write",
+      effectsSource: "declared",
+      labelsSeen: [],
+      prompt: "Allow crm.rename to make changes?",
+      rule: "ask-before-write",
+    });
+
+    expect(answer).toEqual({ kind: "allow" });
+    expect(questions).toHaveLength(1);
   });
 });
 

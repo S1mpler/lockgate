@@ -1,6 +1,6 @@
 import type { ToolDescriptor } from "../descriptor/descriptor.js";
 import type { ToolRegistry } from "../registry/registry.js";
-import { type DefinedElsewhere, generateTypings } from "../typegen/typings.js";
+import { generateTypings, type TypingsOptions } from "../typegen/typings.js";
 
 /** The function a script calls to read the types of tools the prompt does not show. */
 export const SEARCH_TOOL_NAME = "searchTools";
@@ -18,8 +18,11 @@ export interface Namespace {
  * The host's registry plus `searchTools`. The type check sees every tool,
  * so a script that calls a tool it did not look up still gets precise errors.
  */
-export function withSearchTool(registry: ToolRegistry): ToolRegistry {
-  const searchTool = searchToolFor(registry);
+export function withSearchTool(
+  registry: ToolRegistry,
+  inputs: TypingsOptions["inputs"] = {},
+): ToolRegistry {
+  const searchTool = searchToolFor(registry, inputs);
   const hostTools = () => {
     const tools = registry.list();
     assertNoClash(tools);
@@ -38,16 +41,16 @@ export function withSearchTool(registry: ToolRegistry): ToolRegistry {
 }
 
 /**
- * What the prompt shows of the API in search mode: `searchTools`,
- * and the result types of the tools the model can also call directly.
+ * What the prompt shows of the API in search mode: `searchTools` and the tools
+ * the prompt always shows, such as those the model can also call directly.
  */
 export function searchModeTypings(
   registry: ToolRegistry,
-  direct: ToolDescriptor[],
-  definedElsewhere: DefinedElsewhere,
+  alwaysShown: ToolDescriptor[],
+  options: TypingsOptions,
 ): string {
   assertNoClash(registry.list());
-  return generateTypings([searchToolFor(registry), ...direct], definedElsewhere);
+  return generateTypings([searchToolFor(registry, options.inputs), ...alwaysShown], options);
 }
 
 /** Top-level namespaces with their tool counts, largest first. */
@@ -63,7 +66,7 @@ export function namespacesOf(tools: ToolDescriptor[]): Namespace[] {
     .sort((a, b) => b.toolCount - a.toolCount || a.name.localeCompare(b.name));
 }
 
-function searchToolFor(registry: ToolRegistry): ToolDescriptor {
+function searchToolFor(registry: ToolRegistry, inputs: TypingsOptions["inputs"]): ToolDescriptor {
   return {
     name: SEARCH_TOOL_NAME,
     description: `Returns the TypeScript declarations of the tools that best match the words of the query, at most ${MAX_MATCHES}.`,
@@ -83,7 +86,7 @@ function searchToolFor(registry: ToolRegistry): ToolDescriptor {
     async invoke(input) {
       const { query, limit } = searchInput(input);
       const matches = registry.search(query, Math.min(limit ?? DEFAULT_MATCHES, MAX_MATCHES));
-      if (matches.length > 0) return generateTypings(matches);
+      if (matches.length > 0) return generateTypings(matches, { ...(inputs && { inputs }) });
       const namespaces = namespacesOf(registry.list()).map((namespace) => namespace.name);
       return `No tool matches "${query}". Try other words, or a namespace: ${namespaces.join(", ")}.`;
     },

@@ -1,18 +1,52 @@
-import type { JSONSchema, JSONSchemaObject } from "../json.js";
+import type { JSONSchema, JSONSchemaObject, Json } from "../json.js";
+import { allowsNull } from "./nullable-inputs.js";
+import { resolveLocalRef } from "./schema-refs.js";
+import { type SharedShapes, singular } from "./shared-shapes.js";
 
 const INDENT = "  ";
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+/** How a schema is written as a type, beyond what the schema says. */
+export interface TypeStyle {
+  /**
+   * A string enum also takes any other string. A script then passes a `string` variable
+   * where the schema lists values, and the tool checks the value when it runs.
+   */
+  openEnums?: boolean;
+  /** A required property that may be `null` may also be left out. */
+  nullableAsOptional?: boolean;
+  /** Prints an object shape that repeats across the API by a name, and declares it once. */
+  shapes?: SharedShapes;
+  /** What to call the schema's own shape when it has no title, such as "searchPositions result". */
+  name?: string;
+}
 
 interface Rendering {
   root: JSONSchema;
   depth: number;
   refsBeingResolved: ReadonlySet<string>;
+  style: TypeStyle;
+  /** What the schema being rendered is called where it is used: a property, a definition. */
+  name: string | undefined;
 }
 
+/** Any string, written so that TypeScript keeps the listed values next to it in its messages. */
+const ANY_OTHER_STRING = "(string & {})";
+
 /** Renders a JSON Schema as TypeScript type text. `depth` is the indentation of the line it starts on. */
-export function typeFromSchema(schema: JSONSchema | undefined, depth = 0): string {
+export function typeFromSchema(
+  schema: JSONSchema | undefined,
+  depth = 0,
+  style: TypeStyle = {},
+): string {
   if (schema === undefined) return "unknown";
-  return render(schema, { root: schema, depth, refsBeingResolved: new Set() });
+  return render(schema, {
+    root: schema,
+    depth,
+    refsBeingResolved: new Set(),
+    style,
+    name: style.name,
+  });
 }
 
 export function docComment(lines: string[], depth: number): string {
@@ -35,7 +69,7 @@ function render(schema: JSONSchema, rendering: Rendering): string {
 
   if (schema.$ref !== undefined) return renderRef(schema.$ref, rendering);
   if (schema.const !== undefined) return JSON.stringify(schema.const);
-  if (schema.enum !== undefined) return union(schema.enum.map((value) => JSON.stringify(value)));
+  if (schema.enum !== undefined) return renderEnum(schema.enum, rendering);
   if (schema.anyOf !== undefined) return union(renderAll(schema.anyOf, rendering));
   if (schema.oneOf !== undefined) return union(renderAll(schema.oneOf, rendering));
   if (schema.allOf !== undefined) return renderAll(schema.allOf, rendering).map(group).join(" & ");
@@ -70,6 +104,13 @@ function renderTyped(
   }
 }
 
+function renderEnum(values: Json[], rendering: Rendering): string {
+  const listed = union(values.map((value) => JSON.stringify(value)));
+  const takesAnyString =
+    rendering.style.openEnums === true && values.some((value) => typeof value === "string");
+  return takesAnyString ? `${listed} | ${ANY_OTHER_STRING}` : listed;
+}
+
 function impliedType(schema: JSONSchemaObject): string | undefined {
   if (schema.properties !== undefined || schema.additionalProperties !== undefined) return "object";
   if (schema.items !== undefined || schema.prefixItems !== undefined) return "array";
@@ -81,30 +122,50 @@ function renderArray(schema: JSONSchemaObject, rendering: Rendering): string {
     return `[${renderAll(schema.prefixItems, rendering).join(", ")}]`;
   }
   if (schema.items === undefined) return "unknown[]";
-  return `${group(render(schema.items, rendering))}[]`;
+  const item = { ...rendering, name: singular(rendering.name) };
+  return `${group(render(schema.items, item))}[]`;
 }
 
 function renderObject(schema: JSONSchemaObject, rendering: Rendering): string {
   const properties = Object.entries(schema.properties ?? {});
-  const extra = schema.additionalProperties;
-  const allowsExtraKeys = extra !== undefined && extra !== false;
-
   if (properties.length === 0) {
-    return allowsExtraKeys
+    const extra = schema.additionalProperties;
+    return extra !== undefined && extra !== false
       ? `Record<string, ${render(extra, rendering)}>`
       : "Record<string, unknown>";
   }
 
-  const inner = { ...rendering, depth: rendering.depth + 1 };
-  const indent = INDENT.repeat(inner.depth);
+  const { shapes } = rendering.style;
+  if (shapes === undefined) return renderMembers(schema, rendering);
+
+  const standalone = { ...rendering, depth: 0 };
+  const { shapes: _unnamed, ...styleWithoutNames } = rendering.style;
+  const withoutNames = { ...standalone, style: styleWithoutNames };
+  const name = shapes.nameOf(
+    renderMembers(schema, withoutNames),
+    [typeof schema.title === "string" ? schema.title : undefined, rendering.name],
+    () => renderMembers(schema, standalone),
+  );
+  return name ?? renderMembers(schema, rendering);
+}
+
+function renderMembers(schema: JSONSchemaObject, rendering: Rendering): string {
+  const indent = INDENT.repeat(rendering.depth + 1);
   const required = new Set(schema.required ?? []);
-  const members = properties.map(([name, property]) => {
-    const optional = required.has(name) ? "" : "?";
-    return `${propertyDoc(property, inner.depth)}${indent}${propertyKey(name)}${optional}: ${render(property, inner)};`;
+  const { nullableAsOptional } = rendering.style;
+  const members = Object.entries(schema.properties ?? {}).map(([name, property]) => {
+    const inner = { ...rendering, depth: rendering.depth + 1, name };
+    const mayBeLeftOut =
+      !required.has(name) || (nullableAsOptional === true && allowsNull(property, rendering.root));
+    return `${propertyDoc(property, inner.depth)}${indent}${propertyKey(name)}${mayBeLeftOut ? "?" : ""}: ${render(property, inner)};`;
   });
-  if (allowsExtraKeys) members.push(`${indent}[key: string]: unknown;`);
+  if (allowsExtraKeys(schema)) members.push(`${indent}[key: string]: unknown;`);
 
   return `{\n${members.join("\n")}\n${INDENT.repeat(rendering.depth)}}`;
+}
+
+function allowsExtraKeys(schema: JSONSchemaObject): boolean {
+  return schema.additionalProperties !== undefined && schema.additionalProperties !== false;
 }
 
 function propertyDoc(property: JSONSchema, depth: number): string {
@@ -117,17 +178,11 @@ function renderRef(ref: string, rendering: Rendering): string {
   const isRecursive = rendering.refsBeingResolved.has(ref);
   if (target === undefined || isRecursive) return "unknown";
 
-  return render(target, {
+  return render(target.schema, {
     ...rendering,
+    name: target.name,
     refsBeingResolved: new Set([...rendering.refsBeingResolved, ref]),
   });
-}
-
-function resolveLocalRef(ref: string, root: JSONSchema): JSONSchema | undefined {
-  const match = /^#\/(\$defs|definitions)\/(.+)$/.exec(ref);
-  if (match === null || typeof root === "boolean") return undefined;
-  const [, keyword, name] = match as unknown as [string, "$defs" | "definitions", string];
-  return root[keyword]?.[name];
 }
 
 function renderAll(schemas: JSONSchema[], rendering: Rendering): string[] {

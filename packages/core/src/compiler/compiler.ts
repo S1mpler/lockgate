@@ -18,6 +18,12 @@ export type CompileResult =
 export interface Compiler {
   /** What the model is asked to write. */
   readonly language: "typescript" | "javascript";
+  /**
+   * How the typings a script is checked against may differ from those the model reads.
+   * With `openEnums`, an input that lists string values also takes any `string`, so a script
+   * may pass a variable. The tool then checks the value when it runs.
+   */
+  readonly checkedTypings?: { readonly openEnums: boolean };
   compile(code: string, typings: string): Promise<CompileResult>;
 }
 

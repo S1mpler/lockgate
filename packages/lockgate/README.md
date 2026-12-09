@@ -38,6 +38,25 @@ no executor.
 `await code.close()` closes every source the code tool loaded, such as the
 connection to an MCP server.
 
+`codeTool` warns once, on `console.warn`, when tools declare no output: scripts
+get `any` for their results. Pass `onWarning` to send the warning elsewhere.
+
+## Next.js
+
+`@forceps/lockgate/next` has what `next.config` needs to run lockgate in a
+route or a serverless function. It imports nothing:
+
+```ts
+import { lockgateServerPackages, lockgateTraceFiles } from "@forceps/lockgate/next";
+
+export default {
+  serverExternalPackages: lockgateServerPackages,
+  outputFileTracingIncludes: { "/api/chat": lockgateTraceFiles() },
+};
+```
+
+See [Next.js and serverless](https://s1mpler.github.io/lockgate/docs/guide/nextjs).
+
 ## An `approve` for development
 
 The default policy asks a person before a write. `terminalApprove()` is that

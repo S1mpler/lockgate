@@ -6,7 +6,6 @@ import {
 } from "@forceps/lockgate-core";
 
 export type { TerminalApproveOptions } from "@forceps/lockgate-cli";
-export { terminalApprove } from "@forceps/lockgate-cli";
 export * from "@forceps/lockgate-core";
 
 /** `codeMode` from `@forceps/lockgate-core`, with TypeScript as the default language. */
@@ -18,3 +17,4 @@ export function codeMode<HostContext = unknown>(
 
 export type { CodeToolOptions } from "./code-tool.js";
 export { codeTool } from "./code-tool.js";
+export { terminalApprove } from "./terminal-approve.js";

@@ -4,6 +4,7 @@ import {
   type CodeTool,
   type FinishedRun,
   type GateTool,
+  modelValueOf,
   type RunError,
   runToEnd,
 } from "@forceps/lockgate-core";
@@ -93,7 +94,9 @@ function executeThrough<Context, HostContext>(
       ...(hostContext !== undefined && { context: hostContext }),
     });
     options.onRun?.(run);
-    return run.status === "completed" ? JSON.stringify(run.value) : failure(explain(run.error));
+    return run.status === "completed"
+      ? JSON.stringify(modelValueOf(run))
+      : failure(explain(run.error));
   };
 }
 

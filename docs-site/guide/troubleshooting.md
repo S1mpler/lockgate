@@ -34,6 +34,11 @@ against your tools before it runs. A wrong argument fails the run with the line
 and the compiler's message, and the model usually fixes it in the next turn. The
 journal records it as `compile.rejected`.
 
+The default check accepts what a model writes naturally: a string from a
+variable where a tool wants one of a few values, and a parameter without a type.
+If you chose `typescript({ strictness: "strict" })`, those are errors, each with
+a hint. See [TypeScript or JavaScript](/guide/sandbox#typescript-or-javascript).
+
 If the model keeps getting a type wrong, look at what it reads:
 
 ```sh
@@ -60,7 +65,15 @@ codeTool({ tools, limits: { maxOutputBytes: 256 * 1024 } });
 ```
 
 A [direct call](/guide/direct-tools) that returns too much tells the model to
-use the code tool instead, which can filter the data before it returns.
+use the code tool instead, which can filter the data before it returns. If the
+whole result is for your UI, give the tool a
+[`toModel`](/guide/direct-tools#a-large-result). If a script's result is for the
+person and not the model, let the script [show it](/guide/artifacts).
+
+## It works locally and fails when deployed
+
+A bundler leaves out the sandbox's WebAssembly, which is read from a file. See
+[Next.js and serverless](/guide/nextjs).
 
 ## A resume is refused
 
@@ -74,8 +87,9 @@ With several processes, the default ledger only knows its own process. Pass
 
 ## The run hits the time limit
 
-The default limit is 30 seconds for the whole run, tool calls included. A slow
-tool counts against it. Raise `limits.timeoutMs`, or make the tool faster. The
+The default limit is 30 seconds of wall-clock time for the whole run, tool calls
+included. A slow tool counts against it, and a run that waited for a person
+starts the time again when it resumes. Raise `limits.timeoutMs`, or make the tool faster. The
 QuickJS sandbox has no timers, so a script cannot wait with `setTimeout`.
 
 ## The process does not exit

@@ -29,6 +29,11 @@
       "types": "./dist/quickjs.d.ts",
       "default": "./dist/quickjs.js"
     },
+    "./next": {
+      "lockgate-source": "./src/next.ts",
+      "types": "./dist/next.d.ts",
+      "default": "./dist/next.js"
+    },
     "./mcp": {
       "lockgate-source": "./src/mcp.ts",
       "types": "./dist/mcp.d.ts",

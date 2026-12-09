@@ -2,10 +2,12 @@ import type { Compiler, Diagnostic } from "../compiler/compiler.js";
 import type { Executor, RunLimits, RunResult } from "../executor/executor.js";
 import type { Journal, RunError } from "../journal/events.js";
 import type { Recorder } from "../journal/recorder.js";
-import { byteLength, type Json } from "../json.js";
+import { byteLength, type Json, toJson } from "../json.js";
 import type { Policy } from "../policy/policy.js";
 import type { Quota, QuotaStore } from "../quota/quota.js";
 import type { ToolRegistry } from "../registry/registry.js";
+import { generateTypings } from "../typegen/typings.js";
+import { artifactsIn } from "./artifacts.js";
 import { excerptAround } from "./code-excerpt.js";
 import type { CodeResult, RunOptions } from "./code-mode.js";
 import { buildProgram } from "./program.js";
@@ -26,8 +28,20 @@ export interface ScriptRun {
   replay: Replay | undefined;
   runOptions: RunOptions;
   mode: BridgeMode;
-  /** Replaces the error for a result past `maxOutputBytes`. The default speaks of a script. */
-  tooLarge?: (size: number, limit: number) => string;
+  /** How the inputs of the tools are typed for a script, and filled in when it calls them. */
+  inputs: { nullableAsOptional: boolean };
+  /** Whether the run's result carries what the script showed with the `show` tools. */
+  hasArtifacts: boolean;
+  /** How the run's value reaches the model. The default is a script's value under `maxOutputBytes`. */
+  delivery?: Delivery;
+}
+
+/** The limit on what the model reads of a completed run, and what that is. */
+export interface Delivery {
+  maxBytes: number;
+  tooLarge(size: number, maxBytes: number): string;
+  /** What the model reads in place of the value. Nothing when it reads the value. */
+  forModel: ((value: Json) => unknown) | undefined;
 }
 
 type ProgramRun = Omit<ScriptRun, "compiler">;
@@ -36,7 +50,10 @@ type ProgramRun = Omit<ScriptRun, "compiler">;
 export async function runScript(run: ScriptRun): Promise<CodeResult> {
   const { registry, compiler, code, recorder } = run;
 
-  const compiled = await compiler.compile(code, registry.typings());
+  const checkedTypings = generateTypings(registry.list(), {
+    inputs: { ...run.inputs, openEnums: compiler.checkedTypings?.openEnums === true },
+  });
+  const compiled = await compiler.compile(code, checkedTypings);
   if (compiled.status === "rejected") {
     recorder.record({ type: "compile.rejected", diagnostics: compiled.diagnostics });
     return fail(run, compileError(compiled.diagnostics));
@@ -62,6 +79,7 @@ export async function runProgram(run: ProgramRun, program: string): Promise<Code
     traceContext: run.runOptions.traceContext,
     replay: run.replay,
     mode: run.mode,
+    fillNullInputs: run.inputs.nullableAsOptional,
   });
 
   const result = await runInSandbox(run, program, toolBridge, signal);
@@ -96,7 +114,11 @@ function firstStartOf(journal: Journal): number {
   return started === undefined ? Date.now() : Date.parse(started.at);
 }
 
-function conclude(run: ProgramRun, toolBridge: ToolBridge, result: RunResult): CodeResult {
+function conclude(
+  run: ProgramRun,
+  toolBridge: ToolBridge,
+  result: RunResult,
+): CodeResult | Promise<CodeResult> {
   const { recorder } = run;
 
   if (toolBridge.divergence !== undefined) {
@@ -118,18 +140,36 @@ function conclude(run: ProgramRun, toolBridge: ToolBridge, result: RunResult): C
   }
 }
 
-function complete(run: ProgramRun, value: Json, toolBridge: ToolBridge): CodeResult {
-  const size = byteLength(value);
-  if (size > run.limits.maxOutputBytes) {
-    const tooLarge = run.tooLarge ?? scriptReturnedTooMuch;
-    return fail(run, { message: tooLarge(size, run.limits.maxOutputBytes) });
+async function complete(run: ProgramRun, value: Json, toolBridge: ToolBridge): Promise<CodeResult> {
+  const delivery = run.delivery ?? scriptDelivery(run.limits);
+  let forModel: { modelValue?: Json };
+  try {
+    forModel = delivery.forModel ? { modelValue: toJson(await delivery.forModel(value)) } : {};
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return fail(run, { message: `The tool ran, but its toModel failed: ${reason}` });
+  }
+  const size = byteLength(forModel.modelValue ?? value);
+  if (size > delivery.maxBytes) {
+    return fail(run, { message: delivery.tooLarge(size, delivery.maxBytes) });
   }
   run.recorder.record(
     run.mode.kind === "dry-run"
       ? { type: "run.planned", value, changes: toolBridge.plannedChanges }
-      : { type: "run.completed", value },
+      : { type: "run.completed", value, ...forModel },
   );
-  return { status: "completed", value, journal: run.recorder.journal };
+  const { journal } = run.recorder;
+  return {
+    status: "completed",
+    value,
+    ...forModel,
+    artifacts: run.hasArtifacts ? artifactsIn(journal) : [],
+    journal,
+  };
+}
+
+function scriptDelivery(limits: RunLimits): Delivery {
+  return { maxBytes: limits.maxOutputBytes, tooLarge: scriptReturnedTooMuch, forModel: undefined };
 }
 
 function scriptReturnedTooMuch(size: number, limit: number): string {

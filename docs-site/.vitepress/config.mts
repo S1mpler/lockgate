@@ -62,6 +62,7 @@ const guide: DefaultTheme.SidebarItem[] = [
     items: [
       { text: "Search mode", link: "/guide/search-mode" },
       { text: "Direct tools", link: "/guide/direct-tools" },
+      { text: "Showing results to the user", link: "/guide/artifacts" },
     ],
   },
   {
@@ -70,6 +71,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: "Agent frameworks", link: "/guide/adapters" },
       { text: "MCP servers as tools", link: "/guide/mcp" },
       { text: "Serve your API to agents", link: "/guide/serve-your-api" },
+      { text: "Next.js and serverless", link: "/guide/nextjs" },
       { text: "Testing", link: "/guide/testing" },
       { text: "Command line", link: "/packages/cli" },
       { text: "Troubleshooting", link: "/guide/troubleshooting" },

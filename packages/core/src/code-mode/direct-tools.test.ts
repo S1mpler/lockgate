@@ -8,6 +8,7 @@ import { createRegistry } from "../registry/registry.js";
 import { objectSchema } from "../test-support/schema.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
 import { type CodeModeOptions, type CodeResult, codeMode, type DirectTool } from "./code-mode.js";
+import { modelValueOf } from "./model-value.js";
 import { inputOf, resumeCall, startCall } from "./waiting-call.js";
 
 const CUSTOMER_INPUT: JSONSchemaObject = {
@@ -353,5 +354,127 @@ describe("the code tool, called with the model's input", () => {
     assertStatus(result, "failed");
     expect(result.error.message).toBe('The input needs a "code" string.');
     expect(result.journal.events.map((event) => event.type)).toEqual(["run.failed"]);
+  });
+});
+
+describe("what the model reads of a direct call", () => {
+  async function summarized(overrides: Partial<CodeModeOptions> = {}) {
+    const toModel = vi.fn((output: unknown, input: unknown) => ({
+      count: (output as unknown[]).length,
+      for: (input as { customerId: string }).customerId,
+    }));
+    const listInvoices: ToolDescriptor = {
+      ...tool(
+        "billing.listInvoices",
+        "read",
+        () => [{ amount: 7_000 }, { amount: 1_200 }],
+        INVOICES,
+      ),
+      toModel,
+    };
+    const code = codeMode({
+      registry: await createRegistry([listInvoices]),
+      executor: unsafeInProcessExecutor(),
+      policy: defaultPolicy(),
+      direct: "all",
+      ...overrides,
+    });
+    return { code, toModel, direct: directTool(code, "billing_listInvoices") };
+  }
+
+  it("has a limit of its own, apart from what a script may return", async () => {
+    const { code } = await billing({ limits: { maxOutputBytes: 10, maxDirectOutputBytes: 100 } });
+
+    const direct = await directTool(code, "billing_listInvoices").run({ customerId: "acme" });
+    const script = await code.execute({
+      code: `return await codemode.billing.listInvoices({ customerId: "acme" });`,
+    });
+
+    expect(direct).toMatchObject({ status: "completed", value: [{ amount: 7_000 }] });
+    expect(script).toMatchObject({ status: "failed" });
+  });
+
+  it("is the tool's toModel of the output, while the host gets the whole output", async () => {
+    const { direct } = await summarized();
+
+    const run = await direct.run({ customerId: "acme" });
+
+    assertStatus(run, "completed");
+    expect(run.value).toEqual([{ amount: 7_000 }, { amount: 1_200 }]);
+    expect(run.modelValue).toEqual({ count: 2, for: "acme" });
+    expect(modelValueOf(run)).toEqual({ count: 2, for: "acme" });
+    expect(run.journal.events.at(-1)).toMatchObject({
+      type: "run.completed",
+      modelValue: { count: 2, for: "acme" },
+    });
+  });
+
+  it("is limited as the model reads it, so a large output with a short summary passes", async () => {
+    const { direct } = await summarized({ limits: { maxDirectOutputBytes: 30 } });
+
+    const run = await direct.run({ customerId: "acme" });
+
+    expect(run.status).toBe("completed");
+  });
+
+  it("can be asked for again from the value and the input", async () => {
+    const { direct } = await summarized();
+
+    expect(await direct.forModel([{ amount: 1 }], { customerId: "acme" })).toEqual({
+      count: 1,
+      for: "acme",
+    });
+  });
+
+  it("is the value itself for a tool without toModel, and for a script", async () => {
+    const { code } = await billing();
+
+    const run = await directTool(code, "billing_listInvoices").run({ customerId: "acme" });
+    const fromScript = await code.execute({ code: "return 1;" });
+
+    assertStatus(run, "completed");
+    assertStatus(fromScript, "completed");
+    expect(run.modelValue).toBeUndefined();
+    expect(modelValueOf(run)).toEqual([{ amount: 7_000 }]);
+    expect(modelValueOf(fromScript)).toBe(1);
+    expect(await directTool(code, "billing_listInvoices").forModel(5, {})).toBe(5);
+  });
+
+  it("gives a script the whole output, not the summary", async () => {
+    const { code, toModel } = await summarized();
+
+    const run = await code.execute({
+      code: `return await codemode.billing.listInvoices({ customerId: "acme" });`,
+    });
+
+    expect(run).toMatchObject({
+      status: "completed",
+      value: [{ amount: 7_000 }, { amount: 1_200 }],
+    });
+    expect(toModel).not.toHaveBeenCalled();
+  });
+
+  it("fails the call when toModel throws, and says so", async () => {
+    const { code } = await summarized();
+    const broken: ToolDescriptor = {
+      ...tool("crm.getCustomer", "read", () => "Acme"),
+      toModel: () => {
+        throw new Error("no summary");
+      },
+    };
+    const withBroken = codeMode({
+      registry: await createRegistry([broken]),
+      executor: unsafeInProcessExecutor(),
+      policy: defaultPolicy(),
+      direct: "all",
+    });
+
+    const run = await directTool(withBroken, "crm_getCustomer").run({ customerId: "acme" });
+
+    expect(code.direct).toHaveLength(1);
+    expect(run).toMatchObject({
+      status: "failed",
+      error: { message: "The tool ran, but its toModel failed: no summary" },
+    });
   });
 });

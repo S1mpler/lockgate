@@ -1,5 +1,6 @@
 import type { JSONSchema } from "../json.js";
 import { API_NAME } from "../typegen/typings.js";
+import { SHOW_NAMESPACE } from "./artifacts.js";
 import { type Namespace, SEARCH_TOOL_NAME } from "./search-tools.js";
 
 /** What the prompt says about the API: every tool's types, or how to search for them. */
@@ -11,6 +12,8 @@ export type ApiDescription =
       typings: string;
       /** The names of the tools the model can also call directly, as the model knows them. */
       directTools: string[];
+      /** The names of the artifacts a script can show the user. Empty unless `codeMode` got `artifacts`. */
+      artifacts: string[];
     }
   | {
       kind: "search";
@@ -21,6 +24,8 @@ export type ApiDescription =
       namespaces: Namespace[];
       /** The names of the tools the model can also call directly, as the model knows them. */
       directTools: string[];
+      /** The names of the artifacts a script can show the user. Empty unless `codeMode` got `artifacts`. */
+      artifacts: string[];
     };
 
 const LANGUAGE_NAMES = { typescript: "TypeScript", javascript: "JavaScript" };
@@ -37,6 +42,7 @@ export function describeCodeTool(api: ApiDescription): string {
     "A tool call that fails or is denied throws an Error.",
     "",
     ...(api.directTools.length > 0 ? DIRECT_INSTRUCTIONS : []),
+    ...(api.artifacts.length > 0 ? SHOW_INSTRUCTIONS : []),
     ...(api.kind === "search" ? searchInstructions(api) : []),
     "The API:",
     "",
@@ -49,6 +55,12 @@ export function describeCodeTool(api: ApiDescription): string {
 const DIRECT_INSTRUCTIONS = [
   "Some tools you can also call directly. Do that for one call whose whole result you want.",
   "Write code when a task takes several calls, or when you need only part of a large result.",
+  "",
+];
+
+const SHOW_INSTRUCTIONS = [
+  `\`${API_NAME}.${SHOW_NAMESPACE}\` puts a result in front of the user as it is, without passing through you.`,
+  "Show what the user asked to see, and return only a short note of what you showed, not the data again.",
   "",
 ];
 

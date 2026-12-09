@@ -40,17 +40,25 @@ Every run has limits. Pass the ones you want to change:
 codeTool({ tools, limits: { timeoutMs: 10_000, maxToolCalls: 20 } });
 ```
 
-| Limit                | Default | What it stops                                     |
-| -------------------- | ------- | ------------------------------------------------- |
-| `timeoutMs`          | 30 000  | Endless loops, regular expressions and waits      |
-| `memoryMb`           | 64      | Scripts that use too much memory or nest too deep |
-| `maxToolCalls`       | 100     | Scripts that call tools without end               |
-| `maxOutputBytes`     | 64 KiB  | A return value too large for the model's context  |
-| `maxLogBytes`        | 64 KiB  | Console output kept in the journal                |
-| `maxToolOutputBytes` | 1 MiB   | A tool result too large to bring into the sandbox |
+| Limit                  | Default | What it stops                                      |
+| ---------------------- | ------- | -------------------------------------------------- |
+| `timeoutMs`            | 30 000  | Endless loops, regular expressions and waits       |
+| `memoryMb`             | 64      | Scripts that use too much memory or nest too deep  |
+| `maxToolCalls`         | 100     | Scripts that call tools without end                |
+| `maxOutputBytes`       | 64 KiB  | A return value too large for the model's context   |
+| `maxDirectOutputBytes` | 64 KiB  | The same, for a [direct call](/guide/direct-tools) |
+| `maxLogBytes`          | 64 KiB  | Console output kept in the journal                 |
+| `maxToolOutputBytes`   | 1 MiB   | A tool result too large to bring into the sandbox  |
 
 A run that hits a limit fails with an error that says which limit and where. The
 model can read it and write a better script.
+
+`timeoutMs` is wall-clock time for the whole run: the script and every tool
+call it waits for. A slow tool counts against it, and the run stops at the
+limit even in the middle of a tool call, whose abort signal fires. A run that
+waits for a person stops the clock: when it resumes, it has `timeoutMs` again.
+What a script [shows the user](/guide/artifacts) does not count toward
+`maxOutputBytes`.
 
 ## TypeScript or JavaScript
 
@@ -62,6 +70,25 @@ before the sandbox starts, so a wrong field name costs one cheap round trip:
 The code did not compile:
 line 2: Property 'amont' does not exist on type '{ amount: number; status: "open" | "paid"; }'. Did you mean 'amount'?
 ```
+
+The check is made for scripts a model writes in one go. Two things that
+`strict` TypeScript rejects are accepted, because the tool validates its input
+when the call runs anyway:
+
+- a value from a variable where the tool wants one of a few strings, such as
+  `areas.map((area) => codemode.fleet.search({ area }))`;
+- a parameter or an empty array without a type, such as `const totals = []`.
+
+Wrong tool names, wrong property names and wrong types are still errors. For
+the check an application's own code gets, pass the compiler yourself:
+
+```ts
+import { typescript } from "@forceps/lockgate/compiler";
+
+codeTool({ tools, compiler: typescript({ strictness: "strict" }) });
+```
+
+In `strict`, the two errors above come with a hint that says what to change.
 
 With `@forceps/lockgate-core` alone, the model writes JavaScript. To choose
 explicitly:

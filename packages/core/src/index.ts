@@ -5,6 +5,7 @@ export type {
   ToolCall,
 } from "./bridge/protocol.js";
 export { BRIDGE_FUNCTION_NAME } from "./bridge/protocol.js";
+export type { Artifact, ArtifactDefinition } from "./code-mode/artifacts.js";
 export type {
   CodeModeOptions,
   CodeResult,
@@ -19,6 +20,7 @@ export { codeMode, DEFAULT_LIMITS } from "./code-mode/code-mode.js";
 export type { ApiDescription } from "./code-mode/describe.js";
 export { describeCodeTool } from "./code-mode/describe.js";
 export type { DirectSelection } from "./code-mode/direct-tools.js";
+export { modelValueOf } from "./code-mode/model-value.js";
 export type { ResumeLedger } from "./code-mode/resume-ledger.js";
 export type { Approve, Approvers, FinishedRun } from "./code-mode/run-to-end.js";
 export { runToEnd } from "./code-mode/run-to-end.js";
@@ -46,6 +48,7 @@ export type {
 } from "./descriptor/framework-tools.js";
 export { frameworkTools } from "./descriptor/framework-tools.js";
 export type { StandardSchema } from "./descriptor/standard-schema.js";
+export { withJsonSchema } from "./descriptor/standard-schema.js";
 export type {
   Executor,
   ExecutorCapabilities,
@@ -66,6 +69,7 @@ export type {
 export { isReadableJournalVersion, JOURNAL_FORMAT_VERSION } from "./journal/events.js";
 export { labelsOf } from "./journal/labels.js";
 export type { EventListener } from "./journal/recorder.js";
+export { toolsCalledIn } from "./journal/tools-called.js";
 export type { JSONSchema, JSONSchemaObject, Json } from "./json.js";
 export { describePlan } from "./plan/describe-plan.js";
 export type { ApprovePlan, Plan, PlannedChange, PlanResult } from "./plan/plan.js";
