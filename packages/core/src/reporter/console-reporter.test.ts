@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { codeMode } from "../code-mode/code-mode.js";
+import { runToEnd } from "../code-mode/run-to-end.js";
 import type { ToolDescriptor } from "../descriptor/descriptor.js";
 import { defaultPolicy } from "../policy/default-policy.js";
 import { createRegistry } from "../registry/registry.js";
@@ -94,6 +95,49 @@ describe("consoleReporter", () => {
         "run resumed: crm.archive deny (Not today.)",
       ]),
     );
+  });
+
+  it("tells the developer to pass approve when the policy asked and nobody could answer", async () => {
+    const { code, text } = await reported();
+
+    await runToEnd(code, { code: "return await codemode.crm.archive({});" });
+
+    expect(text()).toEqual(
+      expect.arrayContaining([
+        "run resumed: crm.archive deny (This call needs a human's approval, and this application has nobody to ask.)",
+        `    hint: the policy asked a person, and the adapter has no "approve" function. Pass "approve", or answer in a later request with the adapter's start and resume.`,
+      ]),
+    );
+  });
+
+  it("tells the developer to add a rule when no rule of the policy matched", async () => {
+    const lines: string[] = [];
+    const code = codeMode({
+      registry: await createRegistry([tool("crm.find", "read", async () => "found")]),
+      executor: unsafeInProcessExecutor(),
+      policy: [],
+      onEvent: consoleReporter({ write: (line) => lines.push(line) }),
+    });
+
+    await code.execute({ code: "return await codemode.crm.find({});" });
+
+    expect(lines.map((line) => line.slice(line.indexOf("] ") + 2))).toEqual(
+      expect.arrayContaining([
+        "    policy: deny (No policy rule allows this call.) [no-matching-rule]",
+        "    hint: no rule of the policy matched this call, and lockgate denies what no rule allows. Add a rule for it, or end the policy with ...defaultPolicy().",
+      ]),
+    );
+  });
+
+  it("gives no hint about a denial that a person or a rule chose", async () => {
+    const { code, text } = await reported();
+
+    await runToEnd(code, { code: "return await codemode.crm.archive({});" }, () => ({
+      kind: "deny",
+      reason: "Not today.",
+    }));
+
+    expect(text().filter((line) => line.includes("hint:"))).toEqual([]);
   });
 
   it("prints why the compiler rejected the code, one problem per line", async () => {

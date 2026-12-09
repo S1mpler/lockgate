@@ -72,6 +72,57 @@ await refundOrder.invoke({ id: "42" }, ctx); // input and result are typed
 sandbox or the journal, so a script cannot read or forge it. Each adapter has a
 `context` option to fill it; see [Agent frameworks](/guide/adapters).
 
+## Tools you already have
+
+An agent that exists already has tools in the format of its framework. Three
+adapters turn them into lockgate tools, so you do not write them twice:
+
+```ts
+import { fromAiSdkTools } from "@forceps/lockgate/ai-sdk";
+import { fromLangChainTools } from "@forceps/lockgate/langchain";
+import { fromOpenAIAgentsTools } from "@forceps/lockgate/openai-agents";
+
+const registry = await createRegistry([
+  fromAiSdkTools(tools, {
+    namespace: "app",
+    effects: { getVessel: "read", listVessels: "read" },
+  }),
+]);
+```
+
+Each tool keeps its description, its schemas and its function. A script calls
+it as `codemode.app.getVessel(...)`. A name that is not a JavaScript identifier
+is changed to one: `get-vessel` becomes `getVessel`.
+
+| Option      | Purpose                                                                        |
+| ----------- | ------------------------------------------------------------------------------ |
+| `namespace` | Required. The namespace scripts call the tools under.                          |
+| `effects`   | The effect of each tool, by the name it has in the framework.                  |
+| `labels`    | Labels for the output of these tools, for [data-flow rules](/guide/policies).  |
+| `onWarning` | Receives what you should fix after the tools load. Defaults to `console.warn`. |
+
+Four things to know:
+
+- **A tool counts as `write` until you say otherwise.** The framework does not
+  say what a tool can do, so lockgate assumes it changes something, and the
+  default policy asks a person before each call. Name the tools that only read
+  in `effects`. A warning lists the ones you have not named.
+- **Give the model the code tool in place of these tools.** A tool the model
+  can still call on its own passes no policy and is not in the journal. For
+  tools the model should call without a script, use
+  [direct tools](/guide/direct-tools).
+- **The framework's own approval is not read.** `needsApproval` on an AI SDK or
+  Agents SDK tool has no effect here. The policy decides about every call.
+- **Some tools are left out**, with a warning: a tool without a function to
+  run, and a tool that the model's provider runs, such as web search.
+
+The function gets what lockgate has for a call: the run's abort signal and the
+[host context](#host-context). An AI SDK tool receives the host context as
+`context` and an empty `messages`, because a script calls it, not a model turn.
+
+The Anthropic and OpenAI SDKs describe tools but do not hold a function to run,
+so there is nothing to convert. Write those tools with `defineTool`.
+
 ## The registry
 
 ```ts

@@ -146,6 +146,11 @@ export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
   readonly typings: string;
   /** The tools the model may also call directly. Empty unless `codeMode` got `direct`. */
   readonly direct: readonly DirectTool<HostContext>[];
+  /**
+   * Names of the tools that declare no output. A script reads their result as `any`, so the
+   * type check cannot catch a wrong property name before the run. Give them an `output` schema.
+   */
+  readonly untypedTools: readonly string[];
   execute(input: { code: string }, options?: RunOptions<HostContext>): Promise<CodeResult>;
   /**
    * Dry-runs a script: reads run, writes are simulated with the tool's `simulate`, and the
@@ -217,6 +222,12 @@ export function codeMode<HostContext = unknown>(
     },
     get direct() {
       return directDescriptors().map(directTool);
+    },
+    get untypedTools() {
+      return options.registry
+        .list()
+        .filter((tool) => tool.output === undefined)
+        .map((tool) => tool.name);
     },
 
     async run(input, runOptions) {

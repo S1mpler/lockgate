@@ -444,6 +444,9 @@ importers:
       '@forceps/lockgate-adapter-openai-agents':
         specifier: workspace:*
         version: link:../adapter-openai-agents
+      '@forceps/lockgate-cli':
+        specifier: workspace:*
+        version: link:../cli
       '@forceps/lockgate-compiler':
         specifier: workspace:*
         version: link:../compiler
@@ -463,6 +466,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.18.0
         version: 1.18.0(zod@4.6.7)
+      '@forceps/lockgate-testkit':
+        specifier: workspace:*
+        version: link:../testkit
       '@langchain/core':
         specifier: ^1.5.3
         version: 1.5.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.71.0(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)

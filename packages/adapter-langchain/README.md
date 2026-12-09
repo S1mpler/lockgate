@@ -68,3 +68,26 @@ This does not use LangGraph's `interrupt` or the human-in-the-loop middleware.
 Those stop before a tool runs. lockgate asks in the middle of a script, about
 one call inside it. Approval in a later request is not built for this adapter
 yet.
+
+## The tools you already have
+
+`fromLangChainTools` turns the tools of your application into lockgate tools,
+so scripts can call them:
+
+```ts
+import { createRegistry } from "@forceps/lockgate-core";
+import { fromLangChainTools } from "@forceps/lockgate-adapter-langchain";
+
+const registry = await createRegistry([
+  fromLangChainTools(tools, { namespace: "app", effects: { get_vessel: "read" } }),
+]);
+```
+
+- A tool counts as `write` until `effects` names it, by the tool's `name`. A
+  warning lists the tools you have not named.
+- The tool is invoked with the run's abort signal and the host context as
+  `context`. LangChain validates the input against the tool's schema.
+- LangChain tools declare no output, so a script reads their result as `any`.
+
+Give the model the code tool in place of these tools. A tool the model calls on
+its own passes no policy.

@@ -50,16 +50,9 @@ The adapters need the SDK of their framework, for example `ai`, `openai` or
 ## Usage
 
 ```ts
-import {
-  codeMode,
-  consoleReporter,
-  createRegistry,
-  defaultPolicy,
-  defineTool,
-} from "@forceps/lockgate";
+import { codeTool, consoleReporter, defineTool } from "@forceps/lockgate";
 import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
 import { mcp } from "@forceps/lockgate/mcp";
-import { quickjs } from "@forceps/lockgate/quickjs";
 
 const getVessel = defineTool({
   name: "fleet.getVessel",
@@ -69,19 +62,36 @@ const getVessel = defineTool({
   invoke: ({ imo }) => fleet.get(imo),
 });
 
-const registry = await createRegistry([mcp("https://crm.example.com/mcp"), getVessel]);
-
-const code = codeMode({
-  registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
+const code = await codeTool({
+  tools: [mcp("https://crm.example.com/mcp"), getVessel],
   onEvent: consoleReporter(), // prints every step of a run, live
 });
 
 await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: stepCountIs(10) });
 ```
 
+`codeTool` is the common setup in one call: the QuickJS sandbox, a type check of
+the model's code, and the default policy, which runs reads, asks a person before
+writes and refuses destructive tools. `codeMode` takes each of these parts from
+you. To start from a file that runs, use `npx lockgate init`.
+
 Every adapter has a runnable example in [`examples/`](examples).
+
+## Keep the tools you have
+
+Tools you already wrote for the AI SDK, LangChain or the OpenAI Agents SDK go in
+as they are. Say which ones only read; the rest count as writes:
+
+```ts
+import { fromAiSdkTools } from "@forceps/lockgate/ai-sdk";
+
+const code = await codeTool({
+  tools: [fromAiSdkTools(tools, { namespace: "app", effects: { getVessel: "read" } })],
+});
+```
+
+Then give the model the code tool in place of those tools. See
+[tools you already have](https://s1mpler.github.io/lockgate/docs/guide/tools#tools-you-already-have).
 
 ## Does it save tokens?
 

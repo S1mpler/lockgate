@@ -1,6 +1,6 @@
 # Quick start
 
-This page builds a working code tool in four steps and hands it to a model with
+This page builds a working code tool in three steps and hands it to a model with
 the Vercel AI SDK. Every other framework works the same way; only the last step
 changes. See [Agent frameworks](/guide/adapters).
 
@@ -36,35 +36,48 @@ const listInvoices = defineTool({
 
 The name becomes the path in the script: `codemode.crm.listCustomers(...)`.
 
-## 2. Create the registry
+If your agent already has tools for the AI SDK, LangChain or the OpenAI Agents
+SDK, you do not need to write them again. See
+[tools you already have](/guide/tools#tools-you-already-have).
 
-The registry collects tools from code and from [MCP servers](/guide/mcp), and
-generates the TypeScript API the model sees.
-
-```ts
-import { createRegistry } from "@forceps/lockgate";
-
-const registry = await createRegistry([listCustomers, listInvoices]);
-```
-
-## 3. Create the code tool
+## 2. Create the code tool
 
 ```ts
-import { codeMode, consoleReporter, defaultPolicy } from "@forceps/lockgate";
-import { quickjs } from "@forceps/lockgate/quickjs";
+import { codeTool, consoleReporter } from "@forceps/lockgate";
 
-const code = codeMode({
-  registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
+const code = await codeTool({
+  tools: [listCustomers, listInvoices],
   onEvent: consoleReporter(), // prints every step of a run, live
 });
 ```
 
-- `executor` is the sandbox that runs the model's script. See [Sandbox and limits](/guide/sandbox).
-- `policy` decides about every tool call. The default allows reads, asks before
-  writes and refuses destructive tools. See [Policies and approvals](/guide/policies).
+- `tools` takes tools from code and tool sources, such as an [MCP server](/guide/mcp).
 - `onEvent` receives every event of a run. See [Events and the journal](/guide/events).
+
+`codeTool` fills in the rest of the common setup:
+
+- **The sandbox** is QuickJS. See [Sandbox and limits](/guide/sandbox).
+- **The policy** is the default one: reads run, writes ask a person, destructive
+  tools are refused. See [Policies and approvals](/guide/policies).
+- **The model writes TypeScript**, and it is type-checked against your tools
+  before it runs.
+
+Pass `executor` or `policy` to replace a default. Every other option of
+`codeMode` works here too.
+
+### Each part by hand
+
+`codeTool` is a short form of `codeMode`, which takes each part from you. The
+other guides use this form, because it shows where each part goes:
+
+```ts
+import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate";
+import { quickjs } from "@forceps/lockgate/quickjs";
+
+const registry = await createRegistry([listCustomers, listInvoices]);
+
+const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy() });
+```
 
 You can look at what the model will see:
 
@@ -73,7 +86,7 @@ code.description; // the tool's prompt
 code.typings; // the generated .d.ts
 ```
 
-## 4. Give it to the model
+## 3. Give it to the model
 
 ```ts
 import { generateText, stepCountIs } from "ai";

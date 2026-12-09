@@ -71,3 +71,30 @@ string, `code`, and fits strict mode unchanged.
 
 The SDK traces tool calls unless you turn tracing off. A trace holds the script
 and its result. lockgate's journal is separate and stays in your process.
+
+## The tools you already have
+
+`fromOpenAIAgentsTools` turns the function tools of your application into
+lockgate tools, so scripts can call them:
+
+```ts
+import { createRegistry } from "@forceps/lockgate-core";
+import { fromOpenAIAgentsTools } from "@forceps/lockgate-adapter-openai-agents";
+
+const registry = await createRegistry([
+  fromOpenAIAgentsTools(tools, { namespace: "app", effects: { get_vessel: "read" } }),
+]);
+```
+
+- A tool counts as `write` until `effects` names it, by the tool's `name` as
+  the SDK holds it. A warning lists the tools you have not named.
+- The tool is invoked with a `RunContext` that holds the host context, and the
+  run's abort signal.
+- Hosted, computer, shell and patch tools are left out, with a warning.
+- `needsApproval` is not read. lockgate's policy decides about every call.
+- The SDK turns an error a tool throws into text for the model, so a script
+  receives that text as the tool's result. Make the tool with
+  `errorFunction: null` to fail the call instead.
+
+Give the agent the code tool in place of these tools. A tool the model calls on
+its own passes no policy.

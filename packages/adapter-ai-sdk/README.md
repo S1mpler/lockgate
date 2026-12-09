@@ -107,3 +107,29 @@ each policy decision and the result.
 ```ts
 aiSdkTool(code, { onRun: (run) => auditLog.write(run.journal) });
 ```
+
+## The tools you already have
+
+`fromAiSdkTools` turns the tools of your application into lockgate tools, so
+scripts can call them:
+
+```ts
+import { createRegistry } from "@forceps/lockgate-core";
+import { fromAiSdkTools } from "@forceps/lockgate-adapter-ai-sdk";
+
+const registry = await createRegistry([
+  fromAiSdkTools(tools, { namespace: "app", effects: { getVessel: "read" } }),
+]);
+```
+
+- A tool counts as `write` until `effects` names it, by its key in `tools`. A
+  warning lists the tools you have not named.
+- `execute` receives the call's id, the run's abort signal and the host context
+  as `context`. `messages` is empty, because a script calls the tool.
+- A tool that streams its progress gives the script its last value.
+- A tool without `execute` and a tool of the model's provider are left out,
+  with a warning.
+- `needsApproval` is not read. lockgate's policy decides about every call.
+
+Give the model the code tool in place of these tools. A tool the model calls on
+its own passes no policy.
