@@ -14,4 +14,8 @@ One install for the common setup. It re-exports the scoped packages:
 
 Install the scoped packages directly if you want only some of them.
 
-Not implemented yet. See the [roadmap](../../docs/roadmap.md).
+`codeMode` from this package uses the TypeScript compiler by default. With
+`@lockgate/core` alone, the default is plain JavaScript.
+
+`lockgate/mcp` and `lockgate/ai-sdk` are empty for now. See the
+[roadmap](../../docs/roadmap.md).
