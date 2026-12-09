@@ -175,3 +175,60 @@ be resumed only once; with several processes, pass `codeMode({ resumes })`
 backed by a shared store. Build `context` again at `resume` and check there that
 the person who answers may do so.
 :::
+
+## Quotas
+
+A rule decides one call. A quota counts calls across runs: at most so many per
+tenant, per user or per API key in a window of time. Give `codeMode` a list of
+quotas. Each one reads its key from the host context:
+
+```ts
+const code = codeMode<Session>({
+  registry,
+  executor,
+  policy,
+  quotas: [
+    {
+      name: "calls-per-tenant",
+      key: (_call, ctx) => ctx.context.tenantId,
+      max: 10_000,
+      windowMs: 24 * 60 * 60 * 1000,
+    },
+    {
+      name: "refunds-per-user",
+      tools: "billing.refund",
+      key: (_call, ctx) => ctx.context.userId,
+      max: 20,
+      windowMs: 60 * 60 * 1000,
+    },
+  ],
+  quotaStore: redisQuotaStore, // shared by all your processes
+});
+```
+
+A quota is checked after the policy allows a call, and before the tool runs. So
+denied calls cost nothing, and a call that waits for a human is charged when it
+runs after the approval. A call past a quota fails, and the script receives
+which quota refused it and when it resets, so the model can stop or tell the
+user. Return nothing from `key` to leave a call out, for example for your own
+staff. A `units` function makes some calls cost more than one.
+
+The default store counts in the memory of the process. With several processes,
+pass a `quotaStore` whose `charge` checks and adds in one atomic step, such as a
+Lua script in Redis. If the store throws, the call does not run.
+
+### Metering
+
+Each charge is a `quota.charged` event in the journal. `usageOf(journal)` sums
+the units by quota, so `onRun` can send them to your billing:
+
+```ts
+import { usageOf } from "@forceps/lockgate";
+
+aiSdkTool(code, {
+  context: () => session,
+  onRun: (run) => billing.record(session.tenantId, usageOf(run.journal)),
+});
+```
+
+The key of a quota comes from the host context, so it is not in the journal.

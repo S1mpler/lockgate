@@ -1,4 +1,4 @@
-# 0029. Serve an existing API to agents: OpenAPI source, MCP over HTTP with OAuth, scopes in the policy
+# 0030. Serve an existing API to agents: OpenAPI source, MCP over HTTP with OAuth, scopes in the policy
 
 Status: accepted
 Date: 2026-12-09

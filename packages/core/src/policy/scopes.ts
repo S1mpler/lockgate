@@ -1,7 +1,7 @@
 import type { ToolCall } from "../bridge/protocol.js";
 import type { CallContext, Effects } from "../descriptor/descriptor.js";
 import type { PolicyRule } from "./policy.js";
-import { assertPatternsValid, matchesTool } from "./rules.js";
+import { matchesTool, validateToolPattern } from "./rules.js";
 
 type Scopes = string | readonly string[];
 
@@ -29,7 +29,7 @@ export function requireScopes<HostContext = unknown>(
   required: ScopeRequirements,
   options: RequireScopesOptions<HostContext>,
 ): PolicyRule<HostContext> {
-  for (const pattern of Object.keys(required.tools ?? {})) assertPatternsValid(pattern);
+  for (const pattern of Object.keys(required.tools ?? {})) validateToolPattern(pattern);
 
   return {
     name: options.name ?? "require-scopes",

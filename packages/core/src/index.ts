@@ -47,7 +47,7 @@ export type {
   SandboxLog,
   ScriptFailure,
 } from "./executor/executor.js";
-export type { Journal, RunError, RunEvent, RunEventBody } from "./journal/events.js";
+export type { Journal, QuotaFacts, RunError, RunEvent, RunEventBody } from "./journal/events.js";
 export { JOURNAL_FORMAT_VERSION } from "./journal/events.js";
 export type { EventListener } from "./journal/recorder.js";
 export type { JSONSchema, JSONSchemaObject, Json } from "./json.js";
@@ -61,6 +61,8 @@ export type { AskOptions, DenyOptions, RuleOptions, ToolPattern } from "./policy
 export { allow, ask, deny } from "./policy/rules.js";
 export type { RequireScopesOptions, ScopeRequirements } from "./policy/scopes.js";
 export { requireScopes } from "./policy/scopes.js";
+export type { Quota, QuotaCharge, QuotaChargeRequest, QuotaStore } from "./quota/quota.js";
+export { usageOf } from "./quota/usage.js";
 export type { ToolRegistry } from "./registry/registry.js";
 export { createRegistry } from "./registry/registry.js";
 export type { ConsoleReporterOptions } from "./reporter/console-reporter.js";
