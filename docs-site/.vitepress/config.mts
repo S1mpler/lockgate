@@ -34,6 +34,8 @@ const packages: DefaultTheme.SidebarItem[] = [
   { text: "adapter-openai-agents", link: "/packages/adapter-openai-agents" },
   { text: "adapter-langchain", link: "/packages/adapter-langchain" },
   { text: "testkit", link: "/packages/testkit" },
+  { text: "otel", link: "/packages/otel" },
+  { text: "cli", link: "/packages/cli" },
 ];
 
 const guide: DefaultTheme.SidebarItem[] = [
@@ -67,6 +69,8 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: "Agent frameworks", link: "/guide/adapters" },
       { text: "MCP servers as tools", link: "/guide/mcp" },
       { text: "Testing", link: "/guide/testing" },
+      { text: "Command line", link: "/packages/cli" },
+      { text: "Troubleshooting", link: "/guide/troubleshooting" },
       { text: "Runnable examples", link: "/examples/" },
     ],
   },

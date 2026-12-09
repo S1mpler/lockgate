@@ -26,6 +26,8 @@ const documentedPackages = [
   "adapter-openai-agents",
   "adapter-langchain",
   "testkit",
+  "otel",
+  "cli",
 ];
 
 /** Files in /docs that are an index of their own folder; the site has its own navigation. */

@@ -1,0 +1,78 @@
+# Troubleshooting
+
+The surprises people meet first, and what to change.
+
+## Every tool call is denied
+
+lockgate fails closed. A call is denied when:
+
+- **No rule answers it.** The journal shows the rule `no-matching-rule`. Add a
+  rule, or end the policy with `...defaultPolicy()`.
+- **The policy asked and nobody answered.** A rule answered `ask`, and the
+  adapter has no `approve` function, so the answer is no. Pass `approve`, or
+  use the adapter's `start` and `resume` to answer in a later request. See
+  [Approvals](/guide/policies#approvals).
+- **The tools came from an MCP server.** Every MCP tool counts as a `write`
+  until you declare its effect, so the default policy asks before each one.
+  `mcp` warns about this when the tools load. See
+  [Effects](/guide/mcp#effects-every-mcp-tool-writes-until-you-say-otherwise).
+
+To see which rule decided, test the policy alone:
+
+```ts
+await checkPolicy(policy, { tool: "crm.update", effects: "write" });
+// { kind: "ask", prompt: "Allow crm.update to make changes?", rule: "ask-before-write" }
+```
+
+## The model's code does not compile
+
+With `@forceps/lockgate`, the model writes TypeScript and it is type-checked
+against your tools before it runs. A wrong argument fails the run with the line
+and the compiler's message, and the model usually fixes it in the next turn. The
+journal records it as `compile.rejected`.
+
+If the model keeps getting a type wrong, look at what it reads:
+
+```sh
+npx lockgate typings lockgate.config.ts
+```
+
+Better descriptions and `examples` on the tool help more than a longer prompt.
+
+## The output is too large
+
+A run fails when the script returns more than `maxOutputBytes` (64 KB), or a
+tool returns more than `maxToolOutputBytes` (1 MB). Ask the model to return only
+what it needs, or raise the limit:
+
+```ts
+codeMode({ registry, executor, policy, limits: { maxOutputBytes: 256 * 1024 } });
+```
+
+A [direct call](/guide/direct-tools) that returns too much tells the model to
+use the code tool instead, which can filter the data before it returns.
+
+## A resume is refused
+
+Each pause can be resumed once. A second `resume` of the same journal gives a
+failed run, `The call … was already resumed`, and does not run the call again.
+This protects you from running an approved payment twice when a request is
+retried.
+
+With several processes, the default ledger only knows its own process. Pass
+`codeMode({ resumes })` with a ledger backed by a shared store.
+
+## The run hits the time limit
+
+The default limit is 30 seconds for the whole run, tool calls included. A slow
+tool counts against it. Raise `limits.timeoutMs`, or make the tool faster. The
+QuickJS sandbox has no timers, so a script cannot wait with `setTimeout`.
+
+## I want to try a script without a model
+
+```sh
+npx lockgate run lockgate.config.ts --code 'return await codemode.crm.find({ id: "42" });'
+```
+
+It runs on your executor, against your tools and policy, asks you at the
+terminal when the policy asks, and prints every step. See [the CLI](/packages/cli).

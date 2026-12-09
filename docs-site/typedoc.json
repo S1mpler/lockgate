@@ -13,7 +13,9 @@
     "../packages/adapter-openai",
     "../packages/adapter-openai-agents",
     "../packages/adapter-langchain",
-    "../packages/testkit"
+    "../packages/testkit",
+    "../packages/otel",
+    "../packages/cli"
   ],
   "packageOptions": {
     "entryPoints": ["src/index.ts"],

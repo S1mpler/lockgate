@@ -57,8 +57,16 @@ invoke: (input, ctx) => {
 };
 ```
 
-`ctx.context` is `unknown` unless you type it: narrow it in `invoke`, or give
-its type as the third type parameter, `defineTool<Input, Output, Session>(...)`.
+Type it on the context parameter, `invoke: (input, ctx: CallContext<Session>) => ...`,
+and on the code tool, `codeMode<Session>(...)`, so policy rules and `execute` see
+the same type.
+
+`defineTool` keeps the types of its schemas, so a test can call the tool
+directly with type checking. The input is still validated when it runs:
+
+```ts
+await refundOrder.invoke({ id: "42" }, ctx); // input and result are typed
+```
 
 `context` is how you scope a tool to the person who asked. It never enters the
 sandbox or the journal, so a script cannot read or forge it. Each adapter has a

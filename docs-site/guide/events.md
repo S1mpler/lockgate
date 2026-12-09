@@ -70,6 +70,29 @@ appears as a tool call like any other.
 The journal is plain JSON with a `formatVersion`. lockgate refuses to resume a
 journal with an unknown version.
 
+## Reading a stored journal
+
+`formatJournal(journal)` returns the lines `consoleReporter` would have printed
+while the run happened. From the terminal, [the CLI](/packages/cli) prints a
+saved journal or writes it as a timeline page:
+
+```sh
+npx lockgate journal run.json
+npx lockgate journal run.json --html run.html
+```
+
+## OpenTelemetry
+
+[`@forceps/lockgate-otel`](/packages/otel) turns the events into a trace: a span
+for the run and a child span for each tool call, with the policy's verdict and
+rule. Pass it as `onEvent`:
+
+```ts
+import { otelListener } from "@forceps/lockgate-otel";
+
+codeMode({ registry, executor, policy, onEvent: otelListener() });
+```
+
 ## What the journal never holds
 
 The host `context` you pass to `execute`, the trace context and the abort signal
