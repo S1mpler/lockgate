@@ -1,4 +1,4 @@
-# 0028. Data-flow rules: labels on tool output, `after` on rules
+# 0030. Data-flow rules: labels on tool output, `after` on rules
 
 Status: accepted
 Date: 2026-12-09

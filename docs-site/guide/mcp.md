@@ -70,6 +70,37 @@ silence them.
 [lockgate] MCP server "crm": 3 of 4 tools have no known effect and count as "write", so the default policy asks a human before each: notes.add, customers/delete, archive. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.
 ```
 
+## Pins: a tool loads only as you reviewed it
+
+A server can change a tool after you reviewed it. A new description can tell the
+model to do something else, and a read-only hint can stop being true. Pins stop
+that from reaching the model.
+
+Take the pins once, review the tools, and save them next to your code:
+
+```ts
+const crm = mcp(url);
+console.log(JSON.stringify(await crm.pins(), null, 2)); // save as crm-pins.json
+```
+
+Then pass them:
+
+```ts
+import pins from "./crm-pins.json" with { type: "json" };
+
+mcp(url, { pins, effects: { "list-customers": "read" } });
+```
+
+A pin is a SHA-256 hash of the tool's name, title, description, schemas and
+annotations. With `pins`, a tool loads only if its hash matches. A changed tool,
+or a new tool with no pin, does not load:
+
+```text
+[lockgate] MCP server "crm": 1 tool changed since the pin and did not load: list-customers (pinned sha256:3f1a…, now sha256:9c02…). Review the change on the server, then update the pin.
+```
+
+Without `pins`, every tool loads.
+
 ## Results
 
 - Structured content is returned as it is.

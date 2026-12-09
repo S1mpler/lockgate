@@ -12,6 +12,18 @@ export interface RunError {
   codeExcerpt?: string;
 }
 
+/** One quota's count for one call. The key the quota counted by stays out: it comes from the host context. */
+export interface QuotaFacts {
+  callId: string;
+  quota: string;
+  units: number;
+  /** Units used in the window: with this call when charged, without it when exceeded. */
+  used: number;
+  max: number;
+  /** When the window ends, as an ISO time. */
+  resetsAt: string;
+}
+
 export type RunEventBody =
   | {
       type: "run.started";
@@ -25,6 +37,8 @@ export type RunEventBody =
   | { type: "compile.rejected"; diagnostics: Diagnostic[] }
   | { type: "tool.requested"; callId: string; tool: string; input: Json }
   | { type: "policy.decided"; callId: string; decision: Decision }
+  | ({ type: "quota.charged" } & QuotaFacts)
+  | ({ type: "quota.exceeded" } & QuotaFacts)
   | { type: "tool.completed"; callId: string; output: Json; durationMs: number; labels?: string[] }
   | { type: "tool.failed"; callId: string; message: string; durationMs: number; labels?: string[] }
   | { type: "sandbox.log"; level: "log" | "warn" | "error"; message: string }
