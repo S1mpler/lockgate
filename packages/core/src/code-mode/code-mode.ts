@@ -12,6 +12,8 @@ import {
 import type { JSONSchema, Json } from "../json.js";
 import { toJson } from "../json.js";
 import type { Answer, Policy } from "../policy/policy.js";
+import { PROCESS_QUOTA_STORE } from "../quota/in-memory-quota-store.js";
+import { type Quota, type QuotaStore, validateQuotas } from "../quota/quota.js";
 import type { ToolRegistry } from "../registry/registry.js";
 import { API_NAME } from "../typegen/typings.js";
 import { describeApi } from "./api-description.js";
@@ -58,6 +60,17 @@ export interface CodeModeOptions<HostContext = unknown> {
    * process only. Give a shared ledger when several processes resume runs.
    */
   resumes?: ResumeLedger;
+  /**
+   * Limits that hold across runs, such as 1000 calls per tenant per day. Each tool call the
+   * policy allows is charged to every quota that counts it, before the tool runs. A call
+   * past a quota fails, and the script receives when the quota resets.
+   */
+  quotas?: Quota<HostContext>[];
+  /**
+   * Where quotas keep their counts. The default keeps them in this process's memory.
+   * Give a shared store when several processes serve the same tenants.
+   */
+  quotaStore?: QuotaStore;
 }
 
 /** Per-run input from the host. None of it enters the sandbox or the journal. */
@@ -130,7 +143,18 @@ export function codeMode<HostContext = unknown>(
   const compiler = options.compiler ?? plainJavaScript();
   const describe = options.describe ?? describeCodeTool;
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
-  const stages = { registry, executor, policy: policy as Policy, compiler, limits };
+  const quotas = (options.quotas ?? []) as Quota[];
+  validateQuotas(quotas);
+  const quotaStore = options.quotaStore ?? PROCESS_QUOTA_STORE;
+  const stages = {
+    registry,
+    executor,
+    policy: policy as Policy,
+    quotas,
+    quotaStore,
+    compiler,
+    limits,
+  };
   const directDescriptors = () => selectDirect(options.registry.list(), options.direct, NAME);
   const api = () =>
     describeApi({

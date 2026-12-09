@@ -3,6 +3,7 @@ import type { CallContext, ToolDescriptor, TraceContext } from "../descriptor/de
 import type { Recorder } from "../journal/recorder.js";
 import { byteLength, type Json, toJson } from "../json.js";
 import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
+import { chargeQuotas, type QuotaCheck } from "../quota/charge-quotas.js";
 import type { ToolRegistry } from "../registry/registry.js";
 import type { PendingCall } from "./code-mode.js";
 import { denialMessage, type Replay } from "./replay.js";
@@ -11,6 +12,7 @@ export interface ToolBridgeOptions {
   registry: ToolRegistry;
   policy: Policy;
   recorder: Recorder;
+  quotas: QuotaCheck;
   maxToolCalls: number;
   maxToolOutputBytes: number;
   signal: AbortSignal;
@@ -100,6 +102,8 @@ export class ToolBridge {
     if (decision.kind === "ask") return this.suspendFor(call, decision);
     this.options.recorder.record({ type: "policy.decided", callId, decision });
     if (decision.kind === "deny") return { status: "error", message: denialMessage(decision) };
+    const refusal = await chargeQuotas(this.options.quotas, call, ctx);
+    if (refusal !== undefined) return this.fail(callId, refusal);
     return this.invoke(tool, call, ctx);
   }
 
