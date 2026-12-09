@@ -1,7 +1,7 @@
 {
   "name": "@lockgate/testkit",
   "version": "0.0.0",
-  "description": "Conformance tests for executors and a fake executor for unit tests.",
+  "description": "Conformance tests for executors and adapters, and a fake executor for unit tests.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

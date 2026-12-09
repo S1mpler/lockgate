@@ -1,7 +1,11 @@
 # @lockgate/testkit
 
-The tests an executor must pass before lockgate calls it a sandbox. Use it to
-check an executor of your own:
+The tests an executor or an adapter must pass. Use them to check one of your
+own.
+
+## Conformance tests for an executor
+
+The tests an executor must pass before lockgate calls it a sandbox:
 
 ```ts
 import { describeExecutorConformance } from "@lockgate/testkit";
@@ -22,6 +26,44 @@ The suite runs in [Vitest](https://vitest.dev). It checks that the executor:
 
 `runScript(executor, script, options)` runs one script against an executor
 without core, for tests of your own.
+
+## Conformance tests for an adapter
+
+An adapter gives the `code` tool to one framework. Use the suite to check an
+adapter of your own. You tell it how to drive your adapter, and it reports what
+the model receives in a form all frameworks share:
+
+```ts
+import { describeAdapterConformance } from "@lockgate/testkit";
+import { myFrameworkTool } from "./my-framework-tool.js";
+
+describeAdapterConformance((code, options) => {
+  const tool = myFrameworkTool(code, options);
+  return {
+    description: tool.description,
+    inputSchema: tool.schema,
+    async call(script, { signal } = {}) {
+      const result = await tool.run({ code: script }, { signal });
+      return result.failed
+        ? { kind: "error", message: result.text }
+        : { kind: "value", value: JSON.parse(result.text) };
+    },
+  };
+});
+```
+
+The suite builds the code tool and the host options (`approve`, `context`,
+`onRun`) and passes them to you. It checks that the adapter:
+
+- shows the model lockgate's prompt and input schema, unchanged;
+- gives the model the script's value for a completed run;
+- gives the model an error with the message, the line and the code for a failed run;
+- asks the host's `approve` about a tool call that needs a person, runs the tool
+  once when allowed, and denies it when the host gave no `approve`;
+- passes the host context to the tools, hands every finished run to `onRun`, and
+  stops the run when the framework aborts the call.
+
+Return a `close` function too if your driver opens a client or a server.
 
 ## A fake executor for your own unit tests
 
