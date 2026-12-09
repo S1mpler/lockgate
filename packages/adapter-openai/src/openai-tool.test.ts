@@ -1,0 +1,168 @@
+import { codeMode, createRegistry, defaultPolicy, type ToolDescriptor } from "@lockgate/core";
+import { fakeExecutor } from "@lockgate/testkit";
+import { describe, expect, it } from "vitest";
+import { openaiTool } from "./openai-tool.js";
+import type { OpenAIToolOptions } from "./run-call.js";
+
+const ARCHIVE_OR_EXPLAIN = `
+  try {
+    return await codemode.crm.archive({ id: "acme" });
+  } catch (error) {
+    return "not archived: " + error.message;
+  }
+`;
+
+async function crm(options?: OpenAIToolOptions) {
+  const invoked: string[] = [];
+  const contexts: unknown[] = [];
+  const tool = (name: string, effects: ToolDescriptor["effects"]): ToolDescriptor => ({
+    name,
+    description: "",
+    input: { type: "object" },
+    effects,
+    effectsSource: "declared",
+    invoke: async (_input, { context }) => {
+      invoked.push(name);
+      contexts.push(context);
+      return `${name} done`;
+    },
+  });
+  const code = codeMode({
+    registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
+    executor: fakeExecutor(),
+    policy: defaultPolicy(),
+  });
+  return { code, tool: openaiTool(code, options), invoked, contexts };
+}
+
+const responsesCall = (code: string) => ({
+  call_id: "call_1",
+  arguments: JSON.stringify({ code }),
+});
+
+describe("openaiTool for the Responses API", () => {
+  it("defines a function tool with lockgate's prompt and input schema", async () => {
+    const { code, tool } = await crm();
+
+    expect(tool.responses.definition).toEqual({
+      type: "function",
+      name: "code",
+      description: code.description,
+      parameters: code.inputSchema,
+      strict: false,
+    });
+  });
+
+  it("returns the script's value as the output of the same call", async () => {
+    const { tool } = await crm();
+
+    const output = await tool.responses.handle(
+      responsesCall("return { found: await codemode.crm.find({}) };"),
+    );
+
+    expect(output).toEqual({
+      type: "function_call_output",
+      call_id: "call_1",
+      output: '{"found":"crm.find done"}',
+    });
+  });
+
+  it("returns a failed run as text that starts with Error and shows the line", async () => {
+    const { tool } = await crm();
+
+    const { output } = await tool.responses.handle(
+      responsesCall("const a = 1;\nreturn missing + a;"),
+    );
+
+    expect(output).toMatch(/^Error: .*missing is not defined/);
+    expect(output).toContain("> 2 | return missing + a;");
+  });
+
+  it.each([
+    ["not JSON", "{code:"],
+    ["JSON without code", "{}"],
+    ["JSON null", "null"],
+  ])("returns an error for arguments that are %s", async (_name, args) => {
+    const { tool } = await crm();
+
+    const { output } = await tool.responses.handle({ call_id: "call_1", arguments: args });
+
+    expect(output).toBe('Error: The arguments must be JSON with a "code" string.');
+  });
+
+  it("denies a call that needs approval when the host has nobody to ask", async () => {
+    const { tool, invoked } = await crm();
+
+    const { output } = await tool.responses.handle(responsesCall(ARCHIVE_OR_EXPLAIN));
+
+    expect(output).toContain("nobody to ask");
+    expect(invoked).toEqual([]);
+  });
+
+  it("runs the call after the host approves it", async () => {
+    const { tool } = await crm({ approve: () => ({ kind: "allow" }) });
+
+    const { output } = await tool.responses.handle(responsesCall(ARCHIVE_OR_EXPLAIN));
+
+    expect(output).toBe('"crm.archive done"');
+  });
+
+  it("gives the host's context to the tools and every finished run to onRun", async () => {
+    const statuses: string[] = [];
+    const { tool, contexts } = await crm({
+      context: (call) => ({ callId: call.id }),
+      onRun: (run) => statuses.push(run.status),
+    });
+
+    await tool.responses.handle(responsesCall("return await codemode.crm.find({});"));
+    await tool.responses.handle(responsesCall("throw new Error('boom');"));
+
+    expect(contexts).toEqual([{ callId: "call_1" }]);
+    expect(statuses).toEqual(["completed", "failed"]);
+  });
+
+  it("fails the run when the host aborts", async () => {
+    const { tool } = await crm();
+    const controller = new AbortController();
+    controller.abort();
+
+    const { output } = await tool.responses.handle(responsesCall("await new Promise(() => {});"), {
+      signal: controller.signal,
+    });
+
+    expect(output).toMatch(/^Error: .*cancelled/);
+  });
+});
+
+describe("openaiTool for the Chat Completions API", () => {
+  const toolCall = (code: string) => ({
+    id: "call_9",
+    type: "function" as const,
+    function: { name: "code", arguments: JSON.stringify({ code }) },
+  });
+
+  it("defines a function tool with lockgate's prompt and input schema", async () => {
+    const { code, tool } = await crm();
+
+    expect(tool.chat.definition).toEqual({
+      type: "function",
+      function: { name: "code", description: code.description, parameters: code.inputSchema },
+    });
+  });
+
+  it("returns the script's value as a tool message for the same call", async () => {
+    const { tool } = await crm();
+
+    const message = await tool.chat.handle(toolCall("return await codemode.crm.find({});"));
+
+    expect(message).toEqual({ role: "tool", tool_call_id: "call_9", content: '"crm.find done"' });
+  });
+
+  it("returns a failed run as text that starts with Error", async () => {
+    const { tool } = await crm();
+
+    const message = await tool.chat.handle(toolCall("throw new Error('boom');"));
+
+    expect(message.content).toMatch(/^Error: .*boom/);
+  });
+});

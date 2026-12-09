@@ -1,0 +1,37 @@
+{
+  "name": "@lockgate/adapter-openai",
+  "version": "0.0.0",
+  "description": "Use the lockgate code tool with the OpenAI SDK.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/adapter-openai"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@lockgate/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@lockgate/testkit": "workspace:*",
+    "openai": "^7.71.0"
+  },
+  "peerDependencies": {
+    "openai": "^7.0.0"
+  }
+}

@@ -26,6 +26,9 @@
       "path": "packages/adapter-anthropic"
     },
     {
+      "path": "packages/adapter-openai"
+    },
+    {
       "path": "packages/lockgate"
     }
   ]
