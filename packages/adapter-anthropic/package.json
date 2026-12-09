@@ -33,5 +33,10 @@
   },
   "peerDependencies": {
     "@anthropic-ai/sdk": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    }
   }
 }

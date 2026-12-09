@@ -34,5 +34,10 @@
   },
   "peerDependencies": {
     "@openai/agents": ">=0.23.0 <1"
+  },
+  "peerDependenciesMeta": {
+    "@openai/agents": {
+      "optional": true
+    }
   }
 }

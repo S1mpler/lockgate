@@ -33,5 +33,10 @@
   },
   "peerDependencies": {
     "ai": "^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ai": {
+      "optional": true
+    }
   }
 }

@@ -33,5 +33,10 @@
   },
   "peerDependencies": {
     "openai": "^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "openai": {
+      "optional": true
+    }
   }
 }
