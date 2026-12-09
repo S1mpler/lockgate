@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/source-mcp" },
+    { "path": "packages/source-zod" },
+    { "path": "packages/executor-quickjs" },
+    { "path": "packages/adapter-ai-sdk" }
+  ]
+}
