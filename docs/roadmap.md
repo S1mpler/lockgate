@@ -63,6 +63,11 @@ In build order. The first four items decide the shape of everything after them.
 - [x] Command line: `@forceps/lockgate-cli` shows the prompt and typings, runs a script
       without a model, and prints or renders a stored journal.
 
+- [x] Easier first use: `codeTool({ tools })` for the common setup, `fromAiSdkTools`,
+      `fromLangChainTools` and `fromOpenAIAgentsTools` for tools a host already has, hints
+      under the denials that come from the setup, and the `lockgate` command with `init` in
+      the main package. See [decision 0033](decisions/0033-easier-first-use.md).
+
 ## Adapters
 
 An adapter is one function from lockgate's `CodeTool` to a framework's tool

@@ -21,3 +21,25 @@ Install the scoped packages directly if you want only some of them.
 
 `codeMode` from this package uses the TypeScript compiler by default. With
 `@forceps/lockgate-core` alone, the default is plain JavaScript.
+
+## The common setup in one call
+
+```ts
+import { codeTool } from "@forceps/lockgate";
+
+const code = await codeTool({ tools: [listInvoices, mcp("https://crm.example.com/mcp")] });
+```
+
+`codeTool` loads the tools and uses the QuickJS sandbox, the TypeScript compiler
+and the default policy. Pass `executor` or `policy` to replace a default; every
+other option of `codeMode` passes through. QuickJS is loaded only when you give
+no executor.
+
+## The command line
+
+This package has the `lockgate` command of `@forceps/lockgate-cli`:
+
+```sh
+npx lockgate init
+npx lockgate typings lockgate.config.ts
+```

@@ -7,3 +7,5 @@ export type {
   WaitingOutput,
 } from "./ai-sdk-waiting-tool.js";
 export { aiSdkWaitingTool } from "./ai-sdk-waiting-tool.js";
+export type { FromAiSdkToolsOptions } from "./from-ai-sdk-tools.js";
+export { fromAiSdkTools } from "./from-ai-sdk-tools.js";

@@ -2,6 +2,9 @@
 
 See what the model sees, run a script without a model, and read stored journals.
 
+The `lockgate` command comes with `@forceps/lockgate`. Install this package only
+if you use the scoped packages without it:
+
 ```sh
 npm install --save-dev @forceps/lockgate-cli
 ```
@@ -16,6 +19,16 @@ export default codeMode({ registry, executor: quickjs(), policy });
 
 TypeScript modules need Node 23.6 or later, or a loader such as `tsx`.
 
+## Start from a module that runs
+
+```sh
+npx lockgate init
+```
+
+Writes `lockgate.config.ts` with one tool and a code tool, and prints the
+commands to try it. Give a file name to write somewhere else. A file that is
+already there is left as it is.
+
 ## See what the model sees
 
 ```sh
@@ -25,6 +38,9 @@ npx lockgate typings lockgate.config.ts
 Prints the code tool's prompt and the generated `.d.ts`, with their size in
 characters and a rough count of tokens. Use it to compare the full API with
 [search mode](https://s1mpler.github.io/lockgate/docs/guide/search-mode).
+
+It also lists the tools without an output type. A script reads their result as
+`any`, so a wrong property name fails at run time. Give each an `output` schema.
 
 ## Run a script without a model
 

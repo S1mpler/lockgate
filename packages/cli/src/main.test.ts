@@ -69,6 +69,35 @@ async function terminal(options: { answer?: boolean; exports?: Record<string, un
   return { ...fake, invoked: host.invoked, contexts: host.contexts };
 }
 
+describe("lockgate init", () => {
+  it("writes a starter module and says what to run next", async () => {
+    const { io, out, files } = await terminal();
+
+    expect(await main(["init"], io)).toBe(0);
+
+    expect(files.get("lockgate.config.ts")).toContain("export default () => codeTool({");
+    expect(out.join("\n")).toContain("npx lockgate typings lockgate.config.ts");
+  });
+
+  it("takes another file name", async () => {
+    const { io, files } = await terminal();
+
+    expect(await main(["init", "agent/tools.ts"], io)).toBe(0);
+
+    expect([...files.keys()]).toEqual(["agent/tools.ts"]);
+  });
+
+  it("leaves a file that is already there as it is", async () => {
+    const { io, err, files } = await terminal();
+    files.set("lockgate.config.ts", "mine");
+
+    expect(await main(["init"], io)).toBe(2);
+
+    expect(files.get("lockgate.config.ts")).toBe("mine");
+    expect(err.join("\n")).toContain("lockgate.config.ts is already there.");
+  });
+});
+
 describe("lockgate typings", () => {
   it("prints the prompt, the typings and their size", async () => {
     const { io, out } = await terminal();
@@ -80,6 +109,7 @@ describe("lockgate typings", () => {
     expect(text).toContain("crm");
     expect(text).toMatch(/typings: \d+ characters, about \d+ tokens/);
     expect(text).toContain("direct tools: crm_find, crm_archive");
+    expect(text).toContain("tools without an output type: crm.find, crm.archive");
   });
 
   it("accepts a function that returns the code tool, exported as code", async () => {

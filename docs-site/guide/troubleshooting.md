@@ -4,7 +4,9 @@ The surprises people meet first, and what to change.
 
 ## Every tool call is denied
 
-lockgate fails closed. A call is denied when:
+lockgate fails closed. `consoleReporter` and `lockgate journal` print a `hint:`
+line under the two denials that come from your setup, with what to change. A
+call is denied when:
 
 - **No rule answers it.** The journal shows the rule `no-matching-rule`. Add a
   rule, or end the policy with `...defaultPolicy()`.
@@ -38,6 +40,13 @@ npx lockgate typings lockgate.config.ts
 ```
 
 Better descriptions and `examples` on the tool help more than a longer prompt.
+
+## The script reads a property that is not there
+
+A tool without an `output` schema returns `any` to the script, so the type check
+cannot catch a wrong property name. The script fails at run time and the model
+needs one more turn. `lockgate typings` lists these tools, and so does
+`code.untypedTools`. Give each an `output` schema.
 
 ## The output is too large
 
@@ -75,4 +84,6 @@ npx lockgate run lockgate.config.ts --code 'return await codemode.crm.find({ id:
 ```
 
 It runs on your executor, against your tools and policy, asks you at the
-terminal when the policy asks, and prints every step. See [the CLI](/packages/cli).
+terminal when the policy asks, and prints every step. The `lockgate` command
+comes with `@forceps/lockgate`. With no module yet, `npx lockgate init` writes
+one that runs. See [the CLI](/packages/cli).

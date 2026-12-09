@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { initCommand } from "./init-command.js";
 import { type CliIo, EXIT } from "./io.js";
 import { journalCommand } from "./journal-command.js";
 import { UsageError } from "./load-code-tool.js";
@@ -7,6 +8,7 @@ import { typingsCommand } from "./typings-command.js";
 
 export const USAGE = `Usage: lockgate <command>
 
+  init [file]                       Write a starter module with one tool. Defaults to lockgate.config.ts.
   typings <module>                  Print the prompt and the .d.ts the model sees, and their size.
   run <module> [script-file]        Run a script against your tools and policy, without a model.
       --code <script>               The script itself, instead of a file.
@@ -50,6 +52,8 @@ async function dispatch(argv: readonly string[], io: CliIo): Promise<number> {
     return values.help ? EXIT.ok : EXIT.usage;
   }
   switch (command) {
+    case "init":
+      return initCommand(io, first);
     case "typings":
       return typingsCommand(
         io,

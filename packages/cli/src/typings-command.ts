@@ -16,9 +16,19 @@ export async function typingsCommand(io: CliIo, modulePath: string): Promise<num
       `prompt: ${size(code.description)}`,
       `typings: ${size(code.typings)}`,
       `direct tools: ${direct.length === 0 ? "none" : direct.join(", ")}`,
+      ...untypedOutputs(code.untypedTools ?? []),
     ].join("\n"),
   );
   return EXIT.ok;
+}
+
+/** `untypedTools` is missing on a code tool made by an older core. */
+function untypedOutputs(tools: readonly string[]): string[] {
+  if (tools.length === 0) return [];
+  return [
+    `tools without an output type: ${tools.join(", ")}`,
+    "  A script reads their result as `any`, so a wrong property name fails at run time, not at the type check. Give each an `output` schema.",
+  ];
 }
 
 function section(title: string, body: string): string {

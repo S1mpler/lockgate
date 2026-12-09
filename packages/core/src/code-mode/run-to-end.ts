@@ -19,10 +19,11 @@ export interface Approvers {
 
 export type FinishedRun = Exclude<CodeResult, { status: "suspended" }>;
 
-const NOBODY_TO_ASK: Answer = {
-  kind: "deny",
-  reason: "This call needs a human's approval, and this application has nobody to ask.",
-};
+/** What the model reads when the policy asked and the host gave no `approve`. */
+export const NOBODY_TO_ASK_REASON =
+  "This call needs a human's approval, and this application has nobody to ask.";
+
+const NOBODY_TO_ASK: Answer = { kind: "deny", reason: NOBODY_TO_ASK_REASON };
 
 /**
  * Runs one call of the model to a tool until it completes or fails.

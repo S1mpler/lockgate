@@ -10,6 +10,9 @@
   },
   "type": "module",
   "sideEffects": false,
+  "bin": {
+    "lockgate": "./dist/bin.js"
+  },
   "exports": {
     ".": {
       "lockgate-source": "./src/index.ts",
@@ -81,6 +84,7 @@
     "@forceps/lockgate-adapter-mcp": "workspace:*",
     "@forceps/lockgate-adapter-openai": "workspace:*",
     "@forceps/lockgate-adapter-openai-agents": "workspace:*",
+    "@forceps/lockgate-cli": "workspace:*",
     "@forceps/lockgate-compiler": "workspace:*",
     "@forceps/lockgate-core": "workspace:*",
     "@forceps/lockgate-executor-quickjs": "workspace:*",
@@ -89,6 +93,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@forceps/lockgate-testkit": "workspace:*",
     "@langchain/core": "^1.5.3",
     "@langchain/langgraph": "^1.7.7",
     "@modelcontextprotocol/sdk": "^1.32.2",

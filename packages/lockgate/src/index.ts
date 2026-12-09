@@ -13,3 +13,6 @@ export function codeMode<HostContext = unknown>(
 ): CodeTool<HostContext> {
   return codeModeWithoutDefaults({ compiler: typescript(), ...options });
 }
+
+export type { CodeToolOptions } from "./code-tool.js";
+export { codeTool } from "./code-tool.js";

@@ -633,3 +633,24 @@ describe("a run that waits for a human", () => {
     );
   });
 });
+
+describe("untypedTools", () => {
+  it("names the tools whose result a script reads as any", async () => {
+    const tool = (name: string, output?: ToolDescriptor["output"]): ToolDescriptor => ({
+      name,
+      description: "",
+      input: { type: "object" },
+      ...(output !== undefined && { output }),
+      effects: "read",
+      effectsSource: "declared",
+      invoke: async () => null,
+    });
+    const code = codeMode({
+      registry: await createRegistry([tool("crm.find"), tool("crm.count", { type: "number" })]),
+      executor: unsafeInProcessExecutor(),
+      policy: defaultPolicy(),
+    });
+
+    expect(code.untypedTools).toEqual(["crm.find"]);
+  });
+});

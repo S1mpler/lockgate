@@ -38,6 +38,13 @@ export type {
   ToolSource,
   TraceContext,
 } from "./descriptor/descriptor.js";
+export type {
+  FrameworkTool,
+  FrameworkToolsFound,
+  FrameworkToolsOptions,
+  SkippedTool,
+} from "./descriptor/framework-tools.js";
+export { frameworkTools } from "./descriptor/framework-tools.js";
 export type { StandardSchema } from "./descriptor/standard-schema.js";
 export type {
   Executor,

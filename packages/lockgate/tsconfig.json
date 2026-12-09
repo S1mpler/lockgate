@@ -38,6 +38,12 @@
     },
     {
       "path": "../adapter-langchain"
+    },
+    {
+      "path": "../cli"
+    },
+    {
+      "path": "../testkit"
     }
   ]
 }
