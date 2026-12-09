@@ -4,6 +4,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { generateText, stepCountIs } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
+import OpenAI from "openai";
+import type { ResponseInput } from "openai/resources/responses/responses";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { aiSdkTool } from "./ai-sdk.js";
@@ -17,6 +19,7 @@ import {
 } from "./index.js";
 import { mcp } from "./mcp.js";
 import { mcpServer } from "./mcp-server.js";
+import { openaiTool } from "./openai.js";
 import { quickjs } from "./quickjs.js";
 
 const INVOICES = [
@@ -343,6 +346,88 @@ describe("lockgate in the Anthropic SDK's tool runner", () => {
     });
     expect(requests[2]?.messages.at(-1)).toMatchObject({
       content: [{ type: "tool_result", tool_use_id: "toolu_2", content: "[7000,5000]" }],
+    });
+  });
+});
+
+describe("lockgate in a loop on OpenAI's Responses API", () => {
+  /** An OpenAI client whose API answers with the given scripts, one per request, and then with text. */
+  function clientWhoseModelWrites(...scripts: string[]) {
+    const requests: Array<{ tools: unknown[]; input: unknown[]; previous_response_id?: string }> =
+      [];
+    const client = new OpenAI({
+      apiKey: "test-key",
+      maxRetries: 0,
+      fetch: async (_url, init) => {
+        requests.push(JSON.parse(String(init?.body)));
+        const script = scripts.shift();
+        const output =
+          script === undefined
+            ? [
+                {
+                  type: "message",
+                  id: "msg_1",
+                  role: "assistant",
+                  status: "completed",
+                  content: [{ type: "output_text", text: "Done.", annotations: [] }],
+                },
+              ]
+            : [
+                {
+                  type: "function_call",
+                  id: `fc_${requests.length}`,
+                  call_id: `call_${requests.length}`,
+                  name: "code",
+                  arguments: JSON.stringify({ code: script }),
+                  status: "completed",
+                },
+              ];
+        const response = {
+          id: `resp_${requests.length}`,
+          object: "response",
+          status: "completed",
+          output,
+        };
+        return new Response(JSON.stringify(response), {
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
+    return { client, requests };
+  }
+
+  it("lets the model fix a type error and then returns the script's value", async () => {
+    const { client, requests } = clientWhoseModelWrites(
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amont);`,
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amount);`,
+    );
+    const code = openaiTool(await billing());
+    let input: ResponseInput = [{ role: "user", content: "What are Acme's invoice amounts?" }];
+    let previousResponseId: string | undefined;
+    let answer = "";
+    while (answer === "") {
+      const response = await client.responses.create({
+        model: "test-model",
+        tools: [code.responses.definition],
+        input,
+        ...(previousResponseId && { previous_response_id: previousResponseId }),
+      });
+      const calls = response.output.filter((item) => item.type === "function_call");
+      input = await Promise.all(calls.map((call) => code.responses.handle(call)));
+      previousResponseId = response.id;
+      answer = response.output_text;
+    }
+
+    expect(answer).toBe("Done.");
+    expect(requests[0]?.tools).toMatchObject([{ type: "function", name: "code", strict: false }]);
+    expect(requests[1]?.input.at(-1)).toMatchObject({
+      type: "function_call_output",
+      call_id: "call_1",
+      output: expect.stringMatching(/^Error: .*\n.*Property 'amont' does not exist/),
+    });
+    expect(requests[2]).toMatchObject({
+      previous_response_id: "resp_2",
+      input: [{ call_id: "call_2", output: "[7000,5000]" }],
     });
   });
 });

@@ -45,6 +45,11 @@
       "lockgate-source": "./src/anthropic.ts",
       "types": "./dist/anthropic.d.ts",
       "default": "./dist/anthropic.js"
+    },
+    "./openai": {
+      "lockgate-source": "./src/openai.ts",
+      "types": "./dist/openai.d.ts",
+      "default": "./dist/openai.js"
     }
   },
   "files": [
@@ -58,6 +63,7 @@
     "@lockgate/adapter-ai-sdk": "workspace:*",
     "@lockgate/adapter-anthropic": "workspace:*",
     "@lockgate/adapter-mcp": "workspace:*",
+    "@lockgate/adapter-openai": "workspace:*",
     "@lockgate/compiler": "workspace:*",
     "@lockgate/core": "workspace:*",
     "@lockgate/executor-quickjs": "workspace:*",
@@ -67,6 +73,7 @@
     "@anthropic-ai/sdk": "^1.18.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "ai": "^7.1.1",
+    "openai": "^7.71.0",
     "zod": "^4.6.7"
   }
 }

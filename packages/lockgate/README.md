@@ -13,6 +13,7 @@ One install for the common setup. It re-exports the scoped packages:
 | `lockgate/ai-sdk`     | `@lockgate/adapter-ai-sdk`    |
 | `lockgate/mcp-server` | `@lockgate/adapter-mcp`       |
 | `lockgate/anthropic`  | `@lockgate/adapter-anthropic` |
+| `lockgate/openai`     | `@lockgate/adapter-openai`    |
 
 Install the scoped packages directly if you want only some of them.
 
