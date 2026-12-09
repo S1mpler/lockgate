@@ -1,0 +1,35 @@
+{
+  "name": "@lockgate/adapter-mcp",
+  "version": "0.0.0",
+  "description": "Serve the lockgate code tool to any MCP client.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/adapter-mcp"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@lockgate/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@lockgate/testkit": "workspace:*"
+  }
+}

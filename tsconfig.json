@@ -1,12 +1,29 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core" },
-    { "path": "packages/compiler" },
-    { "path": "packages/source-mcp" },
-    { "path": "packages/executor-quickjs" },
-    { "path": "packages/adapter-ai-sdk" },
-    { "path": "packages/testkit" },
-    { "path": "packages/lockgate" }
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/compiler"
+    },
+    {
+      "path": "packages/source-mcp"
+    },
+    {
+      "path": "packages/executor-quickjs"
+    },
+    {
+      "path": "packages/adapter-ai-sdk"
+    },
+    {
+      "path": "packages/testkit"
+    },
+    {
+      "path": "packages/adapter-mcp"
+    },
+    {
+      "path": "packages/lockgate"
+    }
   ]
 }

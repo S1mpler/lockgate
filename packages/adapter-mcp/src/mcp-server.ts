@@ -1,0 +1,77 @@
+import { type Approve, type CodeTool, type FinishedRun, runToEnd } from "@lockgate/core";
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import {
+  CallToolRequestSchema,
+  type CallToolResult,
+  ListToolsRequestSchema,
+  type Tool,
+} from "@modelcontextprotocol/sdk/types.js";
+import { askClient } from "./ask-client.js";
+
+export interface McpServerOptions {
+  /** The server's name as MCP clients see it. Defaults to "lockgate". */
+  name?: string;
+  version?: string;
+  /**
+   * Who answers a tool call that the policy sent to a human.
+   * A function answers in your process. `"ask-client"` asks the person at the MCP client,
+   * so use it only when you trust the client to show the question. Without it, every such call is denied.
+   */
+  approve?: Approve | "ask-client";
+  /** The host context for a run. It reaches your tools and never the sandbox. */
+  context?: (request: { sessionId?: string; authInfo?: unknown }) => unknown;
+  /** Receives every finished run with its journal, for logs and audits. */
+  onRun?: (run: FinishedRun) => void;
+}
+
+/**
+ * An MCP server with one tool: lockgate's code tool. Connect it to any transport of the MCP SDK.
+ * A completed run returns the script's value as JSON text. A failed run returns an error result
+ * with the line and the code around it, so the model can fix the script.
+ */
+export function mcpServer(code: CodeTool, options: McpServerOptions = {}): Server {
+  const server = new Server(
+    { name: options.name ?? "lockgate", version: options.version ?? "0.1.0" },
+    { capabilities: { tools: {} } },
+  );
+  const approve = options.approve === "ask-client" ? askClient(server) : options.approve;
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [describe(code)] }));
+
+  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+    const { name, arguments: input } = request.params;
+    if (name !== code.name) return failure(`No tool "${name}". The only tool is "${code.name}".`);
+    if (typeof input?.code !== "string") return failure('The input needs a "code" string.');
+
+    const run = await runToEnd(code, input.code, approve, {
+      signal: extra.signal,
+      ...(options.context && { context: options.context(extra) }),
+    });
+    options.onRun?.(run);
+    return resultOf(run);
+  });
+
+  return server;
+}
+
+function describe(code: CodeTool): Tool {
+  return {
+    name: code.name,
+    description: code.description,
+    inputSchema: code.inputSchema as Tool["inputSchema"],
+  };
+}
+
+function resultOf(run: FinishedRun): CallToolResult {
+  if (run.status === "completed") return text(JSON.stringify(run.value));
+  const { message, codeExcerpt } = run.error;
+  return failure(codeExcerpt ? `${message}\n\n${codeExcerpt}` : message);
+}
+
+function text(value: string): CallToolResult {
+  return { content: [{ type: "text", text: value }] };
+}
+
+function failure(message: string): CallToolResult {
+  return { ...text(message), isError: true };
+}
