@@ -30,6 +30,7 @@ replaces it instead.
 | [0015](0015-mcp-source.md)                            | The MCP source                                               |
 | [0016](0016-ai-sdk-adapter.md)                        | The AI SDK adapter and what every adapter does               |
 | [0017](0017-mcp-adapter.md)                           | The MCP adapter and approval through the client              |
+| [0018](0018-anthropic-adapter.md)                     | The Anthropic adapter: one tool, two ways to run it          |
 
 Template:
 

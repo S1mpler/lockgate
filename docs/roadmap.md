@@ -54,15 +54,15 @@ format. It holds no logic of its own. Every adapter does the same five things:
 5. Passes the framework's abort signal and the host's context into the run, and
    hands every finished run with its journal to `onRun`.
 
-| Package                 | For                        | Milestone | What it returns                                        |
-| ----------------------- | -------------------------- | --------- | ------------------------------------------------------ |
-| `adapter-ai-sdk`        | Vercel AI SDK              | v0.1 done | A tool for `generateText`, `streamText` and agents     |
-| `adapter-mcp`           | Any MCP client             | v0.2 done | An MCP server with one `code` tool                     |
-| `adapter-anthropic`     | Anthropic SDK              | v0.2      | A tool definition and a handler for `tool_use` blocks  |
-| `adapter-openai`        | OpenAI SDK                 | v0.2      | A function tool definition and a handler for its calls |
-| `adapter-openai-agents` | OpenAI Agents SDK          | v0.5      | A tool for an agent                                    |
-| `adapter-langchain`     | LangChain.js and LangGraph | v0.5      | A structured tool                                      |
-| `adapter-mastra`        | Mastra                     | v0.5      | A tool for an agent or a workflow                      |
+| Package                 | For                        | Milestone | What it returns                                                                          |
+| ----------------------- | -------------------------- | --------- | ---------------------------------------------------------------------------------------- |
+| `adapter-ai-sdk`        | Vercel AI SDK              | v0.1 done | A tool for `generateText`, `streamText` and agents                                       |
+| `adapter-mcp`           | Any MCP client             | v0.2 done | An MCP server with one `code` tool                                                       |
+| `adapter-anthropic`     | Anthropic SDK              | v0.2 done | A tool definition, a handler for `tool_use` blocks, and a tool for the SDK's tool runner |
+| `adapter-openai`        | OpenAI SDK                 | v0.2      | A function tool definition and a handler for its calls                                   |
+| `adapter-openai-agents` | OpenAI Agents SDK          | v0.5      | A tool for an agent                                                                      |
+| `adapter-langchain`     | LangChain.js and LangGraph | v0.5      | A structured tool                                                                        |
+| `adapter-mastra`        | Mastra                     | v0.5      | A tool for an agent or a workflow                                                        |
 
 Why this order:
 
