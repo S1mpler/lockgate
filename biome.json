@@ -6,13 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/dist",
-      "!**/*.tsbuildinfo",
-      "!assets",
-      "!.changeset/*.md"
-    ]
+    "includes": ["**", "!**/dist", "!**/*.tsbuildinfo", "!assets", "!.changeset/*.md"]
   },
   "formatter": {
     "indentStyle": "space",
