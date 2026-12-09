@@ -1,18 +1,19 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { EffectOptions, ToolEffects } from "./effects.js";
-
-const LISTED_NAMES = 10;
+import { listNames } from "./list-names.js";
 
 /**
  * What a host should know after loading a server's tools: names in `effects` the server
  * does not have, and tools that count as "write" because nobody declared their effect.
+ * `listed` is every tool on the server; `loaded` is the ones that passed the pins.
  */
 export function loadWarnings(
   source: string,
-  tools: ReadonlyArray<Tool & ToolEffects>,
+  listed: ReadonlyArray<Tool>,
+  loaded: ReadonlyArray<Tool & ToolEffects>,
   options: EffectOptions,
 ): string[] {
-  return [unknownEffectNames(source, tools, options), assumedEffects(source, tools)].filter(
+  return [unknownEffectNames(source, listed, options), assumedEffects(source, loaded)].filter(
     (warning): warning is string => warning !== undefined,
   );
 }
@@ -25,7 +26,7 @@ function unknownEffectNames(
   const names = new Set(tools.map((tool) => tool.name));
   const unknown = Object.keys(options.effects ?? {}).filter((name) => !names.has(name));
   if (unknown.length === 0) return undefined;
-  return `${source}: "effects" names tools the server does not have: ${list(unknown)}. Its tools are: ${list([...names])}. Use the server's own tool names.`;
+  return `${source}: "effects" names tools the server does not have: ${listNames(unknown)}. Its tools are: ${listNames([...names])}. Use the server's own tool names.`;
 }
 
 function assumedEffects(
@@ -34,11 +35,5 @@ function assumedEffects(
 ): string | undefined {
   const assumed = tools.filter((tool) => tool.effectsSource === "assumed").map((tool) => tool.name);
   if (assumed.length === 0) return undefined;
-  return `${source}: ${assumed.length} of ${tools.length} tools have no known effect and count as "write", so the default policy asks a human before each: ${list(assumed)}. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.`;
-}
-
-function list(names: string[]): string {
-  const shown = names.slice(0, LISTED_NAMES).join(", ");
-  const more = names.length - LISTED_NAMES;
-  return more > 0 ? `${shown} and ${more} more` : shown;
+  return `${source}: ${assumed.length} of ${tools.length} tools have no known effect and count as "write", so the default policy asks a human before each: ${listNames(assumed)}. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.`;
 }
