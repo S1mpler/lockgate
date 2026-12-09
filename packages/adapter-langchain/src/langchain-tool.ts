@@ -4,6 +4,7 @@ import {
   type CodeTool,
   type FinishedRun,
   type GateTool,
+  modelValueOf,
   type RunError,
   runToEnd,
 } from "@forceps/lockgate-core";
@@ -34,7 +35,7 @@ export interface LangChainToolOptions<HostContext = unknown> {
 
 /**
  * The lockgate code tool as a LangChain tool, first in the array, together with every tool the model
- * may call directly (`direct` of `codeMode`). For an agent, a LangGraph tool node or a loop of your own.
+ * may call directly (the tools with `direct`). For an agent, a LangGraph tool node or a loop of your own.
  * A failed run never throws: the model receives text that starts with "Error:", with the line
  * and the code around it. When LangChain calls the tool with a tool call, the message has status "error".
  */
@@ -63,7 +64,7 @@ function toolFor<HostContext>(
       });
       options.onRun?.(run);
       return run.status === "completed"
-        ? JSON.stringify(run.value)
+        ? JSON.stringify(modelValueOf(run))
         : failure(explain(run.error), code, config);
     },
   });

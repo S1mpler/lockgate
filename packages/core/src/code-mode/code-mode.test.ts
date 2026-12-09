@@ -4,7 +4,7 @@ import { defineTool } from "../descriptor/define-tool.js";
 import type { CallContext, Effects, ToolDescriptor } from "../descriptor/descriptor.js";
 import type { Executor } from "../executor/executor.js";
 import type { Journal, RunEvent } from "../journal/events.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { objectSchema } from "../test-support/schema.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
@@ -50,9 +50,9 @@ async function billingCodeMode(overrides: Partial<CodeModeOptions> = {}) {
   const events: RunEvent[] = [];
   const code = codeMode({
     registry: await createRegistry(billing.tools),
-    executor: unsafeInProcessExecutor(),
-    policy: defaultPolicy(),
-    onEvent: (event) => events.push(event),
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: defaultRules(),
+    watch: (event) => events.push(event),
     ...overrides,
   });
   return { code, events, ...billing };
@@ -116,6 +116,21 @@ describe("a run that completes", () => {
     });
   });
 
+  it("tells every listener of a list every event", async () => {
+    const first: RunEvent[] = [];
+    const second: RunEvent[] = [];
+    const { code } = await billingCodeMode({
+      watch: [(event) => first.push(event), (event) => second.push(event)],
+    });
+
+    const result = await code.execute({
+      code: `return (await codemode.billing.listInvoices({ customerId: "globex" })).length;`,
+    });
+
+    expect(first).toEqual(result.journal.events);
+    expect(second).toEqual(result.journal.events);
+  });
+
   it("gives the host context to tools and policy rules, and keeps it out of the journal", async () => {
     const seenByTool = vi.fn();
     const seenByRule = vi.fn();
@@ -123,8 +138,8 @@ describe("a run that completes", () => {
       registry: await createRegistry([
         tool("whoami", "read", (_input, ctx) => seenByTool(ctx.context)),
       ]),
-      executor: unsafeInProcessExecutor(),
-      policy: [
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: [
         {
           name: "allow-all",
           decide: (_call, ctx) => {
@@ -151,8 +166,8 @@ describe("a run that completes", () => {
     }
     const code = codeMode<Session>({
       registry: await createRegistry([tool("billing.listInvoices", "read", () => [])]),
-      executor: unsafeInProcessExecutor(),
-      policy: [
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: [
         {
           name: "admins-only",
           decide: (_call, ctx) =>
@@ -181,8 +196,8 @@ describe("a tool called without an input", () => {
     const ping = vi.fn(() => "pong");
     const code = codeMode({
       registry: await createRegistry([tool("ping", "read", ping)]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
     const result = await code.execute({ code: "return await codemode.ping();" });
@@ -196,7 +211,11 @@ describe("a tool called without an input", () => {
 describe("the prompt", () => {
   it("shows the model the typed API and follows the registry", async () => {
     const registry = await createRegistry([tool("crm.list", "read", () => [])]);
-    const code = codeMode({ registry, executor: unsafeInProcessExecutor(), policy: [] });
+    const code = codeMode({
+      registry,
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: [],
+    });
 
     expect(code.description).toContain("JavaScript");
     expect(code.description).toContain(code.typings.trimEnd());
@@ -209,9 +228,9 @@ describe("the prompt", () => {
   it("can be replaced by the host", async () => {
     const code = codeMode({
       registry: await createRegistry(),
-      executor: unsafeInProcessExecutor(),
-      policy: [],
-      describe: ({ language }) => `Write ${language}.`,
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: [],
+      prompt: { describe: ({ language }) => `Write ${language}.` },
     });
 
     expect(code.description).toBe("Write javascript.");
@@ -241,9 +260,8 @@ describe("a tool call that does not go through", () => {
         tool("files.read", "read", () => big),
         tool("files.write", "write", () => big),
       ]),
-      executor: unsafeInProcessExecutor(),
-      policy: [{ name: "allow-all", decide: () => ({ kind: "allow" }) }],
-      limits: { maxToolOutputBytes: 1_000 },
+      sandbox: { executor: unsafeInProcessExecutor(), maxToolOutput: 1_000 },
+      rules: [{ name: "allow-all", decide: () => ({ kind: "allow" }) }],
     });
 
     const result = await code.execute({
@@ -277,7 +295,9 @@ describe("a tool call that does not go through", () => {
   });
 
   it("stops calling tools past the limit", async () => {
-    const { code, listInvoices } = await billingCodeMode({ limits: { maxToolCalls: 2 } });
+    const { code, listInvoices } = await billingCodeMode({
+      sandbox: { executor: unsafeInProcessExecutor(), maxToolCalls: 2 },
+    });
 
     const result = await code.execute({
       code: `
@@ -323,7 +343,7 @@ describe("a run that fails", () => {
         diagnostics: [{ line: 1, message: "Property 'amont' does not exist." }],
       }),
     };
-    const { code } = await billingCodeMode({ executor, compiler });
+    const { code } = await billingCodeMode({ sandbox: { executor }, compiler });
 
     const result = await code.execute({ code: "return invoice.amont;" });
 
@@ -337,7 +357,9 @@ describe("a run that fails", () => {
   });
 
   it("refuses a result that is larger than the limit", async () => {
-    const { code } = await billingCodeMode({ limits: { maxOutputBytes: 50 } });
+    const { code } = await billingCodeMode({
+      sandbox: { executor: unsafeInProcessExecutor(), maxOutput: 50 },
+    });
 
     const result = await code.execute({ code: `return "x".repeat(200);` });
 
@@ -352,7 +374,7 @@ describe("a run that fails", () => {
         throw new Error("out of memory");
       },
     };
-    const { code } = await billingCodeMode({ executor });
+    const { code } = await billingCodeMode({ sandbox: { executor } });
 
     const result = await code.execute({ code: "return 1;" });
 
@@ -368,7 +390,7 @@ describe("a run that fails", () => {
         return { status: "completed", value: null };
       },
     };
-    const { code } = await billingCodeMode({ executor });
+    const { code } = await billingCodeMode({ sandbox: { executor } });
 
     const result = await code.execute({ code: "" });
 
@@ -387,7 +409,7 @@ describe("a run that fails", () => {
         return { status: "completed", value: null };
       },
     };
-    const { code } = await billingCodeMode({ executor, limits: { maxLogBytes: 1_000 } });
+    const { code } = await billingCodeMode({ sandbox: { executor, maxLogs: 1_000 } });
 
     const result = await code.execute({ code: "" });
 
@@ -494,8 +516,8 @@ describe("a run that waits for a human", () => {
         tool("slow.read", "read", slowRead),
         tool("fast.write", "write", () => "written"),
       ]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
     const suspended = await code.execute({
@@ -525,8 +547,8 @@ describe("a run that waits for a human", () => {
         tool("noteFast", "read", () => "noted"),
         tool("send", "write", () => "sent"),
       ]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
     const suspended = await code.execute({
       code: `
@@ -574,7 +596,7 @@ describe("a run that waits for a human", () => {
         return inner.run(request);
       },
     };
-    const { code } = await billingCodeMode({ executor });
+    const { code } = await billingCodeMode({ sandbox: { executor } });
     const suspended = await code.execute({
       code: `await codemode.billing.sendReminder({ customerId: "acme" });`,
     });
@@ -610,7 +632,7 @@ describe("a run that waits for a human", () => {
 
   it("asks the host's ledger before it resumes", async () => {
     const claim = vi.fn(async () => false);
-    const { code, sendReminder } = await billingCodeMode({ resumes: { claim } });
+    const { code, sendReminder } = await billingCodeMode({ store: { resumes: { claim } } });
     const suspended = await code.execute({ code: REMIND_OVERDUE });
 
     const result = await code.resume(suspended.journal, { kind: "allow" });
@@ -634,6 +656,56 @@ describe("a run that waits for a human", () => {
   });
 });
 
+describe("the limits of the sandbox", () => {
+  it("reach the executor from texts with units, with the defaults for the rest", async () => {
+    const run = vi.fn(unsafeInProcessExecutor().run);
+    const executor: Executor = { ...unsafeInProcessExecutor(), run };
+    const { code } = await billingCodeMode({
+      sandbox: { executor, timeout: "50ms", memory: "32mb", maxOutput: "2kb", maxLogs: 512 },
+    });
+
+    await code.execute({ code: "return 1;" });
+
+    expect(run.mock.calls[0]?.[0].limits).toEqual({
+      timeoutMs: 50,
+      memoryMb: 32,
+      maxToolCalls: 100,
+      maxOutputBytes: 2_048,
+      maxDirectOutputBytes: 2_048,
+      maxLogBytes: 512,
+      maxToolOutputBytes: 1_048_576,
+    });
+  });
+
+  it("hold when given as a text: a result past it is refused", async () => {
+    const { code } = await billingCodeMode({
+      sandbox: { executor: unsafeInProcessExecutor(), maxOutput: "1kb" },
+    });
+
+    const result = await code.execute({ code: `return "x".repeat(2_000);` });
+
+    assertStatus(result, "failed");
+    expect(result.error.message).toMatch(/the limit is 1024/);
+  });
+
+  it("refuse a text that is not an amount, and name the option", async () => {
+    await expect(
+      billingCodeMode({
+        sandbox: { executor: unsafeInProcessExecutor(), timeout: "soon" as never },
+      }),
+    ).rejects.toThrow(
+      '"sandbox.timeout" is "soon". Give a number of milliseconds or a text such as "20s".',
+    );
+    await expect(
+      billingCodeMode({
+        sandbox: { executor: unsafeInProcessExecutor(), memory: "64 megs" as never },
+      }),
+    ).rejects.toThrow(
+      '"sandbox.memory" is "64 megs". Give a number of bytes or a text such as "64kb".',
+    );
+  });
+});
+
 describe("untypedTools", () => {
   it("names the tools whose result a script reads as any", async () => {
     const tool = (name: string, output?: ToolDescriptor["output"]): ToolDescriptor => ({
@@ -647,8 +719,8 @@ describe("untypedTools", () => {
     });
     const code = codeMode({
       registry: await createRegistry([tool("crm.find"), tool("crm.count", { type: "number" })]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
     expect(code.untypedTools).toEqual(["crm.find"]);
@@ -657,7 +729,7 @@ describe("untypedTools", () => {
 
 describe("close", () => {
   it("closes the sources of the registry, in search mode too", async () => {
-    for (const api of ["full", "search"] as const) {
+    for (const discovery of ["full", "search"] as const) {
       let closed = 0;
       const code = codeMode({
         registry: await createRegistry([
@@ -669,9 +741,9 @@ describe("close", () => {
             },
           },
         ]),
-        executor: unsafeInProcessExecutor(),
-        policy: defaultPolicy(),
-        api,
+        sandbox: { executor: unsafeInProcessExecutor() },
+        rules: defaultRules(),
+        prompt: { discovery },
       });
 
       await code.close();

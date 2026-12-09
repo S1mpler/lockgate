@@ -25,7 +25,7 @@ holds the typed API, and the model writes a script against it.
 
 ## Approvals
 
-When lockgate's policy answers `ask` for a tool call, the run pauses. You choose
+When a lockgate rule answers `ask` for a tool call, the run pauses. You choose
 who answers:
 
 - **Nobody (the default):** the call is denied, and the script receives an error
@@ -58,7 +58,7 @@ mcpServer(code, {
 });
 ```
 
-`context` reaches your tools and policy rules, never the sandbox. `onRun`
+`context` reaches your tools and rules, never the sandbox. `onRun`
 receives every finished run with its journal.
 
 ## Over HTTP, with OAuth

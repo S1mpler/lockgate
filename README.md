@@ -66,7 +66,7 @@ const getVessel = defineTool({
 
 const code = await codeTool({
   tools: [mcp("https://crm.example.com/mcp"), getVessel],
-  onEvent: consoleReporter(), // prints every step of a run, live
+  watch: consoleReporter(), // prints every step of a run, live
 });
 
 await generateText({
@@ -80,8 +80,8 @@ await code.close(); // closes the connection to the MCP server
 ```
 
 `codeTool` is the common setup in one call: the QuickJS sandbox, a type check of
-the model's code, and the default policy, which runs reads, asks a person before
-writes and refuses destructive tools. `terminalApprove` is that person during
+the model's code, and the default rules, which run reads, ask a person before
+writes and refuse destructive tools. `terminalApprove` is that person during
 development: it asks at your terminal. `codeMode` takes each part from you.
 
 To start from files that run, with an agent for your framework:
@@ -101,7 +101,7 @@ as they are. Say which ones only read; the rest count as writes:
 import { fromAiSdkTools } from "@forceps/lockgate/ai-sdk";
 
 const code = await codeTool({
-  tools: [fromAiSdkTools(tools, { namespace: "app", effects: { getVessel: "read" } })],
+  tools: [fromAiSdkTools(tools, { namespace: "app", reads: ["getVessel"] })],
 });
 ```
 
@@ -122,33 +122,43 @@ tokens on every turn. Search mode shows only the namespaces and a `searchTools`
 function; the model looks up the types it needs first:
 
 ```ts
-const code = await codeTool({ tools, api: "search" });
+const code = await codeTool({ tools, prompt: { discovery: "search" } });
 ```
 
 ## One call or a script
 
 A script pays off for several calls or much data. For one small call it is
-overhead. With `direct`, the model can also call the tools you choose directly,
-and it picks per task: a direct call for one lookup, code for the rest.
+overhead. With `direct: true` on a tool or a source, the model can also call
+those tools directly, and it picks per task: a direct call for one lookup, code
+for the rest.
 
 ```ts
-const code = await codeTool({ tools, direct: ["billing"] });
+const code = await codeTool({
+  tools: [
+    mcp("https://billing.example.com/mcp", { namespace: "billing", direct: true }),
+    getVessel,
+  ],
+});
 
 aiSdkTools(code); // code, billing_listInvoices, billing_sendReminder, ...
 ```
 
-A direct call passes the same policy and is recorded in the same journal. It
+A direct call passes the same rules and is recorded in the same journal. It
 starts no sandbox, because no code runs. Together with search mode, the tools an
 agent uses most need no search turn. See [decision 0027](docs/decisions/0027-direct-tools.md).
 
 ## More
 
+- **[Showing results to the user](https://s1mpler.github.io/lockgate/docs/guide/artifacts):**
+  a script puts a table or a chart in front of the person, and the model gets a note.
+- **[Next.js and serverless](https://s1mpler.github.io/lockgate/docs/guide/nextjs):**
+  the configuration, and a chat route with its UI.
 - **[Serve your API to agents](https://s1mpler.github.io/lockgate/docs/guide/serve-your-api):**
   one typed tool per OpenAPI operation, served over MCP with OAuth.
 - **[Dry runs and approved plans](https://s1mpler.github.io/lockgate/docs/guide/policies#dry-runs-and-approved-plans):**
   show a person every change a script would make, approve it once.
 - **[Rules on where data goes](https://s1mpler.github.io/lockgate/docs/guide/policies#rules-on-where-data-goes),
-  [quotas](https://s1mpler.github.io/lockgate/docs/guide/policies#quotas) and
+  [limits](https://s1mpler.github.io/lockgate/docs/guide/policies#limits) and
   [MCP tool pins](https://s1mpler.github.io/lockgate/docs/guide/mcp#pins-a-tool-loads-only-as-you-reviewed-it).**
 
 ## Packages

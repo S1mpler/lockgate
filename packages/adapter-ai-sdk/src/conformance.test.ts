@@ -11,7 +11,7 @@ describeAdapterConformance(async (code, options) => {
       const call = { toolCallId: "tool-call-2", messages: [] };
       try {
         const value = await tools[name]?.execute?.(
-          input as Record<string, unknown>,
+          input as { code: string },
           call as unknown as ToolExecutionOptions<unknown>,
         );
         return { kind: "value", value };

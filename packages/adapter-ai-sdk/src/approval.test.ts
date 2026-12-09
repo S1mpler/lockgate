@@ -1,7 +1,7 @@
 import {
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
@@ -38,8 +38,8 @@ async function runWith(options: AiSdkToolOptions) {
   });
   const code = codeMode({
     registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
-    executor: fakeExecutor(),
-    policy: defaultPolicy(),
+    sandbox: { executor: fakeExecutor() },
+    rules: defaultRules(),
   });
   const output = await aiSdkTools(code, options).code?.execute?.({ code: SCRIPT }, toolCall);
   return { output, invoked };

@@ -8,10 +8,21 @@ export interface ExecutorCapabilities {
 }
 
 export interface RunLimits {
+  /**
+   * Milliseconds on the clock for one run, from its start to its result: the script's own
+   * work and the time it waits for its tool calls. Waiting for a person is not counted:
+   * a run that pauses for an approval ends there, and the resumed run gets the time again.
+   */
   timeoutMs: number;
   memoryMb: number;
   maxToolCalls: number;
+  /** Bytes of JSON a script may return to the model. */
   maxOutputBytes: number;
+  /**
+   * Bytes of JSON the model may read from a tool it calls directly: the tool's `forModel`
+   * of the output when it has one, the output otherwise.    * for it when it is not given.
+   */
+  maxDirectOutputBytes: number;
   /** Bytes of console output events the journal keeps from one run. Core drops what comes after. */
   maxLogBytes: number;
   /** Bytes of output one tool call may return. A larger output fails the call and stays out of the journal. */

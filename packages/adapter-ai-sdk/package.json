@@ -28,11 +28,14 @@
     "@forceps/lockgate-core": "workspace:*"
   },
   "devDependencies": {
+    "@forceps/lockgate-testkit": "workspace:*",
     "ai": "^7.1.1",
-    "@forceps/lockgate-testkit": "workspace:*"
+    "ai-6": "npm:ai@^6.0.344",
+    "zod": "^4.6.7",
+    "zod-3": "npm:zod@^3.25.76"
   },
   "peerDependencies": {
-    "ai": "^7.0.0"
+    "ai": "^6.0.0 || ^7.0.0"
   },
   "peerDependenciesMeta": {
     "ai": {

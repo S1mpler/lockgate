@@ -12,7 +12,7 @@ import {
   type CallContext,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   requireScopes,
 } from "@forceps/lockgate";
 import { type AuthInfo, mcpHttpHandler } from "@forceps/lockgate/mcp-server";
@@ -38,9 +38,9 @@ const api = openapi<Caller>(process.env.OPENAPI_URL ?? "https://api.example.com/
 
 const code = codeMode<Caller>({
   registry: await createRegistry([api]),
-  executor: quickjs(),
-  api: "search",
-  policy: [
+  sandbox: { executor: quickjs() },
+  prompt: { discovery: "search" },
+  rules: [
     requireScopes(
       {
         effects: { read: "shop:read", write: "shop:write", destructive: "shop:admin" },
@@ -48,7 +48,7 @@ const code = codeMode<Caller>({
       },
       { granted: (ctx) => ctx.context.scopes },
     ),
-    ...defaultPolicy<Caller>({ askBeforeDestructive: ["shop.deleteOrder"] }),
+    ...defaultRules<Caller>({ askBeforeDestructive: ["shop.deleteOrder"] }),
   ],
 });
 

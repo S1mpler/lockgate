@@ -68,16 +68,16 @@ Return a `close` function too if your driver opens a client or a server.
 ## A fake executor for your own unit tests
 
 `fakeExecutor()` runs scripts in the test's own process. It starts instantly and
-needs no WebAssembly, so it suits unit tests of your tools and your policy:
+needs no WebAssembly, so it suits unit tests of your tools and your rules:
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { codeMode, createRegistry, defaultRules } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 
 const code = codeMode({
   registry: await createRegistry([refundOrder]),
-  executor: fakeExecutor(),
-  policy: [...myRules, ...defaultPolicy()],
+  rules: [...myRules, ...defaultRules()],
+  sandbox: { executor: fakeExecutor() },
 });
 
 const result = await code.execute({ code: `return await codemode.orders.refund({ id: "42" });` });

@@ -11,7 +11,7 @@ import type { FinishedRun } from "./run-to-end.js";
  *
  * Keep it on the server. Whoever can change the journal can change what the run does.
  * Each pause is resumed once. A second resume of the same copy is refused by the code tool's
- * `resumes` ledger, which by default only knows this process.
+ * `store.resumes` ledger, which by default only knows this process.
  */
 export interface WaitingCall {
   /** The framework's id of the model's call to the tool, so the result can answer it. */

@@ -2,7 +2,7 @@ import {
   type CodeTool,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
@@ -48,8 +48,8 @@ describe("mcpServer", () => {
     });
     return codeMode({
       registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
-      executor: fakeExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
     });
   }
 

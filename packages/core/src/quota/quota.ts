@@ -53,14 +53,17 @@ export interface QuotaStore {
 export function validateQuotas(quotas: readonly Quota<never>[]): void {
   const names = new Set<string>();
   for (const quota of quotas) {
-    if (quota.name === "") throw new Error("A quota needs a name.");
-    if (names.has(quota.name)) throw new Error(`Two quotas are named "${quota.name}".`);
+    if (quota.name === "") throw new Error("A limit needs a name.");
+    if (names.has(quota.name))
+      throw new Error(
+        `Two limits are named "${quota.name}". Give one of them a "name" of its own.`,
+      );
     names.add(quota.name);
     if (!Number.isFinite(quota.max) || quota.max < 0) {
-      throw new Error(`The quota "${quota.name}" needs a max of 0 or more.`);
+      throw new Error(`The limit "${quota.name}" needs a max of 0 or more.`);
     }
     if (!Number.isFinite(quota.windowMs) || quota.windowMs <= 0) {
-      throw new Error(`The quota "${quota.name}" needs a windowMs above 0.`);
+      throw new Error(`The limit "${quota.name}" needs an "every" above 0.`);
     }
     if (quota.tools !== undefined) validateToolPattern(quota.tools);
   }

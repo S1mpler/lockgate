@@ -6,6 +6,7 @@ import {
   type FinishedRun,
   type GateTool,
   inputOf,
+  modelValueOf,
   type RunError,
   type RunOptions,
   resumeCall,
@@ -66,7 +67,9 @@ export function callRunner<HostContext>(
 
   function textOf(run: FinishedRun): string {
     options.onRun?.(run);
-    return run.status === "completed" ? JSON.stringify(run.value) : failure(explain(run.error));
+    return run.status === "completed"
+      ? JSON.stringify(modelValueOf(run))
+      : failure(explain(run.error));
   }
 
   function stepOf(step: CallStep): OpenAIStep<string> {

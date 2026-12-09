@@ -40,12 +40,16 @@ A script calls a tool as `codemode.<namespace>.<tool>`.
 
 The namespace is the server's own name unless you pass `namespace`.
 
+`direct: true` lets the model also call every tool of the server
+[directly](https://s1mpler.github.io/lockgate/docs/guide/direct-tools), next to
+the code tool. A list of the server's tool names chooses some of them.
+
 ## Effects: every tool writes until you say otherwise
 
-lockgate's default policy allows reads, asks before writes and refuses
+lockgate's default rules allow reads, ask before writes and refuse
 destructive tools. An MCP server can describe its tools with hints, but a hint
 is only the server's claim. So by default every MCP tool counts as a write, and
-the default policy asks a human before each call.
+the default rules ask a human before each call.
 
 You have two ways to change that:
 

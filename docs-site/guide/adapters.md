@@ -12,7 +12,7 @@ into the tool type of your framework. Every adapter keeps the same contract:
   the terminal;
 - `approvePlan`, if you give it, answers the whole plan of a script once, before
   it runs ([dry runs](/guide/policies#dry-runs-and-approved-plans));
-- `context` reaches your tools and policy, and `onRun` receives every finished
+- `context` reaches your tools and rules, and `onRun` receives every finished
   run.
 
 All examples below start from the same `code`:
@@ -21,8 +21,8 @@ All examples below start from the same `code`:
 const code = await codeTool({ tools });
 ```
 
-Each adapter has one function. It returns the code tool and, when `codeTool`
-got [`direct`](/guide/direct-tools), every direct tool with it, in the form the
+Each adapter has one function. It returns the code tool and, when tools have
+[`direct`](/guide/direct-tools), every direct tool with it, in the form the
 framework takes.
 
 ## Vercel AI SDK
@@ -39,8 +39,11 @@ await generateText({
 });
 ```
 
-Works with `generateText`, `streamText` and agents. Needs `ai` version 7.
-[More](/packages/adapter-ai-sdk)
+Works with `generateText`, `streamText` and agents, on `ai` version 6 and 7.
+`tools.code` is typed, `output: runDetails` gives a UI the tools a script called
+and what it showed, and `strict: true` sets the code tool's `strict`.
+[More](/packages/adapter-ai-sdk), and a
+[chat route with its UI](/guide/nextjs#a-chat-route-and-its-ui).
 
 ## Anthropic SDK
 

@@ -2,7 +2,7 @@ import {
   type CodeResult,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type Effects,
   type Journal,
   type ToolDescriptor,
@@ -39,8 +39,8 @@ async function billing() {
       tool("billing.sendReminder", "write", sendReminder),
       tool("billing.deleteCustomer", "destructive", () => "deleted"),
     ]),
-    executor: quickjs(),
-    policy: defaultPolicy(),
+    sandbox: { executor: quickjs() },
+    rules: defaultRules(),
   });
   return { code, sendReminder };
 }

@@ -25,7 +25,7 @@ type Invoke = (input: unknown, config: ToolRunnableConfig) => Promise<unknown>;
  * The tools your LangChain or LangGraph application already has, as lockgate tools: put the
  * result into `createRegistry`. Each tool keeps its name, description, schema and function.
  *
- * A tool counts as `"write"` until `effects` says otherwise, by the tool's `name`.
+ * A tool counts as a write until `reads` or `destructive` names it, by the tool's `name`.
  * The tool is invoked with the run's abort signal and the host context as `context`.
  * LangChain validates the input against the tool's schema.
  *

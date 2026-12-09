@@ -1,4 +1,4 @@
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { codeMode, createRegistry, defaultRules } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { type ToolRunnableConfig, tool } from "@langchain/core/tools";
 import { describe, expect, it } from "vitest";
@@ -33,12 +33,12 @@ async function codeToolFor(options: Omit<FromLangChainToolsOptions, "namespace">
   const registry = await createRegistry([
     fromLangChainTools(fleetTools, { namespace: "fleet", ...options }),
   ]);
-  return codeMode({ registry, executor: fakeExecutor(), policy: defaultPolicy() });
+  return codeMode({ registry, sandbox: { executor: fakeExecutor() }, rules: defaultRules() });
 }
 
 describe("fromLangChainTools", () => {
   it("lets a script call a LangChain tool the host declared as a read", async () => {
-    const code = await codeToolFor({ ...silent, effects: { "get-vessel": "read" } });
+    const code = await codeToolFor({ ...silent, reads: ["get-vessel"] });
 
     const result = await code.execute(
       { code: `return await codemode.fleet.getVessel({ imo: "9811000" });` },
@@ -71,7 +71,7 @@ describe("fromLangChainTools", () => {
   });
 
   it("fails the call when the input does not fit the tool's schema", async () => {
-    const code = await codeToolFor({ ...silent, effects: { "get-vessel": "read" } });
+    const code = await codeToolFor({ ...silent, reads: ["get-vessel"] });
 
     const result = await code.execute({
       code: `return await codemode.fleet.getVessel({ imo: 7 });`,
@@ -83,12 +83,12 @@ describe("fromLangChainTools", () => {
   it("warns about tools that count as a write", async () => {
     const warnings: string[] = [];
     await codeToolFor({
-      effects: { "get-vessel": "read" },
+      reads: ["get-vessel"],
       onWarning: (message) => warnings.push(message),
     });
 
     expect(warnings).toEqual([
-      'LangChain tools "fleet": 1 of 2 tools have no declared effect and count as "write", so the default policy asks a human before each: renameVessel. Declare them in "effects".',
+      'LangChain tools "fleet": 1 of 2 tools have no declared effect and count as "write", so the default rules ask a human before each: renameVessel. Name the ones that only read in "reads".',
     ]);
   });
 });

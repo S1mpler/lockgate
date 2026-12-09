@@ -6,14 +6,19 @@ policy decision, console output and the result. The events of one run form its
 
 ## Watching runs live
 
-`onEvent` receives every event of every run as it happens:
+`watch` receives every event of every run as it happens. It takes one
+listener, or a list of them:
 
 ```ts
+import { codeTool, consoleReporter } from "@forceps/lockgate";
+
 const code = await codeTool({
   tools,
-  onEvent: (event) => telemetry.record(event),
+  watch: [(event) => telemetry.record(event), consoleReporter()],
 });
 ```
+
+Each listener gets every event, in the order of the list.
 
 During development, `consoleReporter()` prints each step:
 
@@ -40,9 +45,9 @@ Every event has a `runId`, a sequence number `seq` and a timestamp `at`.
 | `run.started`      | A run starts. Holds the code and the executor.         |
 | `compile.rejected` | The script did not compile. Holds the diagnostics.     |
 | `tool.requested`   | The script called a tool. Holds the tool and input.    |
-| `policy.decided`   | The policy decided about a call, and which rule did.   |
-| `quota.charged`    | A quota counted the call. Holds the units and the use. |
-| `quota.exceeded`   | A quota refused the call. The tool did not run.        |
+| `policy.decided`   | A rule decided about a call. Holds the verdict.        |
+| `quota.charged`    | A limit counted the call. Holds the units and the use. |
+| `quota.exceeded`   | A limit refused the call. The tool did not run.        |
 | `tool.completed`   | The tool returned. Holds the output and the duration.  |
 | `tool.failed`      | The tool threw. Holds the message and the duration.    |
 | `tool.simulated`   | A dry run simulated a write. Holds the output.         |
@@ -88,12 +93,12 @@ npx lockgate journal run.json --html run.html
 
 [`@forceps/lockgate-otel`](/packages/otel) turns the events into a trace: a span
 for the run and a child span for each tool call, with the policy's verdict and
-rule. Pass it as `onEvent`:
+rule. Pass it in `watch`:
 
 ```ts
-import { otelListener } from "@forceps/lockgate-otel";
+import { otel } from "@forceps/lockgate-otel";
 
-codeTool({ tools, onEvent: otelListener() });
+codeTool({ tools, watch: [otel(), consoleReporter()] });
 ```
 
 ## What the journal never holds

@@ -38,7 +38,7 @@ async function chargeOne(
   try {
     taken = await take(store, quota, call, ctx);
   } catch (error) {
-    return `The quota "${quota.name}" could not be checked, so ${call.tool} did not run: ${messageOf(error)}`;
+    return `The limit "${quota.name}" could not be checked, so ${call.tool} did not run: ${messageOf(error)}`;
   }
   if (taken === undefined) return undefined;
 
@@ -57,7 +57,7 @@ async function chargeOne(
     return undefined;
   }
   recorder.record({ type: "quota.exceeded", ...facts });
-  return `${call.tool} did not run: the quota "${quota.name}" allows ${quota.max} per ${durationOf(quota.windowMs)}, ${charge.used} are used and this call needs ${units}. It resets at ${resetsAt}. Do not call it again before then.`;
+  return `${call.tool} did not run: the limit "${quota.name}" allows ${quota.max} per ${durationOf(quota.windowMs)}, ${charge.used} are used and this call needs ${units}. It resets at ${resetsAt}. Do not call it again before then.`;
 }
 
 /** Nothing when the quota has no key for this call. */

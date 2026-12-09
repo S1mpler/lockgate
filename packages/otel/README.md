@@ -1,7 +1,7 @@
 # @forceps/lockgate-otel
 
 Sends every lockgate run to OpenTelemetry as a trace: one span for the run, a
-child span for each tool call, and the policy's decision on each call.
+child span for each tool call, and the rules' decision on each call.
 
 ```sh
 npm install @forceps/lockgate-otel @opentelemetry/api
@@ -9,10 +9,13 @@ npm install @forceps/lockgate-otel @opentelemetry/api
 
 ```ts
 import { codeMode } from "@forceps/lockgate";
-import { otelListener } from "@forceps/lockgate-otel";
+import { otel } from "@forceps/lockgate-otel";
 
-const code = codeMode({ registry, executor, policy, onEvent: otelListener() });
+const code = codeMode({ registry, rules, sandbox: { executor }, watch: otel() });
 ```
+
+`watch` takes one listener or a list, so `watch: [otel(), consoleReporter()]`
+prints the runs as well. `codeTool` takes the same option.
 
 It uses the tracer named `lockgate` of your global tracer provider, or the one you
 pass as `tracer`. The run span's parent is the span active when the run starts,
@@ -37,14 +40,3 @@ Span times come from the journal's events, so they match the journal.
 Tool inputs, tool outputs and the run's value often hold user data, so they are
 not recorded. Pass `recordValues: true` to add them as `lockgate.input`,
 `lockgate.output` and `lockgate.value`.
-
-## With another listener
-
-`onEvent` takes one function. To print runs as well, call both:
-
-```ts
-const otel = otelListener();
-const console = consoleReporter();
-
-codeMode({ registry, executor, policy, onEvent: (event) => (otel(event), console(event)) });
-```

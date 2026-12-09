@@ -1,5 +1,7 @@
 import type { CompileResult } from "@forceps/lockgate-core";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { STANDARD_LIBRARY_VERSION } from "./standard-library.generated.js";
 import { typescript } from "./typescript-compiler.js";
 
 const BILLING_API = `declare const codemode: {
@@ -153,5 +155,99 @@ describe("typescript()", () => {
       "const total         = codemode.nothing.here();\nreturn total;",
     );
     expect(broken.status).toBe("rejected");
+  });
+
+  it("carries the standard library of the TypeScript it is built with", () => {
+    // After changing the TypeScript version: node scripts/bundle-standard-library.mjs
+    expect(STANDARD_LIBRARY_VERSION).toBe(ts.version);
+  });
+
+  it("knows the standard library without reading it from disk", async () => {
+    const code = [
+      "const byStatus = new Map<string, number>();",
+      `const invoices = await codemode.billing.listInvoices({ customerId: "acme" });`,
+      "for (const { status } of invoices) byStatus.set(status, (byStatus.get(status) ?? 0) + 1);",
+      "return Object.fromEntries([...byStatus].toSorted());",
+    ].join("\n");
+
+    expect((await typescript().compile(code, BILLING_API)).status).toBe("ok");
+  });
+});
+
+const POSITIONS_API = `declare const codemode: {
+  searchPositions(input: { sizes: ("supramax" | "panamax" | (string & {}))[]; port: string }): Promise<{ count: number }>;
+};
+`;
+
+const CLOSED_POSITIONS_API = POSITIONS_API.replace(" | (string & {})", "");
+
+describe("typescript() strictness", () => {
+  const untypedParameter = [
+    "const params = place => ({ sizes: [], port: place });",
+    `return await codemode.searchPositions(params("Rotterdam"));`,
+  ].join("\n");
+
+  const widenedLiteral = [
+    `const sizes = ["supramax", "panamax"];`,
+    "const counts = [];",
+    `for (const size of sizes) counts.push(await codemode.searchPositions({ sizes: [size], port: "Rotterdam" }));`,
+    "return counts;",
+  ].join("\n");
+
+  it("checks against open enums in script mode and closed ones in strict mode", () => {
+    expect(typescript().checkedTypings).toEqual({ openEnums: true });
+    expect(typescript({ strictness: "strict" }).checkedTypings).toEqual({ openEnums: false });
+  });
+
+  it("accepts a parameter without a type in a script", async () => {
+    expect((await typescript().compile(untypedParameter, POSITIONS_API)).status).toBe("ok");
+  });
+
+  it("accepts a string variable where the input lists values", async () => {
+    expect((await typescript().compile(widenedLiteral, POSITIONS_API)).status).toBe("ok");
+  });
+
+  it("lets a script fill an array it declared empty, and index an object by a string", async () => {
+    const code = [
+      "const counts = [];",
+      `const ports = { rotterdam: "Rotterdam" };`,
+      `for (const key of Object.keys(ports)) counts.push(await codemode.searchPositions({ sizes: [], port: ports[key] }));`,
+      "return counts.map((found) => found.count);",
+    ].join("\n");
+
+    expect((await typescript().compile(code, POSITIONS_API)).status).toBe("ok");
+  });
+
+  it("still rejects a value of the wrong type in a script", async () => {
+    const result = await typescript().compile(
+      `return await codemode.searchPositions({ sizes: [42], port: "Rotterdam" });`,
+      POSITIONS_API,
+    );
+
+    expect(result.status).toBe("rejected");
+  });
+
+  it("says how to fix an untyped parameter in strict mode", async () => {
+    const result = await typescript({ strictness: "strict" }).compile(
+      untypedParameter,
+      CLOSED_POSITIONS_API,
+    );
+
+    expect(problemsOf(result)).toEqual([
+      "1: Parameter 'place' implicitly has an 'any' type.\nHint: give the parameter a type, for example (place: string) => ... .",
+    ]);
+  });
+
+  it("says how to fix a string variable for a listed value in strict mode", async () => {
+    const result = await typescript({ strictness: "strict" }).compile(
+      widenedLiteral,
+      CLOSED_POSITIONS_API,
+    );
+
+    expect(problemsOf(result)).toEqual([
+      expect.stringMatching(
+        /^3: Type 'string' is not assignable to type '"supramax" \| "panamax"'\.\nHint: .*"as const"/,
+      ),
+    ]);
   });
 });

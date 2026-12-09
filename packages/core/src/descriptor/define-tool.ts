@@ -1,10 +1,16 @@
-import type { CallContext, Effects, ToolDescriptor, ToolExample } from "./descriptor.js";
 import {
-  describeIssues,
+  type CallContext,
+  type Effects,
+  modelFactsOf,
+  type ToolDescriptor,
+  type ToolExample,
+} from "./descriptor.js";
+import {
   type InferInput,
   type InferOutput,
   jsonSchemaOf,
   type StandardSchema,
+  validate,
 } from "./standard-schema.js";
 import { assertValidToolName } from "./tool-name.js";
 
@@ -33,6 +39,18 @@ export interface ToolDefinition<
     input: InferOutput<Input>,
     ctx: CallContext<HostContext>,
   ): InferInput<Output> | Promise<InferInput<Output>>;
+  /**
+   * What the model reads of the output when it calls the tool directly, such as a summary.
+   * The host still receives the whole output. It must return the same for the same output
+   * and input, because an adapter may call it again in a later request.
+   */
+  forModel?(output: InferInput<Output>, input: InferInput<Input>): unknown;
+  /** Lets the model also call the tool directly, next to the code tool. */
+  direct?: boolean;
+  /** The name of a tool the model already has outside lockgate, with the same input. */
+  alsoKnownAs?: string;
+  /** Lets a script leave out a required property that may be `null`. The tool gets `null` for it. */
+  nullMeansUnused?: boolean;
 }
 
 /**
@@ -68,10 +86,15 @@ export function defineTool<
     }),
     ...(definition.examples && { examples: definition.examples }),
     ...(definition.labels && { labels: definition.labels }),
+    ...modelFactsOf(definition),
     async invoke(input: unknown, ctx: CallContext<HostContext>) {
       const validated = await validate(definition.input, input);
       return definition.invoke(validated, ctx);
     },
+    ...(definition.forModel && {
+      forModel: (output: unknown, input: unknown) =>
+        definition.forModel?.(output as InferInput<Output>, input as InferInput<Input>),
+    }),
     ...(definition.simulate && {
       async simulate(input: unknown, ctx: CallContext<HostContext>) {
         const validated = await validate(definition.input, input);
@@ -79,15 +102,4 @@ export function defineTool<
       },
     }),
   };
-}
-
-async function validate<Schema extends StandardSchema>(
-  schema: Schema,
-  input: unknown,
-): Promise<InferOutput<Schema>> {
-  const result = await schema["~standard"].validate(input);
-  if (result.issues !== undefined) {
-    throw new Error(`Invalid input: ${describeIssues(result.issues)}`);
-  }
-  return result.value;
 }

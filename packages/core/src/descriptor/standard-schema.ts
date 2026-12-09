@@ -44,11 +44,41 @@ export function jsonSchemaOf(schema: StandardSchema, direction: "input" | "outpu
   const converter = schema["~standard"].jsonSchema;
   if (converter === undefined) {
     throw new Error(
-      `The "${schema["~standard"].vendor}" schema cannot produce JSON Schema. Use a library version that implements Standard JSON Schema.`,
+      `The "${schema["~standard"].vendor}" schema cannot produce JSON Schema. Use a library version that implements Standard JSON Schema, or give the JSON Schema yourself with withJsonSchema(schema, jsonSchema).`,
     );
   }
   const { $schema: _dialect, ...jsonSchema } = converter[direction]({ target: "draft-2020-12" });
   return jsonSchema;
+}
+
+/**
+ * A schema together with its JSON Schema, for a library that validates but cannot produce
+ * JSON Schema itself, such as zod 3: `input: withJsonSchema(schema, zodToJsonSchema(schema))`.
+ * The schema still validates and gives the types. The JSON Schema is what the model reads,
+ * for the input and the output alike.
+ */
+export function withJsonSchema<Schema extends StandardSchema>(
+  schema: Schema,
+  jsonSchema: Record<string, unknown>,
+): Schema {
+  const standard = {
+    ...schema["~standard"],
+    jsonSchema: { input: () => jsonSchema, output: () => jsonSchema },
+  };
+  return new Proxy(schema, {
+    get: (target, key) => (key === "~standard" ? standard : Reflect.get(target, key)),
+  });
+}
+
+export async function validate<Schema extends StandardSchema>(
+  schema: Schema,
+  input: unknown,
+): Promise<InferOutput<Schema>> {
+  const result = await schema["~standard"].validate(input);
+  if (result.issues !== undefined) {
+    throw new Error(`Invalid input: ${describeIssues(result.issues)}`);
+  }
+  return result.value;
 }
 
 export function describeIssues(issues: ReadonlyArray<ValidationIssue>): string {

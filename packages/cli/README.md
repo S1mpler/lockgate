@@ -14,7 +14,7 @@ The CLI loads a module of yours that exports the code tool, as `default` or as
 
 ```ts
 // lockgate.config.ts
-export default codeMode({ registry, executor: quickjs(), policy });
+export default codeMode({ registry, rules, sandbox: { executor: quickjs() } });
 ```
 
 TypeScript modules need a Node that loads them, 23.6 or later, or a loader:

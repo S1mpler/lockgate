@@ -1,12 +1,12 @@
 import {
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { generateText, type ModelMessage, stepCountIs } from "ai";
-import { MockLanguageModelV4 } from "ai/test";
+import * as mocks from "ai/test";
 import { describe, expect, it } from "vitest";
 import { aiSdkWaitingTool } from "./ai-sdk-waiting-tool.js";
 
@@ -23,10 +23,14 @@ const usage = {
   outputTokens: { total: 1, text: 1, reasoning: undefined },
 };
 
+/** AI SDK 7 tests with a model of specification 4, AI SDK 6 with one of specification 3. */
+const MockLanguageModel: typeof mocks.MockLanguageModelV4 =
+  mocks.MockLanguageModelV4 ?? (mocks as Record<string, unknown>).MockLanguageModelV3;
+
 /** A model that calls the code tool with the script once, and answers in text when it sees a tool result. */
 function modelWriting(script: string) {
   const prompts: string[] = [];
-  const model = new MockLanguageModelV4({
+  const model = new MockLanguageModel({
     doGenerate: async ({ prompt }) => {
       prompts.push(JSON.stringify(prompt));
       return prompt.some((message) => message.role === "tool")
@@ -70,8 +74,8 @@ async function crmInANewProcess() {
   };
   const code = codeMode({
     registry: await createRegistry([archive]),
-    executor: fakeExecutor(),
-    policy: defaultPolicy(),
+    sandbox: { executor: fakeExecutor() },
+    rules: defaultRules(),
   });
   return { waitingTool: aiSdkWaitingTool(code), invoked };
 }

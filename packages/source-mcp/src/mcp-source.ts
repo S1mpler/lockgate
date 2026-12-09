@@ -18,6 +18,8 @@ export interface McpOptions extends EffectOptions {
    * `["untrusted"]` to a server whose tools return text anyone can write: issues, emails, web pages.
    */
   labels?: readonly string[];
+  /** The tools the model may also call directly: all of them, or the ones named as the server names them. */
+  direct?: boolean | readonly string[];
   /** Sent with every request to a server given by URL, for example an Authorization header. */
   headers?: Record<string, string>;
   /**
@@ -78,6 +80,7 @@ export function mcp(server: string | URL | Transport, options: McpOptions = {}):
       return tools.map((tool) => ({
         ...descriptorOf(tool, namespace, client),
         ...(options.labels && { labels: options.labels }),
+        ...(isDirect(options.direct, tool.name) && { direct: true }),
       }));
     },
     async pins() {
@@ -148,4 +151,8 @@ function packageVersion(): string {
 function warnOnConsole(message: string): void {
   // biome-ignore lint/suspicious/noConsole: a host that passes no onWarning reads warnings on the console
   console.warn(`[lockgate] ${message}`);
+}
+
+function isDirect(selection: McpOptions["direct"], name: string): boolean {
+  return typeof selection === "boolean" ? selection : (selection?.includes(name) ?? false);
 }

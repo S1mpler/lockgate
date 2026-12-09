@@ -1,7 +1,7 @@
 import {
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
@@ -28,8 +28,8 @@ async function crm(options?: OpenAIAgentsToolOptions<Session>) {
   };
   const code = codeMode({
     registry: await createRegistry([find]),
-    executor: fakeExecutor(),
-    policy: defaultPolicy(),
+    sandbox: { executor: fakeExecutor() },
+    rules: defaultRules(),
   });
   return { code, tool: codeToolOf(openaiAgentsTools(code, options)), contexts };
 }

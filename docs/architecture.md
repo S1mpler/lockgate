@@ -39,8 +39,8 @@ the program and provide that function. A tool named `billing.listInvoices` is
 called as `codemode.billing.listInvoices(input)`.
 
 Every stage writes typed events to one **journal**. The journal is the trace,
-the audit log and the replay log. Subscribers (`onEvent`, the console reporter,
-the OpenTelemetry exporter) are views of it. Resuming a suspended run replays
+the audit log and the replay log. The listeners in `watch`, such as the console
+reporter and the OpenTelemetry exporter, are views of it. Resuming a suspended run replays
 the journal, so a completed tool call never runs twice.
 
 ## Package graph
@@ -91,7 +91,7 @@ packages/core/src/
   compiler/          Compiler interface, plainJavaScript()
   executor/          Executor, capabilities, RunRequest, RunResult
   bridge/            BridgeRequest, BridgeResponse: the wire protocol
-  policy/            Verdict, PolicyRule, decide(), defaultPolicy()
+  policy/            Verdict, PolicyRule, decide(), defaultRules()
   journal/           RunEvent, Journal, the recorder
   code-mode/         codeMode(), one script run, the tool bridge, replay, the program wrapper
   test-support/      an unsandboxed executor and a test schema; not published

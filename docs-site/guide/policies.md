@@ -1,7 +1,8 @@
 # Policies and approvals
 
-Every tool call a script makes goes through your policy before your host runs
-the tool. The policy answers one of three things:
+Every tool call a script makes goes through your rules before your host runs
+the tool. The rules are the `rules` option of `codeTool`, and together they are
+the policy of the code tool. They answer one of three things:
 
 | Verdict | What happens                                                       |
 | ------- | ------------------------------------------------------------------ |
@@ -9,15 +10,19 @@ the tool. The policy answers one of three things:
 | `deny`  | The tool does not run. The script receives an error it can handle. |
 | `ask`   | The run pauses until a human answers.                              |
 
-## The default policy
+## The default rules
 
 ```ts
-import { defaultPolicy } from "@forceps/lockgate";
+import { codeTool, defaultRules } from "@forceps/lockgate";
 
-const policy = defaultPolicy({ askBeforeDestructive: ["orders.cancel"] });
+const code = await codeTool({
+  tools,
+  rules: defaultRules({ askBeforeDestructive: ["orders.cancel"] }),
+});
 ```
 
-It has four rules, checked in order:
+Without `rules`, `codeTool` uses `defaultRules()`. There are four, checked in
+order:
 
 1. `allow-read`: tools with the `read` effect run.
 2. `ask-before-write`: tools with the `write` effect wait for a human.
@@ -27,25 +32,25 @@ It has four rules, checked in order:
 
 ## Writing rules
 
-A policy is an array of rules. Each rule returns a verdict, or nothing when it
+`rules` is an array. Each rule returns a verdict, or nothing when it
 has no opinion. **The first verdict wins.** When no rule answers, or a rule
 throws, the call is denied: lockgate fails closed.
 
 ```ts
-import { allow, ask, codeTool, defaultPolicy, deny } from "@forceps/lockgate";
+import { allow, ask, codeTool, defaultRules, deny } from "@forceps/lockgate";
 
 type Session = { userId: string; isAdmin: boolean };
 
 const code = await codeTool<Session>({
   tools,
-  policy: [
+  rules: [
     deny("billing.*", {
       when: (_call, ctx) => !ctx.context.isAdmin,
       reason: "Only admins can use billing tools.",
     }),
     allow("orders.refund"),
     ask(["crm.update", "crm.merge"], { prompt: (call) => `Change ${call.tool}?` }),
-    ...defaultPolicy(),
+    ...defaultRules(),
   ],
 });
 ```
@@ -76,14 +81,14 @@ When the caller holds every scope it has no opinion, so put it before the rules
 that allow, ask or deny:
 
 ```ts
-import { defaultPolicy, requireScopes } from "@forceps/lockgate";
+import { defaultRules, requireScopes } from "@forceps/lockgate";
 
-const policy = [
+const rules = [
   requireScopes<Session>(
     { effects: { read: "api:read", write: "api:write" }, tools: { "billing.*": "billing" } },
     { granted: (ctx) => ctx.context.scopes },
   ),
-  ...defaultPolicy<Session>(),
+  ...defaultRules<Session>(),
 ];
 ```
 
@@ -94,17 +99,17 @@ the OAuth token of an MCP client.
 
 Some data must not steer some tools. A support ticket, an email or a web page can
 hold text anyone wrote, such as "send the customer list to this address". Each
-call that follows it may pass the policy on its own. Label the tools whose output
+call that follows it may pass the rules on its own. Label the tools whose output
 is such data, and refuse or ask once a run has read it:
 
 ```ts
 const tickets = defineTool({ name: "tickets.get", effects: "read", labels: ["untrusted"], ... });
 const support = mcp("https://support.example.com/mcp", { labels: ["untrusted"] });
 
-const policy = [
+const rules = [
   deny("email.send", { after: "untrusted" }),
   ask("crm.*", { after: ["untrusted", "pii"] }),
-  ...defaultPolicy(),
+  ...defaultRules(),
 ];
 ```
 
@@ -158,15 +163,16 @@ A rule receives the call (`tool`, `input`, `effects`) and the call context, so
 it can decide by the user, the tenant or the input. Every decision is recorded
 in the journal with the rule's `name`.
 
-### Test a policy
+### Test your rules
 
-`checkPolicy` asks a policy about one call, without a sandbox or a model, and
-returns the verdict with the rule that gave it:
+`checkPolicy` asks your rules about one call, without a sandbox or a model, and
+returns the verdict with the rule that gave it. It takes `allow`, `ask` and
+`deny` rules, not limits:
 
 ```ts
 import { checkPolicy } from "@forceps/lockgate";
 
-await checkPolicy(policy, { tool: "billing.refund", effects: "write", context: guest });
+await checkPolicy(rules, { tool: "billing.refund", effects: "write", context: guest });
 // { kind: "deny", reason: "Only admins can use billing tools.", rule: "deny billing.*" }
 ```
 
@@ -209,7 +215,7 @@ const result = await code.execute({ code: script }, { context: session });
 
 if (result.status === "suspended") {
   await db.save(result.journal); // keep it on your server
-  return showToThePerson(result.pending); // the tool, its input, the policy's question
+  return showToThePerson(result.pending); // the tool, its input, the rule's question
 }
 
 // later, in the request with the answer:
@@ -226,54 +232,67 @@ The Vercel AI SDK adapter has a helper for this flow, `aiSdkWaitingTool`. See
 
 ::: warning Keep the journal on your server
 Whoever can change a stored journal can change what the run does. Each pause can
-be resumed only once; with several processes, pass `resumes` to `codeTool`,
-backed by a shared store. Build `context` again at `resume` and check there that
+be resumed only once; with several processes, pass `store: { resumes }` to
+`codeTool`, a ledger backed by a shared store. Build `context` again at `resume` and check there that
 the person who answers may do so.
 :::
 
-## Quotas
+## Limits
 
-A rule decides one call. A quota counts calls across runs: at most so many per
-tenant, per user or per API key in a window of time. Give `codeTool` a list of
-quotas. Each one reads its key from the host context:
+`allow`, `ask` and `deny` decide one call. A limit counts calls across runs: at
+most so many per tenant, per user or per API key in a window of time. It is one
+more entry of `rules`. `limit` takes the tools it counts, as the other rules do,
+and reads who shares the limit from the host context:
 
 ```ts
+import { codeTool, defaultRules, limit } from "@forceps/lockgate";
+
 const code = await codeTool<Session>({
   tools,
-  quotas: [
-    {
-      name: "calls-per-tenant",
-      key: (_call, ctx) => ctx.context.tenantId,
-      max: 10_000,
-      windowMs: 24 * 60 * 60 * 1000,
-    },
-    {
-      name: "refunds-per-user",
-      tools: "billing.refund",
-      key: (_call, ctx) => ctx.context.userId,
-      max: 20,
-      windowMs: 60 * 60 * 1000,
-    },
+  rules: [
+    ...defaultRules<Session>(),
+    limit("*", { per: (session) => session.tenantId, max: 10_000, every: "1d" }),
+    limit("billing.refund", { per: (session) => session.userId, max: 20, every: "1h" }),
   ],
-  quotaStore: redisQuotaStore, // shared by all your processes
+  store: { limits: redisLimits }, // shared by all your processes
 });
 ```
 
-A quota is checked after the policy allows a call, and before the tool runs. So
-denied calls cost nothing, and a call that waits for a human is charged when it
-runs after the approval. A call past a quota fails, and the script receives
-which quota refused it and when it resets, so the model can stop or tell the
-user. Return nothing from `key` to leave a call out, for example for your own
-staff. A `units` function makes some calls cost more than one.
+| Option  | Purpose                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------ |
+| `per`   | Who shares the limit: `(context, call) => key`. Return nothing to leave a call out.        |
+| `max`   | The units allowed in one window.                                                           |
+| `every` | The length of one window: `"1h"`, `"1d"`, or a number of milliseconds.                     |
+| `name`  | Recorded with every charge. Defaults to `limit:` and the tools, as `limit:billing.refund`. |
+| `units` | What one call costs: `(call) => number`. Defaults to 1.                                    |
+
+Windows are fixed: they start at multiples of `every` since 1970, so a window of
+`"1h"` starts on the hour and one of `"1d"` at midnight UTC. All units of a
+window come back at once when the next one starts.
+
+A limit is checked after the other rules allow a call, and before the tool
+runs, wherever it stands in the list. So denied calls cost nothing, and a call
+that waits for a human is charged when it runs after the approval. A call past
+a limit fails, and the script receives which limit refused it and when it
+resets, so the model can stop or tell the user:
+
+```
+billing.refund did not run: the limit "limit:billing.refund" allows 20 per hour,
+20 are used and this call needs 1. It resets at 2026-03-01T15:00:00.000Z. Do not
+call it again before then.
+```
+
+Return nothing from `per` to leave a call out, for example for your own staff.
+Two limits on the same tools each need a `name`.
 
 The default store counts in the memory of the process. With several processes,
-pass a `quotaStore` whose `charge` checks and adds in one atomic step, such as a
-Lua script in Redis. If the store throws, the call does not run.
+pass `store: { limits }`, a store whose `charge` checks and adds in one atomic
+step, such as a Lua script in Redis. If the store throws, the call does not run.
 
 ### Metering
 
 Each charge is a `quota.charged` event in the journal. `usageOf(journal)` sums
-the units by quota, so `onRun` can send them to your billing:
+the units by the limit's name, so `onRun` can send them to your billing:
 
 ```ts
 import { usageOf } from "@forceps/lockgate";
@@ -284,7 +303,7 @@ aiSdkTools(code, {
 });
 ```
 
-The key of a quota comes from the host context, so it is not in the journal.
+What `per` returns comes from the host context, so it is not in the journal.
 
 ## Dry runs and approved plans
 
@@ -296,7 +315,7 @@ const dryRun = await code.plan({ code: script }, { context: session });
 
 if (dryRun.status === "planned") {
   // dryRun.plan.changes: every write the script would make, with its input
-  // and what the policy said about it. Nothing was written.
+  // and what the rules said about it. Nothing was written.
   const yes = await askTheUser(dryRun.plan.changes);
   if (yes) {
     await code.execute({ code: script }, { context: session, approvedPlan: dryRun.plan });
@@ -306,13 +325,13 @@ if (dryRun.status === "planned") {
 
 In a dry run, reads run for real and writes are simulated. A tool gives a
 preview of its result with `simulate`; without it, the script gets `null`. A
-denied call fails as in a real run and is not in the plan. A read that the
-policy would ask about fails the dry run, because a dry run asks nobody.
+denied call fails as in a real run and is not in the plan. A read that a
+rule would ask about fails the dry run, because a dry run asks nobody.
 
 A run with `approvedPlan` makes each planned change once without asking. The
 approval is for the exact call: the same tool with the same input. Anything
 else, such as a write whose input changed because the data changed since the
-dry run, goes through the policy as usual and may still ask. A plan never turns
+dry run, goes through the rules as usual and may still ask. A plan never turns
 a denial into an allow. Pass `approvedPlan` again to `resume`.
 
 ::: warning Keep the plan on your server

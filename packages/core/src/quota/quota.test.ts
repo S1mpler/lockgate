@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type CodeModeOptions, codeMode } from "../code-mode/code-mode.js";
+import { codeMode, type Rule } from "../code-mode/code-mode.js";
 import type { Effects, ToolDescriptor } from "../descriptor/descriptor.js";
 import type { Journal } from "../journal/events.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { allow, deny } from "../policy/rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
@@ -40,7 +40,11 @@ const perTenant = (max: number, extra: Partial<Quota<Session>> = {}): Quota<Sess
   ...extra,
 });
 
-async function setup(options: Partial<CodeModeOptions<Session>> & { quotas: Quota<Session>[] }) {
+async function setup(options: {
+  quotas: Quota<Session>[];
+  rules?: Rule<Session>[];
+  store?: QuotaStore;
+}) {
   const calls: string[] = [];
   const registry = await createRegistry([
     tool("crm.find", "read", calls),
@@ -49,10 +53,9 @@ async function setup(options: Partial<CodeModeOptions<Session>> & { quotas: Quot
   ]);
   const code = codeMode<Session>({
     registry,
-    executor: unsafeInProcessExecutor(),
-    policy: [allow("crm.*"), ...defaultPolicy<Session>()],
-    quotaStore: inMemoryQuotaStore(),
-    ...options,
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: [...(options.rules ?? [allow("crm.*"), ...defaultRules<Session>()]), ...options.quotas],
+    store: { limits: options.store ?? inMemoryQuotaStore() },
   });
   return { code, calls };
 }
@@ -83,7 +86,7 @@ describe("quotas", () => {
         "ok",
         "ok",
         expect.stringMatching(
-          /^crm\.find did not run: the quota "tenant-calls" allows 2 per hour, 2 are used and this call needs 1\. It resets at \d{4}-.*Z\./,
+          /^crm\.find did not run: the limit "tenant-calls" allows 2 per hour, 2 are used and this call needs 1\. It resets at \d{4}-.*Z\./,
         ),
       ],
     });
@@ -123,7 +126,7 @@ describe("quotas", () => {
   it("does not charge calls the policy denies", async () => {
     const { code } = await setup({
       quotas: [perTenant(1)],
-      policy: [deny("crm.update"), allow("crm.*")],
+      rules: [deny("crm.update"), allow("crm.*")],
     });
 
     const result = await code.execute(
@@ -178,14 +181,14 @@ describe("quotas", () => {
         throw new Error("redis is down");
       },
     };
-    const { code, calls } = await setup({ quotas: [perTenant(5)], quotaStore: broken });
+    const { code, calls } = await setup({ quotas: [perTenant(5)], store: broken });
 
     const result = await code.execute({ code: callFind(1) }, { context: acme });
 
     expect(calls).toEqual([]);
     expect(result).toMatchObject({
       value: [
-        'The quota "tenant-calls" could not be checked, so crm.find did not run: redis is down',
+        'The limit "tenant-calls" could not be checked, so crm.find did not run: redis is down',
       ],
     });
   });
@@ -193,7 +196,7 @@ describe("quotas", () => {
   it("charges an approved call once, when it runs after the resume", async () => {
     const { code, calls } = await setup({
       quotas: [perTenant(5)],
-      policy: [allow("crm.find"), ...defaultPolicy<Session>()],
+      rules: [allow("crm.find"), ...defaultRules<Session>()],
     });
     const script = `
       await codemode.crm.find({});
@@ -214,10 +217,10 @@ describe("quotas", () => {
 
   it("refuses quotas that cannot work when the code tool is built", async () => {
     await expect(setup({ quotas: [perTenant(1), perTenant(2)] })).rejects.toThrow(
-      'Two quotas are named "tenant-calls".',
+      'Two limits are named "tenant-calls". Give one of them a "name" of its own.',
     );
     await expect(setup({ quotas: [perTenant(1, { windowMs: 0 })] })).rejects.toThrow(
-      "needs a windowMs above 0",
+      'needs an "every" above 0',
     );
     await expect(setup({ quotas: [perTenant(1, { tools: "crm*" })] })).rejects.toThrow(
       "is not valid",

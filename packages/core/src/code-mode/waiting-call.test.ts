@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ToolDescriptor } from "../descriptor/descriptor.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
 import { codeMode } from "./code-mode.js";
@@ -36,8 +36,8 @@ async function crmInANewProcess() {
   });
   const code = codeMode({
     registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
-    executor: unsafeInProcessExecutor(),
-    policy: defaultPolicy(),
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: defaultRules(),
   });
   return { code, invoked };
 }

@@ -1,2 +1,2 @@
-export type { OtelListenerOptions } from "./otel-listener.js";
-export { otelListener } from "./otel-listener.js";
+export type { OtelOptions } from "./otel.js";
+export { otel } from "./otel.js";

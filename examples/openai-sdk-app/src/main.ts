@@ -1,4 +1,4 @@
-import { codeMode, consoleReporter, createRegistry, defaultPolicy } from "@forceps/lockgate";
+import { codeMode, consoleReporter, createRegistry, defaultRules } from "@forceps/lockgate";
 import { openaiTool } from "@forceps/lockgate/openai";
 import { quickjs } from "@forceps/lockgate/quickjs";
 import OpenAI from "openai";
@@ -15,9 +15,9 @@ const registry = await createRegistry(shopTools);
 //    reads run, writes wait for a person, destructive calls are refused.
 const code = codeMode({
   registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
-  onEvent: consoleReporter(), // prints every step of a run as it happens
+  sandbox: { executor: quickjs() },
+  rules: defaultRules(),
+  watch: consoleReporter(), // prints every step of a run as it happens
 });
 
 // 3. The code tool for the OpenAI SDK.

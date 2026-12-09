@@ -14,7 +14,7 @@ export async function loadCodeTool(io: CliIo, path: string): Promise<CodeTool> {
   const candidate = typeof exported === "function" ? await exported() : exported;
   if (isCodeTool(candidate)) return candidate;
   throw new UsageError(
-    `${path} exports no code tool. Export the result of codeMode as "default" or "code", or a function that returns it:\n\n  export default codeMode({ registry, executor, policy });`,
+    `${path} exports no code tool. Export the code tool as "default" or "code", or a function that returns it:\n\n  export default codeTool({ tools });`,
   );
 }
 

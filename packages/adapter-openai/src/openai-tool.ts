@@ -74,7 +74,7 @@ export interface OpenAITools {
 
 /**
  * The lockgate code tool for the OpenAI SDK, together with every tool the model may call directly
- * (`direct` of `codeMode`), for the Responses and the Chat Completions API.
+ * (the tools with `direct`), for the Responses and the Chat Completions API.
  * A failed run never throws: the model receives text that starts with "Error:",
  * with the line and the code around it.
  */

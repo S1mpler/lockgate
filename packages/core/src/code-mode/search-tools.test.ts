@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defineTool } from "../descriptor/define-tool.js";
 import type { ToolDescriptor } from "../descriptor/descriptor.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { objectSchema } from "../test-support/schema.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
@@ -29,9 +29,9 @@ async function searchCodeMode() {
   ]);
   const code = codeMode({
     registry,
-    executor: unsafeInProcessExecutor(),
-    policy: defaultPolicy(),
-    api: "search",
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: defaultRules(),
+    prompt: { discovery: "search" },
   });
   return { code, registry };
 }
@@ -106,9 +106,9 @@ describe("search mode", () => {
     const registry = await createRegistry([readTool("searchTools", "", () => null)]);
     const code = codeMode({
       registry,
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      api: "search",
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
+      prompt: { discovery: "search" },
     });
 
     expect(() => code.description).toThrow(/uses the name searchTools/);

@@ -1,10 +1,11 @@
 import type { JSONSchema } from "../json.js";
-import type {
-  CallContext,
-  Effects,
-  ToolDescriptor,
-  ToolExample,
-  ToolSource,
+import {
+  type CallContext,
+  type Effects,
+  modelFactsOf,
+  type ToolDescriptor,
+  type ToolExample,
+  type ToolSource,
 } from "./descriptor.js";
 import { scriptNameFor } from "./script-name.js";
 
@@ -17,6 +18,8 @@ export interface FrameworkTool {
   output?: JSONSchema;
   examples?: ToolExample[];
   invoke(input: unknown, ctx: CallContext): Promise<unknown>;
+  /** What the model reads of the output when it calls the tool directly. See `ToolDescriptor`. */
+  forModel?(output: unknown, input: unknown): unknown;
 }
 
 /** A tool the host cannot run, such as one the model's provider runs. */
@@ -30,14 +33,23 @@ export interface FrameworkToolsOptions {
   /** The namespace scripts call the tools under: `"app"` gives `codemode.app.getVessel`. */
   namespace: string;
   /**
-   * The effect of each tool, by the name it has in the framework. A tool that is not named
-   * here counts as `"write"`, so the default policy asks a human before it runs.
+   * The tools that only read, by the name each has in the framework. A tool that is named
+   * neither here nor in `destructive` counts as a write, so the default rules ask a human
+   * before it runs.
    */
-  effects?: Record<string, Effects>;
+  reads?: readonly string[];
+  /** The tools whose change cannot be undone, by the name each has in the framework. */
+  destructive?: readonly string[];
+  /** The tools the model may also call directly: all of them, or the ones named. */
+  direct?: boolean | readonly string[];
+  /** For a tool the model already has outside lockgate with the same input: that tool's name, by the name here. */
+  alsoKnownAs?: Record<string, string>;
+  /** Lets a script leave out required properties that may be `null`, for every one of these tools. */
+  nullMeansUnused?: boolean;
   /** Labels for the output of every one of these tools, for data-flow rules. */
   labels?: readonly string[];
   /**
-   * Receives what the host should fix after the tools load: names in `effects` that match
+   * Receives what the host should fix after the tools load: names in the options that match
    * no tool, tools whose effect nobody declared, and tools that were left out.
    * Defaults to `console.warn`. Pass `() => {}` to silence it.
    */
@@ -72,7 +84,7 @@ export function frameworkTools(
 }
 
 function descriptorOf(tool: FrameworkTool, options: FrameworkToolsOptions): ToolDescriptor {
-  const declared = options.effects?.[tool.name];
+  const declared = declaredEffect(tool.name, options);
   return {
     name: scriptNameFor(options.namespace, tool.name),
     description: tool.description,
@@ -83,7 +95,34 @@ function descriptorOf(tool: FrameworkTool, options: FrameworkToolsOptions): Tool
     ...(tool.examples && { examples: tool.examples }),
     ...(options.labels && { labels: options.labels }),
     invoke: tool.invoke,
+    ...(tool.forModel && { forModel: tool.forModel }),
+    ...modelFactsOf({
+      direct: isNamed(options.direct, tool.name) || undefined,
+      alsoKnownAs: options.alsoKnownAs?.[tool.name],
+      nullMeansUnused: options.nullMeansUnused,
+    }),
   };
+}
+
+function declaredEffect(name: string, options: FrameworkToolsOptions): Effects | undefined {
+  if (options.destructive?.includes(name)) return "destructive";
+  if (options.reads?.includes(name)) return "read";
+  return undefined;
+}
+
+function isNamed(selection: boolean | readonly string[] | undefined, name: string): boolean {
+  return typeof selection === "boolean" ? selection : (selection?.includes(name) ?? false);
+}
+
+const NAMING_OPTIONS = ["reads", "destructive", "direct", "alsoKnownAs"] as const;
+
+function namesIn(
+  option: (typeof NAMING_OPTIONS)[number],
+  options: FrameworkToolsOptions,
+): string[] {
+  const value = options[option];
+  if (value === undefined || typeof value === "boolean") return [];
+  return Array.isArray(value) ? [...value] : Object.keys(value);
 }
 
 function warningsOf(
@@ -93,21 +132,25 @@ function warningsOf(
   options: FrameworkToolsOptions,
 ): string[] {
   return [
-    unknownEffectNames(origin, tools, options),
+    unknownToolNames(origin, tools, options),
     assumedEffects(origin, tools, options),
     leftOut(origin, skipped),
   ].filter((warning): warning is string => warning !== undefined);
 }
 
-function unknownEffectNames(
+function unknownToolNames(
   origin: string,
   tools: FrameworkTool[],
   options: FrameworkToolsOptions,
 ): string | undefined {
   const names = new Set(tools.map((tool) => tool.name));
-  const unknown = Object.keys(options.effects ?? {}).filter((name) => !names.has(name));
+  const unknown = NAMING_OPTIONS.flatMap((option) =>
+    namesIn(option, options)
+      .filter((name) => !names.has(name))
+      .map((name) => `${name} (in "${option}")`),
+  );
   if (unknown.length === 0) return undefined;
-  return `${origin}: "effects" names tools that are not there: ${listNames(unknown)}. The tools are: ${listNames([...names])}.`;
+  return `${origin}: the options name tools that are not there: ${unknown.join(", ")}. The tools are: ${listNames([...names])}.`;
 }
 
 function assumedEffects(
@@ -116,10 +159,10 @@ function assumedEffects(
   options: FrameworkToolsOptions,
 ): string | undefined {
   const assumed = tools
-    .filter((tool) => options.effects?.[tool.name] === undefined)
+    .filter((tool) => declaredEffect(tool.name, options) === undefined)
     .map((tool) => tool.name);
   if (assumed.length === 0) return undefined;
-  return `${origin}: ${assumed.length} of ${tools.length} tools have no declared effect and count as "write", so the default policy asks a human before each: ${listNames(assumed)}. Declare them in "effects".`;
+  return `${origin}: ${assumed.length} of ${tools.length} tools have no declared effect and count as "write", so the default rules ask a human before each: ${listNames(assumed)}. Name the ones that only read in "reads".`;
 }
 
 function leftOut(origin: string, skipped: SkippedTool[]): string | undefined {

@@ -11,6 +11,7 @@ import {
   type FinishedRun,
   type GateTool,
   inputOf,
+  modelValueOf,
   type RunError,
   type RunOptions,
   resumeCall,
@@ -98,7 +99,7 @@ export interface AnthropicTools {
 
 /**
  * The lockgate code tool for the Anthropic SDK, for a loop of your own or for the SDK's tool runner,
- * together with every tool the model may call directly (`direct` of `codeMode`).
+ * together with every tool the model may call directly (the tools with `direct`).
  * `handle` and `start` find the tool by the name in the `tool_use` block.
  */
 export function anthropicTools<HostContext = unknown>(
@@ -144,7 +145,7 @@ function toolFor<HostContext>(
   function outcomeOf(run: FinishedRun): Outcome {
     options.onRun?.(run);
     return run.status === "completed"
-      ? { failed: false, text: JSON.stringify(run.value) }
+      ? { failed: false, text: JSON.stringify(modelValueOf(run)) }
       : { failed: true, text: explain(run.error) };
   }
 

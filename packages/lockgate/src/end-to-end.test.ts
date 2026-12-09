@@ -25,7 +25,7 @@ import {
   type CodeResult,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   resumeCall,
   startCall,
   type ToolDescriptor,
@@ -73,8 +73,8 @@ const listInvoices: ToolDescriptor = {
 async function billing() {
   return codeMode({
     registry: await createRegistry([listInvoices]),
-    executor: quickjs(),
-    policy: defaultPolicy(),
+    sandbox: { executor: quickjs() },
+    rules: defaultRules(),
   });
 }
 
@@ -187,8 +187,8 @@ describe("lockgate with tools from an MCP server", () => {
     const fleet = mcp(clientSide, { effects: { "search-vessels": "read" } });
     const code = codeMode({
       registry: await createRegistry([fleet]),
-      executor: quickjs(),
-      policy: defaultPolicy(),
+      sandbox: { executor: quickjs() },
+      rules: defaultRules(),
     });
 
     expect(code.typings).toContain("searchVessels(input: {");
@@ -464,8 +464,8 @@ describe("lockgate, with an approval that arrives in a later request", () => {
     };
     const code = codeMode({
       registry: await createRegistry([listInvoices, voidInvoice]),
-      executor: quickjs(),
-      policy: defaultPolicy(),
+      sandbox: { executor: quickjs() },
+      rules: defaultRules(),
     });
     return { code, voided };
   }

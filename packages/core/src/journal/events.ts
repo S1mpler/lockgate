@@ -45,7 +45,12 @@ export type RunEventBody =
   | { type: "tool.simulated"; callId: string; output: Json; labels?: string[] }
   | { type: "sandbox.log"; level: "log" | "warn" | "error"; message: string }
   | { type: "run.suspended"; callId: string }
-  | { type: "run.completed"; value: Json }
+  | {
+      type: "run.completed";
+      value: Json;
+      /** What the model read in place of `value`, when a tool called directly has a `forModel`. */
+      modelValue?: Json;
+    }
   | { type: "run.planned"; value: Json; changes: PlannedChange[] }
   | { type: "plan.applied"; planRunId: string; changes: number }
   | { type: "run.failed"; error: RunError };

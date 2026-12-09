@@ -8,7 +8,7 @@ import {
   trace,
 } from "@opentelemetry/api";
 
-export interface OtelListenerOptions {
+export interface OtelOptions {
   /** Defaults to the tracer named "lockgate" of the global tracer provider. */
   tracer?: Tracer;
   /**
@@ -21,9 +21,9 @@ export interface OtelListenerOptions {
 /**
  * Sends every run to OpenTelemetry as it happens: a `lockgate.run` span for each run,
  * with a child span for each tool call and the policy's decision on it.
- * Pass it as `onEvent`. The run span's parent is the span active when the run starts.
+ * Pass it in `watch`. The run span's parent is the span active when the run starts.
  */
-export function otelListener(options: OtelListenerOptions = {}): EventListener {
+export function otel(options: OtelOptions = {}): EventListener {
   const tracer = options.tracer ?? trace.getTracer("lockgate");
   const runs = new Map<string, Span>();
   const calls = new Map<string, Span>();

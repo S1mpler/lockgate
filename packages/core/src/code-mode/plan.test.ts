@@ -3,7 +3,7 @@ import { defineTool } from "../descriptor/define-tool.js";
 import type { CallContext, Effects, ToolDescriptor } from "../descriptor/descriptor.js";
 import type { Journal } from "../journal/events.js";
 import type { Plan, PlanResult } from "../plan/plan.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import type { Policy } from "../policy/policy.js";
 import { allow, ask, deny } from "../policy/rules.js";
 import { createRegistry } from "../registry/registry.js";
@@ -33,7 +33,7 @@ function tool<Input extends object>(
   });
 }
 
-async function billing(policy: Policy = defaultPolicy()) {
+async function billing(policy: Policy = defaultRules()) {
   const listCustomers = vi.fn(() => CUSTOMERS);
   const sendReminder = vi.fn(({ customerId }: { customerId: string }) => ({
     sent: customerId,
@@ -51,8 +51,8 @@ async function billing(policy: Policy = defaultPolicy()) {
   ];
   const code = codeMode({
     registry: await createRegistry(tools),
-    executor: unsafeInProcessExecutor(),
-    policy,
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: policy,
   });
   return { code, listCustomers, sendReminder, voidInvoice };
 }
@@ -159,8 +159,8 @@ describe("a dry run", () => {
     ];
     const code = codeMode({
       registry: await createRegistry(tools),
-      executor: unsafeInProcessExecutor(),
-      policy: [deny("email.send", { after: "untrusted" }), allow("*")],
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: [deny("email.send", { after: "untrusted" }), allow("*")],
     });
 
     const result = await code.plan({
@@ -303,9 +303,9 @@ describe("idempotency keys", () => {
     ];
     const code = codeMode({
       registry: await createRegistry(tools),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      resumes: { claim: () => true },
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
+      store: { resumes: { claim: () => true } },
     });
 
     const suspended = await code.execute({ code: "return await codemode.crm.update({});" });

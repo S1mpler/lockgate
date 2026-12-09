@@ -117,6 +117,31 @@ describe("mcp()", () => {
     for (const tool of unlabeled.values()) expect(tool.labels).toBeUndefined();
   });
 
+  it("lets the model call every tool directly when the host says so", async () => {
+    const all = await crmTools({ direct: true });
+    for (const tool of all.values()) expect(tool.direct).toBe(true);
+
+    const none = await crmTools();
+    for (const tool of none.values()) expect(tool.direct).toBeUndefined();
+  });
+
+  it("lets the model call directly only the tools the host names, as the server names them", async () => {
+    const tools = await crmTools({ direct: ["list-customers"] });
+
+    const direct = [...tools.values()].filter((tool) => tool.direct).map((tool) => tool.name);
+    expect(direct).toEqual(["acmeCrm.listCustomers"]);
+  });
+
+  it("warns about names in direct that the server does not have", async () => {
+    await crmTools({ direct: ["list-customer"], trustEffectHints: true });
+
+    expect(warnings.filter((warning) => warning.includes('"direct"'))).toEqual([
+      expect.stringContaining(
+        'MCP server "acmeCrm": "direct" names tools the server does not have: list-customer.',
+      ),
+    ]);
+  });
+
   it("assumes every tool writes until the host says otherwise", async () => {
     const tools = await crmTools();
 
@@ -129,7 +154,7 @@ describe("mcp()", () => {
     await crmTools({ effects: { "list-customers": "read" } });
 
     expect(warnings).toEqual([
-      'MCP server "acmeCrm": 3 of 4 tools have no known effect and count as "write", so the default policy asks a human before each: notes.add, customers/delete, archive. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.',
+      'MCP server "acmeCrm": 3 of 4 tools have no known effect and count as "write", so the default rules ask a human before each: notes.add, customers/delete, archive. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.',
     ]);
   });
 

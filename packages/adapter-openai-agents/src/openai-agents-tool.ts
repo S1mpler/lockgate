@@ -4,6 +4,7 @@ import {
   type CodeTool,
   type FinishedRun,
   type GateTool,
+  modelValueOf,
   type RunError,
   runToEnd,
 } from "@forceps/lockgate-core";
@@ -40,7 +41,7 @@ type StrictParameters = {
 
 /**
  * The lockgate code tool as a function tool for an agent of the OpenAI Agents SDK, first in the
- * array, together with every tool the model may call directly (`direct` of `codeMode`).
+ * array, together with every tool the model may call directly (the tools with `direct`).
  * A failed run never throws: the model receives text that starts with "Error:",
  * with the line and the code around it. The SDK would replace a thrown error with a fixed sentence.
  * The direct tools are not strict, because the schemas of a host's tools need not fit strict mode.
@@ -93,7 +94,9 @@ function executeThrough<Context, HostContext>(
       ...(hostContext !== undefined && { context: hostContext }),
     });
     options.onRun?.(run);
-    return run.status === "completed" ? JSON.stringify(run.value) : failure(explain(run.error));
+    return run.status === "completed"
+      ? JSON.stringify(modelValueOf(run))
+      : failure(explain(run.error));
   };
 }
 

@@ -34,6 +34,46 @@ export interface ToolDescriptor {
    * `invoke` for a tool that writes. Without it, a dry run gives the script `null`.
    */
   simulate?(input: unknown, ctx: CallContext): Promise<unknown>;
+  /**
+   * What the model reads of the output when it calls the tool directly: a summary, a count,
+   * the first rows. The host still receives the whole output, for example to show it on screen.
+   * It gets the output and the input as JSON, and must return the same for the same two:
+   * an adapter may call it again in a later request. A script always gets the whole output.
+   */
+  forModel?(output: unknown, input: unknown): unknown;
+  /**
+   * Lets the model also call the tool directly, as a tool of its own next to the code tool.
+   * The model then makes a single call directly and writes code for the rest. A direct call
+   * passes the same rules and is recorded in the same journal.
+   */
+  direct?: boolean;
+  /**
+   * The name of a tool the model already has outside lockgate, with the same input. The prompt
+   * then refers to that tool and does not repeat the description and the input type.
+   */
+  alsoKnownAs?: string;
+  /**
+   * Lets a script leave out a required property that may be `null`, and gives the tool `null`
+   * for it. For schemas written for strict providers, where every property is required and
+   * `null` means "not used". The journal and the rules see the input with the nulls filled in.
+   */
+  nullMeansUnused?: boolean;
+}
+
+/** The facts about a tool that say how the model meets it. */
+export type ModelFacts = Pick<ToolDescriptor, "direct" | "alsoKnownAs" | "nullMeansUnused">;
+
+/** The facts that are set, to spread into a descriptor. */
+export function modelFactsOf(
+  facts: {
+    [Fact in keyof ModelFacts]?: ModelFacts[Fact] | undefined;
+  },
+): ModelFacts {
+  return {
+    ...(facts.direct !== undefined && { direct: facts.direct }),
+    ...(facts.alsoKnownAs !== undefined && { alsoKnownAs: facts.alsoKnownAs }),
+    ...(facts.nullMeansUnused !== undefined && { nullMeansUnused: facts.nullMeansUnused }),
+  };
 }
 
 export interface ToolSource {

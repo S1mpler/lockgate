@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPolicy } from "./check-policy.js";
-import { defaultPolicy } from "./default-policy.js";
+import { defaultRules } from "./default-rules.js";
 import type { Policy } from "./policy.js";
 import { allow, ask, deny } from "./rules.js";
 
@@ -19,7 +19,7 @@ describe("allow, deny and ask", () => {
     }),
     allow("orders.refund"),
     ask(["crm.update", "crm.merge"], { prompt: (call) => `Change ${call.tool}?` }),
-    ...defaultPolicy<Session>(),
+    ...defaultRules<Session>(),
   ];
 
   it("matches a namespace at any depth", async () => {
