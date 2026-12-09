@@ -8,7 +8,8 @@ import type { FinishedRun } from "./run-to-end.js";
  * store it, show `pending` to a person, and resume in a later request, even in another process.
  *
  * Keep it on the server. Whoever can change the journal can change what the run does.
- * Resume a stored call once: resuming the same copy twice runs the approved tool twice.
+ * Each pause is resumed once. A second resume of the same copy is refused by the code tool's
+ * `resumes` ledger, which by default only knows this process.
  */
 export interface WaitingCall {
   /** The framework's id of the model's call to the code tool, so the result can answer it. */

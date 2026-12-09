@@ -22,6 +22,7 @@ const QUICK_LIMITS: RunLimits = {
   maxToolCalls: 100,
   maxOutputBytes: 64 * 1024,
   maxLogBytes: 64 * 1024,
+  maxToolOutputBytes: 1024 * 1024,
 };
 
 const noTools: Bridge = async ({ tool }) => ({ status: "error", message: `No tool "${tool}".` });

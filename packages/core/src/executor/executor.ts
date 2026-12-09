@@ -14,6 +14,8 @@ export interface RunLimits {
   maxOutputBytes: number;
   /** Bytes of console output events the journal keeps from one run. Core drops what comes after. */
   maxLogBytes: number;
+  /** Bytes of output one tool call may return. A larger output fails the call and stays out of the journal. */
+  maxToolOutputBytes: number;
 }
 
 export interface SandboxLog {

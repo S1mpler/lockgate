@@ -15,6 +15,7 @@ export type {
 export { codeMode, DEFAULT_LIMITS } from "./code-mode/code-mode.js";
 export type { ApiDescription } from "./code-mode/describe.js";
 export { describeCodeTool } from "./code-mode/describe.js";
+export type { ResumeLedger } from "./code-mode/resume-ledger.js";
 export type { Approve, FinishedRun } from "./code-mode/run-to-end.js";
 export { runToEnd } from "./code-mode/run-to-end.js";
 export type { CallStep, WaitingCall } from "./code-mode/waiting-call.js";

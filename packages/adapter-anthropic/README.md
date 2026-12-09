@@ -97,8 +97,9 @@ run again. `start` and `resume` do not call `approve`. The SDK's tool runner
 cannot stop in the middle, so this needs a loop of your own.
 
 Keep the waiting call on your server: whoever can change it can change what the
-run does. Resume each stored copy once, because resuming the same copy twice
-runs the approved tool twice. `context` is built again at `resume`, so check
+run does. Resuming the same copy twice is
+refused. By default only within one process: with several, pass
+`codeMode({ resumes })` backed by a shared store. `context` is built again at `resume`, so check
 there that the person who answers may do so.
 
 ## Streaming
