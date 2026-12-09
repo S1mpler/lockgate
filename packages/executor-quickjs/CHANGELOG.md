@@ -1,5 +1,12 @@
 # @forceps/lockgate-executor-quickjs
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`7d1ebba`](https://github.com/S1mpler/lockgate/commit/7d1ebba03005124edf5964a37285c3526968a6b6)]:
+  - @forceps/lockgate-core@0.4.0
+
 ## 0.1.2
 
 ### Patch Changes
