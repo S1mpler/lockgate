@@ -60,7 +60,7 @@ the journal, so a completed tool call never runs twice.
 | Source   | `ToolSource`: turns something into `ToolDescriptor`s     | `source-mcp`, later `source-openapi`                            |
 | Compiler | `Compiler`: TypeScript in, JavaScript or diagnostics out | `compiler`                                                      |
 | Executor | `Executor`: runs JavaScript and bridges tool calls       | `executor-quickjs`, later `executor-e2b`, `executor-cloudflare` |
-| Adapter  | A function from `CodeTool` to a framework's tool format  | `adapter-ai-sdk`, later `adapter-anthropic`, `adapter-openai`   |
+| Adapter  | A function from `CodeTool` to a framework's tool format  | `adapter-ai-sdk`, later `adapter-mcp`, `adapter-anthropic`      |
 | Exporter | A journal subscriber                                     | later `otel`                                                    |
 
 Rules, enforced by Biome:

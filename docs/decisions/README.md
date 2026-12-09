@@ -28,6 +28,7 @@ replaces it instead.
 | [0013](0013-quickjs-executor.md)                      | The QuickJS executor: one WebAssembly instance per run       |
 | [0014](0014-typescript-compiler.md)                   | The compiler: TypeScript 6 and type blanking                 |
 | [0015](0015-mcp-source.md)                            | The MCP source                                               |
+| [0016](0016-ai-sdk-adapter.md)                        | The AI SDK adapter and what every adapter does               |
 
 Template:
 

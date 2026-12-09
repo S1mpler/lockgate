@@ -22,11 +22,11 @@ Only the script's final result enters the model's context.
 It is a component, not a harness. Your agent loop, prompts, memory and UI stay
 the same. lockgate works on plain Node with any model and any sandbox.
 
-> **Status: pre-alpha.** Core, the TypeScript compiler, the QuickJS executor, the
-> MCP source and the executor conformance tests work. The AI SDK adapter is still
-> empty, and nothing is published to npm. See the [roadmap](docs/roadmap.md).
+> **Status: pre-alpha.** Every v0.1 package works: core, the TypeScript compiler,
+> the QuickJS executor, the MCP source and the AI SDK adapter. Nothing is
+> published to npm yet. See the [roadmap](docs/roadmap.md).
 
-## Planned usage
+## Usage
 
 ```ts
 import { codeMode, createRegistry, defaultPolicy, defineTool } from "lockgate";
@@ -51,7 +51,7 @@ const code = codeMode({
   onEvent: (event) => logger.debug(event), // every step of a run, live
 });
 
-await generateText({ model, tools: { code: aiSdkTool(code) }, prompt });
+await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: stepCountIs(10) });
 ```
 
 ## Packages
