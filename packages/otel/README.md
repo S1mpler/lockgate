@@ -20,10 +20,10 @@ so a run shows up inside the request that started it.
 
 ## Spans
 
-| Span                   | Attributes                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| `lockgate.run`         | `lockgate.run_id`, `lockgate.executor`, `lockgate.isolation`, `lockgate.status`          |
-| `lockgate.tool <name>` | `lockgate.tool`, `lockgate.call_id`, `lockgate.policy.verdict`, `lockgate.policy.rule`   |
+| Span                   | Attributes                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `lockgate.run`         | `lockgate.run_id`, `lockgate.executor`, `lockgate.isolation`, `lockgate.status`        |
+| `lockgate.tool <name>` | `lockgate.tool`, `lockgate.call_id`, `lockgate.policy.verdict`, `lockgate.policy.rule` |
 
 Span times come from the journal's events, so they match the journal.
 

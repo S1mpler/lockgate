@@ -53,12 +53,12 @@ const code = codeMode<Session>({
 
 `allow`, `deny` and `ask` take the tools they are about:
 
-| Pattern             | Matches                                    |
-| ------------------- | ------------------------------------------ |
-| `"orders.refund"`   | that tool only                             |
-| `"billing.*"`       | every tool under `billing.`, at any depth  |
-| `"*"`               | every tool                                 |
-| `["a.b", "c.*"]`    | any of these                               |
+| Pattern           | Matches                                   |
+| ----------------- | ----------------------------------------- |
+| `"orders.refund"` | that tool only                            |
+| `"billing.*"`     | every tool under `billing.`, at any depth |
+| `"*"`             | every tool                                |
+| `["a.b", "c.*"]`  | any of these                              |
 
 `when` limits the rule to the calls it returns true for; it receives the call
 and the [call context](/guide/tools#host-context), and can be `async`. Each rule
