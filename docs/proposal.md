@@ -315,7 +315,8 @@ Each milestone must be useful by itself. No dates yet.
 - [x] License: Apache-2.0. See [decision 0004](decisions/0004-license.md).
 - [ ] Do we accept ownership of sandbox security, or delegate it fully to remote providers?
 - [x] Schema type: Standard Schema at the edge, JSON Schema inside. See [decision 0008](decisions/0008-standard-schema-in-json-schema-inside.md).
-- [ ] Which library strips TypeScript types in the compiler? It must run outside Node too.
+- [x] Type stripping: `ts-blank-space` on the TypeScript 6 compiler. See [decision 0014](decisions/0014-typescript-compiler.md).
+- [ ] The compiler needs Node. Should it run on other runtimes too?
 
 ## Sources
 

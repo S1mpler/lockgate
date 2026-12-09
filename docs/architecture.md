@@ -46,7 +46,7 @@ the journal, so a completed tool call never runs twice.
 ## Package graph
 
 ```text
-                    lockgate  (re-exports only)
+                    lockgate  (re-exports, TypeScript by default)
                         │
   compiler  source-mcp  executor-quickjs  adapter-ai-sdk  testkit
       └─────────┴──────────────┼────────────────┴────────────┘
@@ -68,7 +68,8 @@ Rules, enforced by Biome:
 - `core` imports no other lockgate package and no Node built-in. It runs on Node,
   Bun, Deno and Workers.
 - Every other package imports only `core`. A user combines them in their own code.
-- `lockgate` is the exception: it re-exports the common packages and holds no logic.
+- `lockgate` is the exception: it re-exports the common packages. Its only logic
+  is one default: `codeMode` uses the TypeScript compiler.
 
 Third parties can implement the same interfaces without changes in this
 repository. `testkit` gives them the conformance tests an executor must pass.

@@ -29,7 +29,7 @@ In build order. The first four items decide the shape of everything after them.
 - [x] Host context passed per run to `invoke` and policy rules
 - [x] `Executor` interface with capabilities, cancellation and `RunError`
 - [x] Registry and `.d.ts` generation
-- [ ] Compiler: strip types, type-check against the generated `.d.ts`
+- [x] Compiler: strip types, type-check against the generated `.d.ts`
 - [x] Policy with named rules; allow, deny and ask
 - [x] `codeMode()` returning a framework-neutral `CodeTool`
 - [x] Suspend and resume by replaying the journal (planned for v0.2, built with core)
@@ -45,4 +45,4 @@ In build order. The first four items decide the shape of everything after them.
 - Who is the first user: product agents in SaaS apps, or coding CLIs?
 - Which real project uses v0.1 first?
 - Own sandbox security, or delegate it fully to remote providers?
-- Which library strips TypeScript types in the compiler? It must run outside Node too.
+- The compiler needs Node, because it reads TypeScript's library files from disk. Should it run on other runtimes too?

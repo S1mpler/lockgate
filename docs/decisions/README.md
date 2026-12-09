@@ -26,6 +26,7 @@ replaces it instead.
 | [0011](0011-host-context.md)                          | Host context per run                                         |
 | [0012](0012-what-building-core-changed.md)            | What building core changed                                   |
 | [0013](0013-quickjs-executor.md)                      | The QuickJS executor: one WebAssembly instance per run       |
+| [0014](0014-typescript-compiler.md)                   | The compiler: TypeScript 6 and type blanking                 |
 
 Template:
 
