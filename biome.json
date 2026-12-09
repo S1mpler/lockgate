@@ -91,6 +91,26 @@
           }
         }
       }
+    },
+    {
+      "includes": ["packages/**/*.test.ts", "!packages/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@lockgate/*", "!@lockgate/core", "!@lockgate/testkit"],
+                    "message": "Tests may import @lockgate/core and @lockgate/testkit only."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

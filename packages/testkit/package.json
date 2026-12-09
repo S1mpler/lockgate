@@ -26,5 +26,11 @@
   },
   "dependencies": {
     "@lockgate/core": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "vitest": ">=3"
   }
 }
