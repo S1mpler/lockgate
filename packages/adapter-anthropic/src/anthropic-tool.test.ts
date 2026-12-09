@@ -128,3 +128,54 @@ describe("anthropicTool, in a loop of your own", () => {
     expect(result).toMatchObject({ is_error: true, content: expect.stringContaining("cancelled") });
   });
 });
+
+describe("anthropicTool, with approval in a later request", () => {
+  const stored = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+  it("stops at the call that needs a person, then finishes in another process", async () => {
+    const first = await crm({
+      approve: () => ({ kind: "deny", reason: "start must not call approve" }),
+    });
+    const step = await first.tool.start(toolUse(ARCHIVE_OR_EXPLAIN));
+    if (step.status !== "waiting") throw new Error("Expected a waiting call.");
+    expect(step.waiting).toMatchObject({ callId: "toolu_1", pending: { tool: "crm.archive" } });
+    expect(first.invoked).toEqual([]);
+
+    const second = await crm({ context: (use) => use });
+    const done = await second.tool.resume(stored(step.waiting), { kind: "allow" });
+
+    expect(done).toEqual({
+      status: "done",
+      result: { type: "tool_result", tool_use_id: "toolu_1", content: '"crm.archive done"' },
+    });
+    expect(second.invoked).toEqual(["crm.archive"]);
+    expect(second.contexts).toEqual([{ id: "toolu_1", input: { code: ARCHIVE_OR_EXPLAIN } }]);
+  });
+
+  it("finishes at once when nothing needs a person, and reports bad input", async () => {
+    const { tool } = await crm();
+
+    expect(await tool.start(toolUse("return 1;"))).toMatchObject({
+      status: "done",
+      result: { content: "1" },
+    });
+    expect(await tool.start(toolUse(undefined))).toMatchObject({
+      status: "done",
+      result: { is_error: true },
+    });
+  });
+
+  it("hands a denied call back to the script", async () => {
+    const { tool, invoked } = await crm();
+    const step = await tool.start(toolUse(ARCHIVE_OR_EXPLAIN));
+    if (step.status !== "waiting") throw new Error("Expected a waiting call.");
+
+    const done = await tool.resume(step.waiting, { kind: "deny", reason: "Not today." });
+
+    expect(done).toMatchObject({
+      status: "done",
+      result: { content: expect.stringContaining("Not today.") },
+    });
+    expect(invoked).toEqual([]);
+  });
+});

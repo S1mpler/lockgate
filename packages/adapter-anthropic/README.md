@@ -71,6 +71,36 @@ anthropicTool(code, {
 - `context` reaches your tools and policy rules, never the sandbox.
 - `onRun` receives every finished run with its journal.
 
+## Approval in a later request
+
+`approve` answers while the tool call waits. In a web application the person
+often answers in a later request. Use `start` and `resume` for that:
+
+```ts
+const step = await codeTool.start(toolUse);
+if (step.status === "waiting") {
+  await db.save(step.waiting); // plain JSON
+  return showToThePerson(step.waiting.pending); // the tool, its input, its effect
+}
+toolResults.push(step.result);
+```
+
+In the request that brings the answer:
+
+```ts
+const step = await codeTool.resume(await db.take(id), { kind: "allow" });
+```
+
+`resume` returns the `tool_result` block, or `waiting` again when the script
+reaches another call that needs a person. Tool calls that already ran do not
+run again. `start` and `resume` do not call `approve`. The SDK's tool runner
+cannot stop in the middle, so this needs a loop of your own.
+
+Keep the waiting call on your server: whoever can change it can change what the
+run does. Resume each stored copy once, because resuming the same copy twice
+runs the approved tool twice. `context` is built again at `resume`, so check
+there that the person who answers may do so.
+
 ## Streaming
 
 If you stream and set `eager_input_streaming: true` on the tool, the SDK may hand
