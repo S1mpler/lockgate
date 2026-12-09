@@ -27,6 +27,7 @@ const packages: DefaultTheme.SidebarItem[] = [
   { text: "compiler", link: "/packages/compiler" },
   { text: "executor-quickjs", link: "/packages/executor-quickjs" },
   { text: "source-mcp", link: "/packages/source-mcp" },
+  { text: "source-openapi", link: "/packages/source-openapi" },
   { text: "adapter-ai-sdk", link: "/packages/adapter-ai-sdk" },
   { text: "adapter-mcp", link: "/packages/adapter-mcp" },
   { text: "adapter-anthropic", link: "/packages/adapter-anthropic" },
@@ -68,6 +69,7 @@ const guide: DefaultTheme.SidebarItem[] = [
     items: [
       { text: "Agent frameworks", link: "/guide/adapters" },
       { text: "MCP servers as tools", link: "/guide/mcp" },
+      { text: "Serve your API to agents", link: "/guide/serve-your-api" },
       { text: "Testing", link: "/guide/testing" },
       { text: "Command line", link: "/packages/cli" },
       { text: "Troubleshooting", link: "/guide/troubleshooting" },

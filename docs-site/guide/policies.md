@@ -69,6 +69,28 @@ another.
 the `context` of `execute` and `resume`, and the `context` function of every
 adapter.
 
+### OAuth scopes
+
+`requireScopes` refuses a call when the caller lacks a scope it needs, by tool
+pattern or by effect. It fails closed: a call that no entry covers is refused.
+When the caller holds every scope it has no opinion, so put it before the rules
+that allow, ask or deny:
+
+```ts
+import { defaultPolicy, requireScopes } from "@forceps/lockgate";
+
+const policy = [
+  requireScopes<Session>(
+    { effects: { read: "api:read", write: "api:write" }, tools: { "billing.*": "billing" } },
+    { granted: (ctx) => ctx.context.scopes },
+  ),
+  ...defaultPolicy<Session>(),
+];
+```
+
+See [Serve your API to agents](/guide/serve-your-api) for scopes that come from
+the OAuth token of an MCP client.
+
 ### Rules of your own
 
 A rule is an object with a `name` and a `decide` function. It returns a verdict,

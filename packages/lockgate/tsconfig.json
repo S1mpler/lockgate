@@ -19,6 +19,9 @@
       "path": "../source-mcp"
     },
     {
+      "path": "../source-openapi"
+    },
+    {
       "path": "../adapter-ai-sdk"
     },
     {

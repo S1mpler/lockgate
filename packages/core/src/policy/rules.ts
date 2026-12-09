@@ -89,7 +89,7 @@ function ruleFor<HostContext>(
   };
 }
 
-function assertPatternsValid(tools: ToolPattern): void {
+export function assertPatternsValid(tools: ToolPattern): void {
   const patterns: readonly string[] = typeof tools === "string" ? [tools] : tools;
   if (patterns.length === 0) throw new Error("A policy rule needs at least one tool pattern.");
   for (const pattern of patterns) {

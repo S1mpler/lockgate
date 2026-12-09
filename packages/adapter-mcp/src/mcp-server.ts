@@ -6,6 +6,7 @@ import {
   type GateTool,
   runToEnd,
 } from "@forceps/lockgate-core";
+import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
@@ -25,8 +26,12 @@ export interface McpServerOptions<HostContext = unknown> {
    * so use it only when you trust the client to show the question. Without it, every such call is denied.
    */
   approve?: Approve | "ask-client";
-  /** The host context for a run. It reaches your tools and never the sandbox. */
-  context?: (request: { sessionId?: string; authInfo?: unknown }) => HostContext;
+  /**
+   * The host context for a run. It reaches your tools and policy rules, never the sandbox.
+   * `authInfo` is the checked OAuth token when the transport authenticates requests,
+   * as `mcpHttpHandler` with `auth` does.
+   */
+  context?: (request: { sessionId?: string; authInfo?: AuthInfo }) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
   onRun?: (run: FinishedRun) => void;
 }

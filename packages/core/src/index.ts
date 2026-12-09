@@ -59,6 +59,8 @@ export type { Answer, Decision, Policy, PolicyRule, Verdict } from "./policy/pol
 export { HOST_ANSWER, NO_MATCHING_RULE } from "./policy/policy.js";
 export type { AskOptions, DenyOptions, RuleOptions, ToolPattern } from "./policy/rules.js";
 export { allow, ask, deny } from "./policy/rules.js";
+export type { RequireScopesOptions, ScopeRequirements } from "./policy/scopes.js";
+export { requireScopes } from "./policy/scopes.js";
 export type { ToolRegistry } from "./registry/registry.js";
 export { createRegistry } from "./registry/registry.js";
 export type { ConsoleReporterOptions } from "./reporter/console-reporter.js";

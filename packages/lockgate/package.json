@@ -31,6 +31,11 @@
       "types": "./dist/mcp.d.ts",
       "default": "./dist/mcp.js"
     },
+    "./openapi": {
+      "lockgate-source": "./src/openapi.ts",
+      "types": "./dist/openapi.d.ts",
+      "default": "./dist/openapi.js"
+    },
     "./ai-sdk": {
       "lockgate-source": "./src/ai-sdk.ts",
       "types": "./dist/ai-sdk.d.ts",
@@ -79,7 +84,8 @@
     "@forceps/lockgate-compiler": "workspace:*",
     "@forceps/lockgate-core": "workspace:*",
     "@forceps/lockgate-executor-quickjs": "workspace:*",
-    "@forceps/lockgate-source-mcp": "workspace:*"
+    "@forceps/lockgate-source-mcp": "workspace:*",
+    "@forceps/lockgate-source-openapi": "workspace:*"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
