@@ -1,4 +1,4 @@
-import type { CallContext, ToolDescriptor, ToolSource } from "@forceps/lockgate-core";
+import type { CallContext, Effects, ToolDescriptor, ToolSource } from "@forceps/lockgate-core";
 import { loadDocument, type OpenApiDocument, type ServerObject } from "./document.js";
 import { type EffectOptions, effectsOf, namesOf } from "./effects.js";
 import { type Endpoint, endpointsOf, type SkippedOperation } from "./endpoints.js";
@@ -26,6 +26,13 @@ export interface OpenApiOptions<HostContext = unknown> extends EffectOptions {
    * the run, so each user's own token can reach the API. The script never sees these headers.
    */
   headers?: HeaderMap | ((ctx: CallContext<HostContext>) => HeaderMap | Promise<HeaderMap>);
+  /**
+   * The header that carries the call's `idempotencyKey` on operations that are not reads,
+   * so an API that drops repeated writes drops a call that a resumed run makes again.
+   * Defaults to `"Idempotency-Key"`. `false` sends none. A header of the same name in
+   * `headers` wins.
+   */
+  idempotencyHeader?: string | false;
   /** Which operations become tools. Defaults to all of them. */
   include?: (operation: OperationInfo) => boolean;
   /** Defaults to the global `fetch`. Use it for a proxy, retries or tests. */
@@ -76,6 +83,7 @@ function descriptorOf<HostContext>(
   endpoint: Endpoint,
   { namespace, baseUrl, fetchFn, options }: Target<HostContext>,
 ): ToolDescriptor {
+  const toolEffects = effectsOf(endpoint, options);
   return {
     name: toolNameFor(namespace, endpoint),
     description: endpoint.description,
@@ -84,9 +92,13 @@ function descriptorOf<HostContext>(
       output: endpoint.output,
       outputSource: "declared" as const,
     }),
-    ...effectsOf(endpoint, options),
+    ...toolEffects,
     async invoke(input, ctx) {
-      const headers = await headersFor(options, ctx as CallContext<HostContext>);
+      const hostHeaders = await headersFor(options, ctx as CallContext<HostContext>);
+      const headers = {
+        ...idempotencyHeaderFor(toolEffects.effects, options, ctx, hostHeaders),
+        ...hostHeaders,
+      };
       const response = await fetchFn(requestFor(endpoint, baseUrl, input, headers), {
         signal: ctx.signal,
       });
@@ -101,6 +113,22 @@ async function headersFor<HostContext>(
 ): Promise<HeaderMap> {
   const { headers } = options;
   return typeof headers === "function" ? await headers(ctx) : (headers ?? {});
+}
+
+const DEFAULT_IDEMPOTENCY_HEADER = "Idempotency-Key";
+
+function idempotencyHeaderFor<HostContext>(
+  effects: Effects,
+  options: OpenApiOptions<HostContext>,
+  ctx: CallContext,
+  hostHeaders: HeaderMap,
+): HeaderMap {
+  const name = options.idempotencyHeader ?? DEFAULT_IDEMPOTENCY_HEADER;
+  if (effects === "read" || name === false) return {};
+  const hostSetsIt = Object.keys(hostHeaders).some(
+    (header) => header.toLowerCase() === name.toLowerCase(),
+  );
+  return hostSetsIt ? {} : { [name]: ctx.idempotencyKey };
 }
 
 function isIncluded<HostContext>(endpoint: Endpoint, options: OpenApiOptions<HostContext>) {

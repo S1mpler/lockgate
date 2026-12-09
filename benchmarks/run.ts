@@ -100,7 +100,13 @@ function completedValue(task: Task, result: CodeResult): unknown {
 }
 
 function callContext() {
-  return { runId: "bench", callId: "bench", signal: new AbortController().signal, context: {} };
+  return {
+    runId: "bench",
+    callId: "bench",
+    idempotencyKey: "bench/bench",
+    signal: new AbortController().signal,
+    context: {},
+  };
 }
 
 async function codeTools(tools: ToolDescriptor[], isLarge: boolean) {

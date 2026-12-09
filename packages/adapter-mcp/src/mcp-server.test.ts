@@ -166,6 +166,36 @@ describe("mcpServer", () => {
     },
   );
 
+  it("shows the person at the client the whole plan, once, and makes its changes when they accept", async () => {
+    const user = { replies: "accept" as const, asked: [] as string[] };
+
+    const result = await run(
+      await connect({ approvePlan: "ask-client", approve: "ask-client" }, user),
+      ARCHIVE_OR_EXPLAIN,
+    );
+
+    expect(user.asked).toEqual([
+      'The script will make 1 change:\n1. crm.archive (write) with {"id":"acme"}\n   Allow crm.archive to make changes?\n\nAllow all of these changes?',
+    ]);
+    expect(result.text).toBe('"crm.archive done"');
+    expect(invoked).toEqual(["crm.archive"]);
+  });
+
+  it("makes no change when the person at the client declines the plan", async () => {
+    const user = { replies: "decline" as const, asked: [] as string[] };
+
+    const result = await run(
+      await connect({ approvePlan: "ask-client" }, user),
+      ARCHIVE_OR_EXPLAIN,
+    );
+
+    expect(result).toEqual({
+      isError: true,
+      text: "The person did not approve the plan: The user did not approve this plan.",
+    });
+    expect(invoked).toEqual([]);
+  });
+
   it("denies when the client cannot ask its user", async () => {
     const result = await run(await connect({ approve: "ask-client" }), ARCHIVE_OR_EXPLAIN);
 

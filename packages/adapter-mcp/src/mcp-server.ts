@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import {
   type Approve,
+  type ApprovePlan,
   type CodeTool,
   type FinishedRun,
   type GateTool,
@@ -14,7 +15,7 @@ import {
   ListToolsRequestSchema,
   type Tool,
 } from "@modelcontextprotocol/sdk/types.js";
-import { askClient } from "./ask-client.js";
+import { askClient, askClientAboutPlan } from "./ask-client.js";
 
 export interface McpServerOptions<HostContext = unknown> {
   /** The server's name as MCP clients see it. Defaults to "lockgate". */
@@ -26,6 +27,13 @@ export interface McpServerOptions<HostContext = unknown> {
    * so use it only when you trust the client to show the question. Without it, every such call is denied.
    */
   approve?: Approve | "ask-client";
+  /**
+   * Answers the whole plan of a script at once, before it runs: the script is dry-run, and
+   * `allow` makes all of its planned changes without asking about each. Calls outside the plan
+   * still go to `approve`. Reads run twice. `"ask-client"` shows the plan to the person at the
+   * MCP client. See `code.plan`.
+   */
+  approvePlan?: ApprovePlan | "ask-client";
   /**
    * The host context for a run. It reaches your tools and policy rules, never the sandbox.
    * `authInfo` is the checked OAuth token when the transport authenticates requests,
@@ -51,6 +59,8 @@ export function mcpServer<HostContext = unknown>(
     { capabilities: { tools: {} } },
   );
   const approve = options.approve === "ask-client" ? askClient(server) : options.approve;
+  const approvePlan =
+    options.approvePlan === "ask-client" ? askClientAboutPlan(server) : options.approvePlan;
 
   const tools = () => [code, ...code.direct];
 
@@ -61,10 +71,15 @@ export function mcpServer<HostContext = unknown>(
     const tool = tools().find((candidate) => candidate.name === name);
     if (tool === undefined) return failure(`No tool "${name}". ${availableTools(tools())}`);
 
-    const run = await runToEnd(tool, input, approve, {
-      signal: extra.signal,
-      ...(options.context && { context: options.context(extra) }),
-    });
+    const run = await runToEnd(
+      tool,
+      input,
+      { approve, approvePlan },
+      {
+        signal: extra.signal,
+        ...(options.context && { context: options.context(extra) }),
+      },
+    );
     options.onRun?.(run);
     return resultOf(run);
   });

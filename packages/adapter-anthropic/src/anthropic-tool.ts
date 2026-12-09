@@ -5,6 +5,7 @@ import { ToolError } from "@anthropic-ai/sdk/lib/tools/ToolError";
 import {
   type Answer,
   type Approve,
+  type ApprovePlan,
   type CallStep,
   type CodeTool,
   type FinishedRun,
@@ -30,6 +31,12 @@ export interface AnthropicToolOptions<HostContext = unknown> {
    * Without it, every such call is denied. `start` and `resume` do not use it.
    */
   approve?: Approve;
+  /**
+   * Answers the whole plan of a script at once, before it runs: the script is dry-run, and
+   * `allow` makes all of its planned changes without asking about each. Calls outside the plan
+   * still go to `approve`. Reads run twice. See `code.plan`.
+   */
+  approvePlan?: ApprovePlan;
   /** The host context for a run: the user, the tenant. It reaches your tools and never the sandbox. */
   context?: (toolUse: ToolUse) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
@@ -148,12 +155,7 @@ function toolFor<HostContext>(
   }
 
   async function runToTheEnd(toolUse: ToolUse, signal?: AbortSignal | null): Promise<Outcome> {
-    const run = await runToEnd(
-      code,
-      toolUse.input,
-      options.approve,
-      runOptionsFor(toolUse, signal),
-    );
+    const run = await runToEnd(code, toolUse.input, options, runOptionsFor(toolUse, signal));
     return outcomeOf(run);
   }
 

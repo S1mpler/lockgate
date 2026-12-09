@@ -279,3 +279,80 @@ aiSdkTool(code, {
 ```
 
 The key of a quota comes from the host context, so it is not in the journal.
+
+## Dry runs and approved plans
+
+A script that changes many records would ask about each change. Instead, dry-run
+it first, show the person the whole plan, and approve it once:
+
+```ts
+const dryRun = await code.plan({ code: script }, { context: session });
+
+if (dryRun.status === "planned") {
+  // dryRun.plan.changes: every write the script would make, with its input
+  // and what the policy said about it. Nothing was written.
+  const yes = await askTheUser(dryRun.plan.changes);
+  if (yes) {
+    await code.execute({ code: script }, { context: session, approvedPlan: dryRun.plan });
+  }
+}
+```
+
+In a dry run, reads run for real and writes are simulated. A tool gives a
+preview of its result with `simulate`; without it, the script gets `null`. A
+denied call fails as in a real run and is not in the plan. A read that the
+policy would ask about fails the dry run, because a dry run asks nobody.
+
+A run with `approvedPlan` makes each planned change once without asking. The
+approval is for the exact call: the same tool with the same input. Anything
+else, such as a write whose input changed because the data changed since the
+dry run, goes through the policy as usual and may still ask. A plan never turns
+a denial into an allow. Pass `approvedPlan` again to `resume`.
+
+::: warning Keep the plan on your server
+A plan is plain JSON. Whoever can change it can change what is approved. Show
+the person the plan you keep, and pass that same plan to `execute`.
+:::
+
+### In an adapter
+
+Every adapter takes `approvePlan` next to `approve`. With it, each script the
+model sends is dry-run first, and `approvePlan` answers its plan once:
+
+```ts
+aiSdkTool(code, {
+  approvePlan: async (plan) => {
+    const yes = await askTheUser(describePlan(plan)); // or build your own view of plan.changes
+    return yes ? { kind: "allow" } : { kind: "deny", reason: "The user said no." };
+  },
+  approve, // still answers a call that is not in the plan
+});
+```
+
+`allow` runs the script for real, with the plan approved. `deny` makes no change,
+and the model reads the reason. A dry run with nothing to approve, a dry run that
+fails, and a direct call skip the plan, and `approve` decides each call as
+before. The cost: the script's reads run twice, once in the dry run.
+
+`code.applyPlan(journal, answer)` does the same for a dry run you stored: it
+reads the script and the plan from the journal, and answers each plan once.
+
+## Idempotency keys
+
+Every call gets `ctx.idempotencyKey`, the run id and the call id. It stays the
+same when a resumed run makes the call again, for example when the process
+stopped after the call and before the journal was saved. Pass it to an API that
+drops repeated writes:
+
+```ts
+defineTool({
+  name: "billing.charge",
+  effects: "write",
+  // ...
+  invoke: (input, ctx) => stripe.charges.create(input, { idempotencyKey: ctx.idempotencyKey }),
+});
+```
+
+Tools from the OpenAPI source send it as an `Idempotency-Key` header on every
+operation that is not a read. See `idempotencyHeader` in
+[its README](https://github.com/S1mpler/lockgate/blob/main/packages/source-openapi/README.md#repeated-writes).

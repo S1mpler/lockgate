@@ -8,6 +8,8 @@ into the tool type of your framework. Every adapter keeps the same contract:
 - a failed run gives the model the message, the line and the code around it, so
   it can fix its script;
 - `approve` answers calls that need a person; without it they are denied;
+- `approvePlan`, if you give it, answers the whole plan of a script once, before
+  it runs ([dry runs](/guide/policies#dry-runs-and-approved-plans));
 - `context` reaches your tools and policy, and `onRun` receives every finished
   run.
 
@@ -120,7 +122,8 @@ await server.connect(new StdioServerTransport());
 ```
 
 With `approve: "ask-client"`, the person at the client approves calls through
-MCP elicitation. [More](/packages/adapter-mcp)
+MCP elicitation. With `approvePlan: "ask-client"`, they approve the whole plan of
+a script at once. [More](/packages/adapter-mcp)
 
 ## With direct tools
 

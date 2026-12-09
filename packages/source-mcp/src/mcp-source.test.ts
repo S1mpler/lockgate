@@ -50,6 +50,7 @@ function crmServer(): McpServer {
 const callContext: CallContext = {
   runId: "run",
   callId: "call-1",
+  idempotencyKey: "run/call-1",
   signal: new AbortController().signal,
   context: undefined,
 };

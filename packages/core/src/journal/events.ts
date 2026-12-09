@@ -1,6 +1,7 @@
 import type { Diagnostic } from "../compiler/compiler.js";
 import type { ExecutorCapabilities } from "../executor/executor.js";
 import type { Json } from "../json.js";
+import type { PlannedChange } from "../plan/plan.js";
 import type { Answer, Decision } from "../policy/policy.js";
 
 /** Why a run failed, pointing back into the code the model wrote. */
@@ -41,9 +42,12 @@ export type RunEventBody =
   | ({ type: "quota.exceeded" } & QuotaFacts)
   | { type: "tool.completed"; callId: string; output: Json; durationMs: number; labels?: string[] }
   | { type: "tool.failed"; callId: string; message: string; durationMs: number; labels?: string[] }
+  | { type: "tool.simulated"; callId: string; output: Json; labels?: string[] }
   | { type: "sandbox.log"; level: "log" | "warn" | "error"; message: string }
   | { type: "run.suspended"; callId: string }
   | { type: "run.completed"; value: Json }
+  | { type: "run.planned"; value: Json; changes: PlannedChange[] }
+  | { type: "plan.applied"; planRunId: string; changes: number }
   | { type: "run.failed"; error: RunError };
 
 export type RunEvent = RunEventBody & { runId: string; seq: number; at: string };

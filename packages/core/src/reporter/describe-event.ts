@@ -30,12 +30,21 @@ export function describeEvent(event: RunEvent, toolOf: (callId: string) => strin
       return `  done ${toolOf(event.callId)} in ${event.durationMs} ms${labeled(event.labels)}: ${short(event.output)}`;
     case "tool.failed":
       return `  FAILED ${toolOf(event.callId)} in ${event.durationMs} ms${labeled(event.labels)}: ${event.message}`;
+    case "tool.simulated":
+      return `  simulated ${toolOf(event.callId)}${labeled(event.labels)}: ${short(event.output)}`;
     case "sandbox.log":
       return `  console.${event.level}: ${event.message}`;
     case "run.suspended":
       return `run suspended: ${toolOf(event.callId)} waits for an answer`;
     case "run.completed":
       return `run completed: ${short(event.value)}`;
+    case "run.planned":
+      return [
+        `dry run planned ${event.changes.length} change(s): ${short(event.value)}`,
+        ...event.changes.map((change) => `${change.tool}(${short(change.input)})`),
+      ].join("\n  ");
+    case "plan.applied":
+      return `applying plan ${event.planRunId} (${event.changes} change(s) approved)`;
     case "run.failed":
       return `run FAILED: ${event.error.message}`;
   }

@@ -12,6 +12,13 @@ import {
 } from "../journal/recorder.js";
 import type { JSONSchema, Json } from "../json.js";
 import { toJson } from "../json.js";
+import {
+  type Plan,
+  PlanApprovals,
+  type PlannedChange,
+  type PlanResult,
+  plannedRunOf,
+} from "../plan/plan.js";
 import type { Answer, Policy } from "../policy/policy.js";
 import { PROCESS_QUOTA_STORE } from "../quota/in-memory-quota-store.js";
 import { type Quota, type QuotaStore, validateQuotas } from "../quota/quota.js";
@@ -25,6 +32,7 @@ import { type Replay, replayOf } from "./replay.js";
 import { PROCESS_RESUME_LEDGER, type ResumeLedger } from "./resume-ledger.js";
 import { runProgram, runScript } from "./run-script.js";
 import { withSearchTool } from "./search-tools.js";
+import type { BridgeMode } from "./tool-bridge.js";
 
 /**
  * `HostContext` is what the host passes to each run as `context`: the user, the tenant, the session.
@@ -74,11 +82,17 @@ export interface CodeModeOptions<HostContext = unknown> {
   quotaStore?: QuotaStore;
 }
 
-/** Per-run input from the host. None of it enters the sandbox; only `labels` enters the journal. */
+/** Per-run input from the host. None of it enters the sandbox; only `labels` and the approved plan's id enter the journal. */
 export interface RunOptions<HostContext = unknown> {
   context?: HostContext;
   signal?: AbortSignal;
   traceContext?: TraceContext;
+  /**
+   * A plan from `code.plan` that a person approved. Each change in it runs once without asking,
+   * when the policy would ask. A call that is not in the plan is decided by the policy as usual,
+   * and a denial stays a denial. Pass it again to `resume`.
+   */
+  approvedPlan?: Plan;
   /**
    * Labels of data the model has already seen, for data-flow rules: for example the labels of
    * an earlier run in the conversation, `labelsOf(earlier.journal)`, or `"untrusted"` when the
@@ -87,6 +101,9 @@ export interface RunOptions<HostContext = unknown> {
    */
   labels?: readonly string[];
 }
+
+/** Per-run input for a dry run. */
+export type PlanOptions<HostContext = unknown> = Omit<RunOptions<HostContext>, "approvedPlan">;
 
 /** A tool call that waits for a human, with the question the policy asks about it. */
 export interface PendingCall extends ToolCall {
@@ -130,6 +147,22 @@ export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
   /** The tools the model may also call directly. Empty unless `codeMode` got `direct`. */
   readonly direct: readonly DirectTool<HostContext>[];
   execute(input: { code: string }, options?: RunOptions<HostContext>): Promise<CodeResult>;
+  /**
+   * Dry-runs a script: reads run, writes are simulated with the tool's `simulate`, and the
+   * writes are collected as a plan. Show the plan to a person, then `execute` the same script
+   * with `approvedPlan` to make exactly those changes without asking about each one.
+   */
+  plan(input: { code: string }, options?: PlanOptions<HostContext>): Promise<PlanResult>;
+  /**
+   * Answers the plan of a dry run, given its journal. `allow` runs the same script for real
+   * with the plan approved. `deny` makes no change and fails the dry run with the reason,
+   * for the model to read. Each plan can be answered once, like a pause.
+   */
+  applyPlan(
+    journal: Journal,
+    answer: Answer,
+    options?: PlanOptions<HostContext>,
+  ): Promise<CodeResult>;
 }
 
 export const DEFAULT_LIMITS: RunLimits = {
@@ -193,15 +226,46 @@ export function codeMode<HostContext = unknown>(
     },
 
     execute({ code: script }, runOptions = {}) {
-      const recorder = newRecorder();
-      recorder.record({
-        type: "run.started",
+      const recorder = startScript(script, runOptions);
+      const { approvedPlan } = runOptions;
+      if (approvedPlan !== undefined) {
+        recorder.record({
+          type: "plan.applied",
+          planRunId: approvedPlan.runId,
+          changes: approvedPlan.changes.length,
+        });
+      }
+      const mode = runMode(runOptions);
+      return runScript({ ...stages, code: script, recorder, replay: undefined, runOptions, mode });
+    },
+
+    async plan({ code: script }, runOptions = {}) {
+      const recorder = startScript(script, runOptions);
+      const mode = { kind: "dry-run" } as const;
+      const result = await runScript({
+        ...stages,
         code: script,
-        executor: executor.name,
-        capabilities: executor.capabilities,
-        ...labelsField(runOptions.labels ?? []),
+        recorder,
+        replay: undefined,
+        runOptions,
+        mode,
       });
-      return runScript({ ...stages, code: script, recorder, replay: undefined, runOptions });
+      return planResultOf(result);
+    },
+
+    async applyPlan(journal, answer, runOptions = {}) {
+      const { code: script, plan } = plannedRunOf(journal);
+      const continued = createRecorder({ ...journal, events: [...journal.events] }, onEvent);
+      if (!(await resumes.claim(`${journal.runId}/plan`))) {
+        return refuse(
+          continued,
+          `The plan of run ${journal.runId} was already answered. Answering it again would repeat its changes.`,
+        );
+      }
+      if (answer.kind === "deny") {
+        return refuse(continued, `The person did not approve the plan: ${answer.reason}`);
+      }
+      return code.execute({ code: script }, { ...runOptions, approvedPlan: plan });
     },
 
     async resume(journal, answer, runOptions = {}) {
@@ -213,6 +277,18 @@ export function codeMode<HostContext = unknown>(
     },
   };
   return code;
+
+  function startScript(script: string, runOptions: PlanOptions<HostContext>): Recorder {
+    const recorder = newRecorder();
+    recorder.record({
+      type: "run.started",
+      code: script,
+      executor: executor.name,
+      capabilities: executor.capabilities,
+      ...labelsField(runOptions.labels ?? []),
+    });
+    return recorder;
+  }
 
   function directTool(tool: ToolDescriptor): DirectTool<HostContext> {
     return {
@@ -251,6 +327,7 @@ export function codeMode<HostContext = unknown>(
         recorder,
         replay,
         runOptions,
+        mode: runMode(runOptions),
         tooLarge: (size, limit) => tooLargeForDirectCall(request.tool, size, limit, NAME),
       },
       NO_PROGRAM,
@@ -266,8 +343,45 @@ export function codeMode<HostContext = unknown>(
       : undefined;
     return directRequest
       ? callDirectly(directRequest, recorder, replay, runOptions)
-      : runScript({ ...stages, code: replay.code, recorder, replay, runOptions });
+      : runScript({
+          ...stages,
+          code: replay.code,
+          recorder,
+          replay,
+          runOptions,
+          mode: runMode(runOptions),
+        });
   }
+}
+
+function runMode(runOptions: RunOptions<unknown>): BridgeMode {
+  const { approvedPlan } = runOptions;
+  return { kind: "run", approvals: approvedPlan && new PlanApprovals(approvedPlan) };
+}
+
+function planResultOf(result: CodeResult): PlanResult {
+  switch (result.status) {
+    case "failed":
+      return result;
+    case "suspended":
+      return {
+        status: "failed",
+        error: { message: "The dry run stopped for a person, and a dry run asks nobody." },
+        journal: result.journal,
+      };
+    case "completed":
+      return {
+        status: "planned",
+        value: result.value,
+        plan: { runId: result.journal.runId, changes: plannedChangesOf(result.journal) },
+        journal: result.journal,
+      };
+  }
+}
+
+function plannedChangesOf(journal: Journal): PlannedChange[] {
+  const planned = journal.events.findLast((event) => event.type === "run.planned");
+  return planned?.changes ?? [];
 }
 
 const NAME = "code";

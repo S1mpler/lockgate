@@ -11,7 +11,7 @@ import type { CodeResult, RunOptions } from "./code-mode.js";
 import { buildProgram } from "./program.js";
 import type { Replay } from "./replay.js";
 import { recordLogsUpTo } from "./sandbox-logs.js";
-import { ToolBridge } from "./tool-bridge.js";
+import { type BridgeMode, ToolBridge } from "./tool-bridge.js";
 
 export interface ScriptRun {
   registry: ToolRegistry;
@@ -25,6 +25,7 @@ export interface ScriptRun {
   recorder: Recorder;
   replay: Replay | undefined;
   runOptions: RunOptions;
+  mode: BridgeMode;
   /** Replaces the error for a result past `maxOutputBytes`. The default speaks of a script. */
   tooLarge?: (size: number, limit: number) => string;
 }
@@ -60,6 +61,7 @@ export async function runProgram(run: ProgramRun, program: string): Promise<Code
     context: run.runOptions.context,
     traceContext: run.runOptions.traceContext,
     replay: run.replay,
+    mode: run.mode,
   });
 
   const result = await runInSandbox(run, program, toolBridge, signal);
@@ -112,17 +114,21 @@ function conclude(run: ProgramRun, toolBridge: ToolBridge, result: RunResult): C
     case "suspended":
       return fail(run, { message: "The sandbox paused the script, but no tool call waits." });
     case "completed":
-      return complete(run, result.value);
+      return complete(run, result.value, toolBridge);
   }
 }
 
-function complete(run: ProgramRun, value: Json): CodeResult {
+function complete(run: ProgramRun, value: Json, toolBridge: ToolBridge): CodeResult {
   const size = byteLength(value);
   if (size > run.limits.maxOutputBytes) {
     const tooLarge = run.tooLarge ?? scriptReturnedTooMuch;
     return fail(run, { message: tooLarge(size, run.limits.maxOutputBytes) });
   }
-  run.recorder.record({ type: "run.completed", value });
+  run.recorder.record(
+    run.mode.kind === "dry-run"
+      ? { type: "run.planned", value, changes: toolBridge.plannedChanges }
+      : { type: "run.completed", value },
+  );
   return { status: "completed", value, journal: run.recorder.journal };
 }
 

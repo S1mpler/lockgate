@@ -3,6 +3,7 @@ import type { CallContext, ToolDescriptor, TraceContext } from "../descriptor/de
 import { labelsField, labelsOfEvent } from "../journal/labels.js";
 import type { Recorder } from "../journal/recorder.js";
 import { byteLength, type Json, toJson } from "../json.js";
+import { APPROVED_PLAN, type PlanApprovals, type PlannedChange } from "../plan/plan.js";
 import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
 import { chargeQuotas, type QuotaCheck } from "../quota/charge-quotas.js";
 import type { ToolRegistry } from "../registry/registry.js";
@@ -20,7 +21,16 @@ export interface ToolBridgeOptions {
   context: unknown;
   traceContext: TraceContext | undefined;
   replay: Replay | undefined;
+  mode: BridgeMode;
 }
+
+/**
+ * A real run makes every call the policy allows, and with an approved plan also the calls in it.
+ * A dry run makes the reads and only simulates the writes.
+ */
+export type BridgeMode =
+  | { kind: "run"; approvals: PlanApprovals | undefined }
+  | { kind: "dry-run" };
 
 const SUSPEND: BridgeResponse = { status: "suspend" };
 
@@ -34,6 +44,8 @@ export class ToolBridge {
   suspendedCall: PendingCall | undefined;
   /** Set when a resumed script asks for something other than what the journal recorded. */
   divergence: string | undefined;
+  /** The writes a dry run simulated, in the order the script made them. */
+  readonly plannedChanges: PlannedChange[] = [];
 
   private callCount = 0;
   private readonly inFlight = new Set<Promise<BridgeResponse>>();
@@ -80,6 +92,8 @@ export class ToolBridge {
     } else if (!isSameRequest(recorded, request)) {
       this.divergence = `Call ${callId} was ${describe(recorded)} before the pause and is ${describe(request)} now.`;
       return SUSPEND;
+    } else {
+      this.approvals?.take(recorded);
     }
 
     return this.recordedAnswers?.answer(callId) ?? this.handle(callId, callNumber, request);
@@ -107,14 +121,81 @@ export class ToolBridge {
       labelsSeen: [...this.labelsSeen].sort(),
     };
     const ctx = this.callContext(callId);
-    const decision = await this.decisionFor(call, ctx);
+    const decision = this.approvedByPlan(call, await this.decisionFor(call, ctx));
+    if (this.options.mode.kind === "dry-run") return this.dryRun(tool, call, ctx, decision);
 
     if (decision.kind === "ask") return this.suspendFor(call, decision);
     this.options.recorder.record({ type: "policy.decided", callId, decision });
     if (decision.kind === "deny") return { status: "error", message: denialMessage(decision) };
+    return this.chargeAndInvoke(tool, call, ctx);
+  }
+
+  private async chargeAndInvoke(
+    tool: ToolDescriptor,
+    call: ToolCall,
+    ctx: CallContext,
+  ): Promise<BridgeResponse> {
     const refusal = await chargeQuotas(this.options.quotas, call, ctx);
-    if (refusal !== undefined) return this.fail(callId, refusal);
+    if (refusal !== undefined) return this.fail(call.callId, refusal);
     return this.invoke(tool, call, ctx);
+  }
+
+  private get approvals(): PlanApprovals | undefined {
+    const { mode } = this.options;
+    return mode.kind === "run" ? mode.approvals : undefined;
+  }
+
+  /** An approved plan answers the policy's questions about its changes. It never overrides a denial. */
+  private approvedByPlan(call: ToolCall, decision: Decision): Decision {
+    const isApproved = decision.kind === "ask" && this.approvals?.take(call) === true;
+    return isApproved ? { kind: "allow", rule: APPROVED_PLAN } : decision;
+  }
+
+  /**
+   * Reads run as in a real run, quotas included. Writes are only simulated, cost no quota,
+   * and are collected as planned changes.
+   */
+  private async dryRun(
+    tool: ToolDescriptor,
+    call: ToolCall,
+    ctx: CallContext,
+    decision: Decision,
+  ): Promise<BridgeResponse> {
+    this.options.recorder.record({ type: "policy.decided", callId: call.callId, decision });
+    if (decision.kind === "deny") return { status: "error", message: denialMessage(decision) };
+    if (call.effects === "read") {
+      return decision.kind === "allow"
+        ? this.chargeAndInvoke(tool, call, ctx)
+        : this.fail(
+            call.callId,
+            `${call.tool} reads, but the policy asks a person first, and a dry run asks nobody. Plan without it, or run the script for real.`,
+          );
+    }
+    this.plannedChanges.push({ ...call, effects: call.effects, decision });
+    return this.simulate(tool, call, ctx);
+  }
+
+  private async simulate(
+    tool: ToolDescriptor,
+    call: ToolCall,
+    ctx: CallContext,
+  ): Promise<BridgeResponse> {
+    // A preview carries the same kind of data as the real output, so data-flow rules see it alike.
+    const labels = tool.labels ?? [];
+    try {
+      const output = toJson((await tool.simulate?.(call.input, ctx)) ?? null);
+      this.see(labels);
+      this.options.recorder.record({
+        type: "tool.simulated",
+        callId: call.callId,
+        output,
+        ...labelsField(labels),
+      });
+      return { status: "ok", output };
+    } catch (error) {
+      this.see(labels);
+      return this.fail(call.callId, messageOf(error), 0, labels);
+    }
   }
 
   private decisionFor(call: ToolCall, ctx: CallContext): Promise<Decision> | Decision {
@@ -197,6 +278,7 @@ export class ToolBridge {
     return {
       runId: recorder.journal.runId,
       callId,
+      idempotencyKey: `${recorder.journal.runId}/${callId}`,
       signal,
       context,
       ...(traceContext && { traceContext }),

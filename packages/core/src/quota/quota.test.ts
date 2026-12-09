@@ -102,6 +102,24 @@ describe("quotas", () => {
     expect(globexFirst).toMatchObject({ value: ["ok"] });
   });
 
+  it("charges the reads of a dry run and not its simulated writes", async () => {
+    const { code, calls } = await setup({ quotas: [perTenant(1)] });
+
+    const result = await code.plan(
+      { code: `await codemode.crm.update({});\n${callFind(2)}` },
+      { context: acme },
+    );
+
+    expect(result.status).toBe("planned");
+    if (result.status !== "planned") return;
+    expect(calls).toEqual(["crm.find"]);
+    expect(result.value).toEqual(["ok", expect.stringContaining("tenant-calls")]);
+    expect(eventTypes(result.journal).filter((type) => type.startsWith("quota."))).toEqual([
+      "quota.charged",
+      "quota.exceeded",
+    ]);
+  });
+
   it("does not charge calls the policy denies", async () => {
     const { code } = await setup({
       quotas: [perTenant(1)],

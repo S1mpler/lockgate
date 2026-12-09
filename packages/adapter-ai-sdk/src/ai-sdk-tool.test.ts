@@ -57,6 +57,12 @@ function codeToolReturning(...results: CodeResult[]): Scripted {
         scripted.runOptions.push(options);
         return next();
       },
+      plan() {
+        throw new Error("The test gives no approvePlan, so nothing dry-runs.");
+      },
+      applyPlan() {
+        throw new Error("The test gives no approvePlan, so no plan is answered.");
+      },
     },
   };
   const next = () => {

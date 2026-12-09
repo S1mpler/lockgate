@@ -1,5 +1,6 @@
 import {
   type Approve,
+  type ApprovePlan,
   type CodeTool,
   type FinishedRun,
   type GateTool,
@@ -16,6 +17,12 @@ export interface LangChainToolOptions<HostContext = unknown> {
    * Without it, every such call is denied.
    */
   approve?: Approve;
+  /**
+   * Answers the whole plan of a script at once, before it runs: the script is dry-run, and
+   * `allow` makes all of its planned changes without asking about each. Calls outside the plan
+   * still go to `approve`. Reads run twice. See `code.plan`.
+   */
+  approvePlan?: ApprovePlan;
   /**
    * The host context for a run: the user, the tenant. It reaches your tools and never the sandbox.
    * Without it, the host context is the `context` of the LangChain or LangGraph run.
@@ -57,7 +64,7 @@ function toolFor<HostContext>(
       const hostContext = options.context
         ? options.context(config)
         : (config.context as HostContext | undefined);
-      const run = await runToEnd(code, input, options.approve, {
+      const run = await runToEnd(code, input, options, {
         ...(config.signal && { signal: config.signal }),
         ...(hostContext !== undefined && { context: hostContext }),
       });

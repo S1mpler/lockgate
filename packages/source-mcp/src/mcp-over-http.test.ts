@@ -46,7 +46,13 @@ describe("mcp() with a URL", () => {
     const [ping] = await source.load();
     const output = await ping?.invoke(
       {},
-      { runId: "run", callId: "call-1", signal: new AbortController().signal, context: undefined },
+      {
+        runId: "run",
+        callId: "call-1",
+        idempotencyKey: "run/call-1",
+        signal: new AbortController().signal,
+        context: undefined,
+      },
     );
 
     expect(ping?.name).toBe("status.ping");

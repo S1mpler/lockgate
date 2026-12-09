@@ -15,6 +15,7 @@ export function labelsOfEvent(event: RunEvent): readonly string[] {
     case "run.started":
     case "tool.completed":
     case "tool.failed":
+    case "tool.simulated":
       return event.labels ?? [];
     default:
       return [];
