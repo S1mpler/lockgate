@@ -2,6 +2,7 @@ import {
   type Approve,
   type CodeTool,
   type FinishedRun,
+  type GateTool,
   type Json,
   type RunError,
   runToEnd,
@@ -29,11 +30,28 @@ export function aiSdkTool(
   code: CodeTool,
   options: AiSdkToolOptions = {},
 ): Tool<{ code: string }, Json> {
+  return toolFor<{ code: string }>(code, options);
+}
+
+/**
+ * The code tool together with every tool the model may call directly (`direct` of `codeMode`),
+ * keyed by the names the model calls them by. Spread it into `tools`.
+ */
+export function aiSdkTools(
+  code: CodeTool,
+  options: AiSdkToolOptions = {},
+): Record<string, Tool<Record<string, unknown>, Json>> {
+  return Object.fromEntries(
+    [code, ...code.direct].map((gateTool) => [gateTool.name, toolFor(gateTool, options)]),
+  );
+}
+
+function toolFor<Input>(gateTool: GateTool, options: AiSdkToolOptions): Tool<Input, Json> {
   return tool({
-    description: code.description,
-    inputSchema: jsonSchema<{ code: string }>(code.inputSchema as JSONSchema7),
-    async execute(input, call) {
-      const run = await runToEnd(code, input.code, options.approve, {
+    description: gateTool.description,
+    inputSchema: jsonSchema<Input>(gateTool.inputSchema as JSONSchema7),
+    async execute(input: Input, call: ToolExecutionOptions<unknown>) {
+      const run = await runToEnd(gateTool, input, options.approve, {
         ...(call.abortSignal && { signal: call.abortSignal }),
         ...(options.context && { context: options.context(call) }),
       });

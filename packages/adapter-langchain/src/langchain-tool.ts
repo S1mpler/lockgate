@@ -2,6 +2,7 @@ import {
   type Approve,
   type CodeTool,
   type FinishedRun,
+  type GateTool,
   type RunError,
   runToEnd,
 } from "@forceps/lockgate-core";
@@ -33,15 +34,25 @@ export function langchainTool(
   code: CodeTool,
   options: LangChainToolOptions = {},
 ): DynamicStructuredTool {
+  return toolFor(code, options);
+}
+
+/** The code tool together with every tool the model may call directly (`direct` of `codeMode`). */
+export function langchainTools(
+  code: CodeTool,
+  options: LangChainToolOptions = {},
+): DynamicStructuredTool[] {
+  return [code, ...code.direct].map((gateTool) => toolFor(gateTool, options));
+}
+
+function toolFor(code: GateTool, options: LangChainToolOptions): DynamicStructuredTool {
   return new DynamicStructuredTool({
     name: code.name,
     description: code.description,
     schema: code.inputSchema as JsonSchema7Type,
     async func(input: unknown, _runManager, config: ToolRunnableConfig = {}) {
-      const script = scriptIn(input);
-      if (script === undefined) return failure('The input needs a "code" string.', code, config);
       const hostContext = options.context ? options.context(config) : config.context;
-      const run = await runToEnd(code, script, options.approve, {
+      const run = await runToEnd(code, input, options.approve, {
         ...(config.signal && { signal: config.signal }),
         ...(hostContext !== undefined && { context: hostContext }),
       });
@@ -54,16 +65,11 @@ export function langchainTool(
 }
 
 /** Text for a direct call, and a tool message with status "error" when the call came from a model. */
-function failure(message: string, code: CodeTool, config: ToolRunnableConfig) {
+function failure(message: string, code: GateTool, config: ToolRunnableConfig) {
   const content = `Error: ${message}`;
   const toolCallId = config.toolCall?.id;
   if (toolCallId === undefined) return content;
   return new ToolMessage({ content, tool_call_id: toolCallId, name: code.name, status: "error" });
-}
-
-function scriptIn(input: unknown): string | undefined {
-  const code = (input as { code?: unknown } | null)?.code;
-  return typeof code === "string" ? code : undefined;
 }
 
 function explain(error: RunError): string {

@@ -23,6 +23,7 @@ Then run one example. They print every step of the run as it happens.
 | [LangChain.js](langchain.ts)          | `pnpm --filter lockgate-examples langchain`     | `ANTHROPIC_API_KEY`                      |
 | [MCP server](mcp-server.ts)           | see below                                       | Nothing: the MCP client brings the model |
 | [Search mode](search-mode.ts)         | `pnpm --filter lockgate-examples search`        | `ANTHROPIC_API_KEY`                      |
+| [Direct tools](direct-tools.ts)       | `pnpm --filter lockgate-examples direct`        | `ANTHROPIC_API_KEY`                      |
 
 `MODEL` picks another model, for example `MODEL=claude-opus-5-5`.
 
@@ -42,3 +43,10 @@ elicitation.
 [`search-mode.ts`](search-mode.ts) puts the billing tools in an API of 158 tools,
 [`shared/large-api.ts`](shared/large-api.ts). It prints the size of the prompt with
 every type and in search mode, then lets the model look up what it needs.
+
+## Direct tools
+
+[`direct-tools.ts`](direct-tools.ts) uses the same 158 tools in search mode, with
+the billing tools as direct tools. It asks two questions: one lookup, which the
+model answers with one direct call, and the question above, which it answers
+with a script, without a search.

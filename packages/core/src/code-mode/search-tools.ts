@@ -1,6 +1,6 @@
 import type { ToolDescriptor } from "../descriptor/descriptor.js";
 import type { ToolRegistry } from "../registry/registry.js";
-import { generateTypings } from "../typegen/typings.js";
+import { type DefinedElsewhere, generateTypings } from "../typegen/typings.js";
 
 /** The function a script calls to read the types of tools the prompt does not show. */
 export const SEARCH_TOOL_NAME = "searchTools";
@@ -36,9 +36,17 @@ export function withSearchTool(registry: ToolRegistry): ToolRegistry {
   };
 }
 
-/** The `.d.ts` of `searchTools` alone: all the prompt shows of the API in search mode. */
-export function searchToolTypings(registry: ToolRegistry): string {
-  return generateTypings([searchToolFor(registry)]);
+/**
+ * What the prompt shows of the API in search mode: `searchTools`,
+ * and the result types of the tools the model can also call directly.
+ */
+export function searchModeTypings(
+  registry: ToolRegistry,
+  direct: ToolDescriptor[],
+  definedElsewhere: DefinedElsewhere,
+): string {
+  assertNoClash(registry.list());
+  return generateTypings([searchToolFor(registry), ...direct], definedElsewhere);
 }
 
 /** Top-level namespaces with their tool counts, largest first. */

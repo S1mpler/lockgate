@@ -60,6 +60,29 @@ then writes the script that calls the tools. The search is a tool call like any
 other: the policy decides it, as a read, and the journal records it. The type
 check still sees every tool, so a wrong call gets a precise error.
 
+## Direct tools
+
+`codeMode({ direct })` lets the model call the tools you choose directly, next to
+the code tool: `"all"`, names of tools and namespaces, or a function.
+
+```ts
+const code = codeMode({ registry, executor, policy, direct: ["billing", "crm.getCustomer"] });
+
+code.direct; // billing_listInvoices, billing_sendReminder, crm_getCustomer
+await code.direct[0].run({ customerId: "acme" }); // a run with one tool call
+```
+
+The model makes one call directly and writes code for several calls or for part
+of a large result. A direct call passes the same policy, is recorded in the same
+journal, and can wait for a person: `code.resume` continues it. No code runs, so
+no sandbox starts. A result too large to return tells the model to use the code
+tool. The prompt does not describe a direct tool twice: the `.d.ts` keeps its
+result type and refers to the tool for the input.
+
+Adapters give a framework all of them at once: `aiSdkTools(code)`,
+`anthropicTools(code)`, `openaiTools(code)`, `openaiAgentsTools(code)`,
+`langchainTools(code)`. `mcpServer(code)` lists them without a change.
+
 ## Watching a run
 
 `consoleReporter()` prints every step of a run as it happens. Pass it as

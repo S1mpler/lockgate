@@ -1,3 +1,4 @@
+import { DIRECT_EXECUTOR_NAME } from "../code-mode/direct-call.js";
 import type { RunEvent } from "../journal/events.js";
 import type { Json } from "../json.js";
 
@@ -7,7 +8,9 @@ const LONGEST_VALUE = 120;
 export function describeEvent(event: RunEvent, toolOf: (callId: string) => string): string {
   switch (event.type) {
     case "run.started":
-      return `run started on ${event.executor} (isolation: ${event.capabilities.isolation})`;
+      return event.executor === DIRECT_EXECUTOR_NAME
+        ? "direct call started (no code runs)"
+        : `run started on ${event.executor} (isolation: ${event.capabilities.isolation})`;
     case "run.resumed":
       return `run resumed: ${toolOf(event.callId)} ${answered(event.answer)}`;
     case "compile.rejected":

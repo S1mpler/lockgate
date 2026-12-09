@@ -8,28 +8,57 @@ export const API_NAME = "codemode";
 
 const INDENT = "  ";
 
+/**
+ * Names the definition the model already has of a tool, when it has one.
+ * Such a tool is rendered without its description and input type, which that definition gives.
+ */
+export type DefinedElsewhere = (tool: ToolDescriptor) => string | undefined;
+
 /** The `.d.ts` text the model reads: every tool as a typed, documented function. */
-export function generateTypings(tools: ToolDescriptor[]): string {
+export function generateTypings(
+  tools: ToolDescriptor[],
+  definedElsewhere: DefinedElsewhere = () => undefined,
+): string {
   const tree = buildToolTree(tools.map((tool) => [tool.name, tool]));
-  return `declare const ${API_NAME}: ${renderNamespace(tree, 0)};\n`;
+  return `declare const ${API_NAME}: ${renderNamespace(tree, 0, definedElsewhere)};\n`;
 }
 
-function renderNamespace(tree: ToolTree<ToolDescriptor>, depth: number): string {
+function renderNamespace(
+  tree: ToolTree<ToolDescriptor>,
+  depth: number,
+  definedElsewhere: DefinedElsewhere,
+): string {
   const indent = INDENT.repeat(depth + 1);
   const members = [...tree].map(([name, node]) =>
     isNamespace(node)
-      ? `${indent}${propertyKey(name)}: ${renderNamespace(node, depth + 1)};`
-      : renderTool(name, node, depth + 1),
+      ? `${indent}${propertyKey(name)}: ${renderNamespace(node, depth + 1, definedElsewhere)};`
+      : renderTool(name, node, depth + 1, definedElsewhere(node)),
   );
   return `{\n${members.join("\n\n")}\n${INDENT.repeat(depth)}}`;
 }
 
-function renderTool(name: string, tool: ToolDescriptor, depth: number): string {
+function renderTool(
+  name: string,
+  tool: ToolDescriptor,
+  depth: number,
+  definition: string | undefined,
+): string {
+  if (definition !== undefined) return renderResultOnly(name, tool, depth, definition);
   const doc = docComment([tool.description, ...(tool.examples ?? []).map(exampleLine)], depth);
   const input = typeFromSchema(tool.input, depth);
   const parameter = needsNoInput(tool.input) ? "input?" : "input";
   const output = outputType(tool, depth);
   return `${doc}${INDENT.repeat(depth)}${propertyKey(name)}(${parameter}: ${input}): Promise<${output}>;`;
+}
+
+function renderResultOnly(
+  name: string,
+  tool: ToolDescriptor,
+  depth: number,
+  definition: string,
+): string {
+  const doc = docComment([`The tool ${definition}, with the same input.`], depth);
+  return `${doc}${INDENT.repeat(depth)}${propertyKey(name)}(input): Promise<${outputType(tool, depth)}>;`;
 }
 
 /**

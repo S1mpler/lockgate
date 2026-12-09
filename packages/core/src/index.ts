@@ -9,18 +9,21 @@ export type {
   CodeModeOptions,
   CodeResult,
   CodeTool,
+  DirectTool,
+  GateTool,
   PendingCall,
   RunOptions,
 } from "./code-mode/code-mode.js";
 export { codeMode, DEFAULT_LIMITS } from "./code-mode/code-mode.js";
 export type { ApiDescription } from "./code-mode/describe.js";
 export { describeCodeTool } from "./code-mode/describe.js";
+export type { DirectSelection } from "./code-mode/direct-tools.js";
 export type { ResumeLedger } from "./code-mode/resume-ledger.js";
 export type { Approve, FinishedRun } from "./code-mode/run-to-end.js";
 export { runToEnd } from "./code-mode/run-to-end.js";
 export type { Namespace } from "./code-mode/search-tools.js";
 export type { CallStep, WaitingCall } from "./code-mode/waiting-call.js";
-export { resumeCall, scriptOf, startCall } from "./code-mode/waiting-call.js";
+export { inputOf, resumeCall, scriptOf, startCall } from "./code-mode/waiting-call.js";
 export type { CompileResult, Compiler, Diagnostic } from "./compiler/compiler.js";
 export { plainJavaScript } from "./compiler/compiler.js";
 export type { ToolDefinition } from "./descriptor/define-tool.js";

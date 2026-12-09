@@ -16,6 +16,8 @@ export interface Task {
   script: string;
   /** What it asks `searchTools` in search mode. */
   searchQuery: string;
+  /** The one direct call that answers the task, when one call is enough. */
+  directCall?: { tool: string; input: Record<string, unknown> };
 }
 
 interface Invoice {
@@ -48,6 +50,7 @@ export const TASKS: Task[] = [
     },
     script: `return await codemode.billing.listInvoices({ customerId: "cus-007" });`,
     searchQuery: "invoices",
+    directCall: { tool: "billing_listInvoices", input: { customerId: "cus-007" } },
   },
   {
     name: "Remind customers with overdue invoices",

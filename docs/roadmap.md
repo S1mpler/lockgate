@@ -44,6 +44,8 @@ In build order. The first four items decide the shape of everything after them.
 
 - [x] `search` + `execute` mode (v0.3): `codeMode({ api: "search" })`. See
       [decision 0026](decisions/0026-search-mode.md).
+- [x] Direct tools: `codeMode({ direct })` lets the model make one call without a script.
+      See [decision 0027](decisions/0027-direct-tools.md).
 - [x] Published benchmarks (v0.4): [benchmarks.md](benchmarks.md), from `benchmarks/`.
 - [x] `examples/` (v0.5): one runnable example per adapter.
 

@@ -84,15 +84,15 @@ describe("openaiTool for the Responses API", () => {
   });
 
   it.each([
-    ["not JSON", "{code:"],
-    ["JSON without code", "{}"],
-    ["JSON null", "null"],
-  ])("returns an error for arguments that are %s", async (_name, args) => {
+    ["not JSON", "{code:", "Error: The arguments must be JSON."],
+    ["JSON without code", "{}", 'Error: The input needs a "code" string.'],
+    ["JSON null", "null", 'Error: The input needs a "code" string.'],
+  ])("returns an error for arguments that are %s", async (_name, args, error) => {
     const { tool } = await crm();
 
     const { output } = await tool.responses.handle({ call_id: "call_1", arguments: args });
 
-    expect(output).toBe('Error: The arguments must be JSON with a "code" string.');
+    expect(output).toBe(error);
   });
 
   it("denies a call that needs approval when the host has nobody to ask", async () => {

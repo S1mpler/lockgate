@@ -1,6 +1,7 @@
 // Counts what each task costs the model with classic tool calling and with lockgate.
 // The tools and the scripts run for real. The model is a perfect agent, written out in tasks.ts.
 import {
+  type CodeResult,
   type CodeTool,
   codeMode,
   createRegistry,
@@ -54,28 +55,64 @@ async function classicCost(task: Task, tools: ToolDescriptor[]): Promise<Cost> {
 async function codeCost(task: Task, code: CodeTool, scripts: string[]): Promise<Cost> {
   const exchanges: Exchange[] = [];
   for (const script of scripts) {
-    const result = await code.execute({ code: script });
-    if (result.status !== "completed") {
-      throw new Error(
-        `${task.name}: ${JSON.stringify(result.status === "failed" && result.error)}`,
-      );
-    }
+    const value = completedValue(task, await code.execute({ code: script }));
     exchanges.push({
       call: JSON.stringify({ name: "code", input: { code: script } }),
-      results: JSON.stringify(result.value),
+      results: JSON.stringify(value),
     });
   }
   return costOf(codeDefinition(code), task.question, exchanges);
+}
+
+/**
+ * The code tool with direct tools next to it. The agent makes a single call directly
+ * and writes a script for everything else. The script needs no search:
+ * the prompt shows the result types of the direct tools.
+ */
+async function hybridCost(task: Task, code: CodeTool): Promise<Cost> {
+  const definitions = codeDefinition(code) + directDefinitions(code);
+  if (task.directCall === undefined) {
+    const value = completedValue(task, await code.execute({ code: task.script }));
+    const call = JSON.stringify({ name: "code", input: { code: task.script } });
+    return costOf(definitions, task.question, [{ call, results: JSON.stringify(value) }]);
+  }
+  const { tool, input } = task.directCall;
+  const direct = code.direct.find((candidate) => candidate.name === tool);
+  if (direct === undefined) throw new Error(`${task.name}: ${tool} is not a direct tool.`);
+  const value = completedValue(task, await direct.run(input));
+  const call = JSON.stringify([{ name: tool, input }]);
+  return costOf(definitions, task.question, [{ call, results: JSON.stringify(value) }]);
+}
+
+function directDefinitions(code: CodeTool): string {
+  return JSON.stringify(
+    code.direct.map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      input_schema: tool.inputSchema,
+    })),
+  );
+}
+
+function completedValue(task: Task, result: CodeResult): unknown {
+  if (result.status === "completed") return result.value;
+  throw new Error(`${task.name}: ${JSON.stringify(result.status === "failed" && result.error)}`);
 }
 
 function callContext() {
   return { runId: "bench", callId: "bench", signal: new AbortController().signal, context: {} };
 }
 
-async function codeTools(tools: ToolDescriptor[]) {
+async function codeTools(tools: ToolDescriptor[], isLarge: boolean) {
   const registry = await createRegistry(tools);
   const options = { registry, executor: quickjs(), policy: ALLOW_ALL };
-  return { full: codeMode(options), search: codeMode({ ...options, api: "search" }) };
+  return {
+    full: codeMode(options),
+    search: codeMode({ ...options, api: "search" }),
+    hybrid: isLarge
+      ? codeMode({ ...options, api: "search", direct: ["billing"] })
+      : codeMode({ ...options, direct: "all" }),
+  };
 }
 
 interface Row {
@@ -85,7 +122,7 @@ interface Row {
 }
 
 async function scenario(tools: ToolDescriptor[], withSearch: boolean): Promise<Row[]> {
-  const code = await codeTools(tools);
+  const code = await codeTools(tools, withSearch);
   const rows: Row[] = [];
   for (const task of TASKS) {
     const searchScript = `return await codemode.searchTools({ query: ${JSON.stringify(task.searchQuery)} });`;
@@ -106,6 +143,11 @@ async function scenario(tools: ToolDescriptor[], withSearch: boolean): Promise<R
         cost: await codeCost(task, code.search, [searchScript, task.script]),
       });
     }
+    rows.push({
+      task: task.name,
+      mode: withSearch ? "lockgate, search mode + direct billing tools" : "lockgate + direct tools",
+      cost: await hybridCost(task, code.hybrid),
+    });
   }
   return rows;
 }

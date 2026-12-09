@@ -1,22 +1,27 @@
-import type { ToolCall } from "../bridge/protocol.js";
+import type { BridgeRequest, ToolCall } from "../bridge/protocol.js";
 import { type Compiler, plainJavaScript } from "../compiler/compiler.js";
-import type { TraceContext } from "../descriptor/descriptor.js";
+import type { ToolDescriptor, TraceContext } from "../descriptor/descriptor.js";
 import type { Executor, RunLimits } from "../executor/executor.js";
 import type { Journal, RunError } from "../journal/events.js";
-import { createRecorder, type EventListener, startJournal } from "../journal/recorder.js";
+import {
+  createRecorder,
+  type EventListener,
+  type Recorder,
+  startJournal,
+} from "../journal/recorder.js";
 import type { JSONSchema, Json } from "../json.js";
+import { toJson } from "../json.js";
 import type { Answer, Policy } from "../policy/policy.js";
 import type { ToolRegistry } from "../registry/registry.js";
+import { API_NAME } from "../typegen/typings.js";
+import { describeApi } from "./api-description.js";
 import { type ApiDescription, CODE_TOOL_INPUT_SCHEMA, describeCodeTool } from "./describe.js";
+import { directCall, isDirectCall, scriptOfCall } from "./direct-call.js";
+import { type DirectSelection, modelNameOf, selectDirect } from "./direct-tools.js";
 import { type Replay, replayOf } from "./replay.js";
 import { PROCESS_RESUME_LEDGER, type ResumeLedger } from "./resume-ledger.js";
-import { runScript } from "./run-script.js";
-import {
-  namespacesOf,
-  SEARCH_TOOL_NAME,
-  searchToolTypings,
-  withSearchTool,
-} from "./search-tools.js";
+import { runProgram, runScript } from "./run-script.js";
+import { withSearchTool } from "./search-tools.js";
 
 export interface CodeModeOptions {
   registry: ToolRegistry;
@@ -33,6 +38,13 @@ export interface CodeModeOptions {
    * to read the types it needs. Use it when the full API is too large for the prompt.
    */
   api?: "full" | "search";
+  /**
+   * The tools the model may also call directly, each as a tool of its own next to the code tool:
+   * `"all"`, names of tools and namespaces, or a function that picks. The model then makes
+   * a single call directly and writes code for the rest. A direct call passes the same policy
+   * and is recorded in the same journal. Adapters take them from `direct` of the code tool.
+   */
+  direct?: DirectSelection;
   /** Replaces the default prompt of the code tool. */
   describe?: (api: ApiDescription) => string;
   /**
@@ -63,20 +75,34 @@ export type CodeResult =
   | { status: "failed"; error: RunError; journal: Journal }
   | { status: "suspended"; pending: PendingCall; journal: Journal };
 
-/** The code tool, in no framework's format. */
-export interface CodeTool {
+/** A tool the model calls through lockgate, in no framework's format: the code tool, or one tool called directly. */
+export interface GateTool {
   readonly name: string;
-  /** The prompt the model sees. */
+  /** What the model reads about the tool. */
   readonly description: string;
   readonly inputSchema: JSONSchema;
-  /** The `.d.ts` text the model sees. */
-  readonly typings: string;
-  execute(input: { code: string }, options?: RunOptions): Promise<CodeResult>;
+  /** Runs one call with the input as the model sent it. Input that does not fit gives a failed run. */
+  run(input: unknown, options?: RunOptions): Promise<CodeResult>;
   /**
    * Continues a suspended run with a human's answer. Completed tool calls do not run again.
    * Each pause can be resumed once: a second resume of the same journal is refused.
    */
   resume(journal: Journal, answer: Answer, options?: RunOptions): Promise<CodeResult>;
+}
+
+/** One of the host's tools as the model calls it directly. */
+export interface DirectTool extends GateTool {
+  /** The tool's name in the registry, such as "billing.listInvoices". The model calls it "billing_listInvoices". */
+  readonly tool: string;
+}
+
+/** The code tool, in no framework's format. */
+export interface CodeTool extends GateTool {
+  /** The `.d.ts` text the model sees. */
+  readonly typings: string;
+  /** The tools the model may also call directly. Empty unless `codeMode` got `direct`. */
+  readonly direct: readonly DirectTool[];
+  execute(input: { code: string }, options?: RunOptions): Promise<CodeResult>;
 }
 
 export const DEFAULT_LIMITS: RunLimits = {
@@ -97,27 +123,44 @@ export function codeMode(options: CodeModeOptions): CodeTool {
   const describe = options.describe ?? describeCodeTool;
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const stages = { registry, executor, policy, compiler, limits };
-  const describeApi = () => describeApiOf(registry, options.registry, compiler.language, isSearch);
+  const directDescriptors = () => selectDirect(options.registry.list(), options.direct, NAME);
+  const api = () =>
+    describeApi({
+      hostRegistry: options.registry,
+      language: compiler.language,
+      isSearch,
+      direct: directDescriptors(),
+    });
+  const newRecorder = () => createRecorder(startJournal(crypto.randomUUID()), onEvent);
 
-  return {
-    name: "code",
+  const code: CodeTool = {
+    name: NAME,
     inputSchema: CODE_TOOL_INPUT_SCHEMA,
     get typings() {
-      return describeApi().typings;
+      return api().typings;
     },
     get description() {
-      return describe(describeApi());
+      return describe(api());
+    },
+    get direct() {
+      return directDescriptors().map(directTool);
     },
 
-    execute({ code }, runOptions = {}) {
-      const recorder = createRecorder(startJournal(crypto.randomUUID()), onEvent);
+    async run(input, runOptions) {
+      const script = (input as { code?: unknown } | null)?.code;
+      if (typeof script === "string") return code.execute({ code: script }, runOptions);
+      return refuse(newRecorder(), 'The input needs a "code" string.');
+    },
+
+    execute({ code: script }, runOptions = {}) {
+      const recorder = newRecorder();
       recorder.record({
         type: "run.started",
-        code,
+        code: script,
         executor: executor.name,
         capabilities: executor.capabilities,
       });
-      return runScript({ ...stages, code, recorder, replay: undefined, runOptions });
+      return runScript({ ...stages, code: script, recorder, replay: undefined, runOptions });
     },
 
     resume(journal, answer, runOptions = {}) {
@@ -127,30 +170,81 @@ export function codeMode(options: CodeModeOptions): CodeTool {
       );
     },
   };
+  return code;
+
+  function directTool(tool: ToolDescriptor): DirectTool {
+    return {
+      name: modelNameOf(tool.name),
+      tool: tool.name,
+      description: tool.description,
+      inputSchema: tool.input,
+      resume: code.resume,
+      async run(input, runOptions = {}) {
+        const request = { tool: tool.name, input: toJson(input ?? {}) };
+        const recorder = newRecorder();
+        const call = directCall(request);
+        recorder.record({
+          type: "run.started",
+          code: scriptOfCall(request),
+          executor: call.name,
+          capabilities: call.capabilities,
+        });
+        return callDirectly(request, recorder, undefined, runOptions);
+      },
+    };
+  }
+
+  function callDirectly(
+    request: BridgeRequest,
+    recorder: Recorder,
+    replay: Replay | undefined,
+    runOptions: RunOptions,
+  ) {
+    return runProgram(
+      {
+        ...stages,
+        executor: directCall(request),
+        code: scriptOfCall(request),
+        recorder,
+        replay,
+        runOptions,
+        tooLarge: (size, limit) => tooLargeForDirectCall(request.tool, size, limit, NAME),
+      },
+      NO_PROGRAM,
+    );
+  }
 
   function continueRun(journal: Journal, replay: Replay, runOptions: RunOptions) {
     const continued = { ...journal, events: [...journal.events] };
     const recorder = createRecorder(continued, onEvent);
     recorder.record({ type: "run.resumed", callId: replay.pendingCallId, answer: replay.answer });
-    return runScript({ ...stages, code: replay.code, recorder, replay, runOptions });
+    const directRequest = isDirectCall(journal)
+      ? replay.requests.get(replay.pendingCallId)
+      : undefined;
+    return directRequest
+      ? callDirectly(directRequest, recorder, replay, runOptions)
+      : runScript({ ...stages, code: replay.code, recorder, replay, runOptions });
   }
 }
 
-function describeApiOf(
-  registry: ToolRegistry,
-  hostRegistry: ToolRegistry,
-  language: Compiler["language"],
-  isSearch: boolean,
-): ApiDescription {
-  if (!isSearch) return { kind: "full", language, typings: registry.typings() };
-  const hostTools = registry.list().filter((tool) => tool.name !== SEARCH_TOOL_NAME);
-  return {
-    kind: "search",
-    language,
-    typings: searchToolTypings(hostRegistry),
-    toolCount: hostTools.length,
-    namespaces: namespacesOf(hostTools),
-  };
+const NAME = "code";
+
+/** A direct call runs no program: its executor makes the one call itself. */
+const NO_PROGRAM = "";
+
+function refuse(recorder: Recorder, message: string): CodeResult {
+  const error = { message };
+  recorder.record({ type: "run.failed", error });
+  return { status: "failed", error, journal: recorder.journal };
+}
+
+function tooLargeForDirectCall(
+  tool: string,
+  size: number,
+  limit: number,
+  codeTool: string,
+): string {
+  return `${tool} ran and returned ${size} bytes, and a direct call may return ${limit}. Use the ${codeTool} tool for this: call ${API_NAME}.${tool} there and return only the part you need.`;
 }
 
 async function claimPause(resumes: ResumeLedger, replay: Replay, runId: string): Promise<void> {

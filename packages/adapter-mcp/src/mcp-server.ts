@@ -1,4 +1,10 @@
-import { type Approve, type CodeTool, type FinishedRun, runToEnd } from "@forceps/lockgate-core";
+import {
+  type Approve,
+  type CodeTool,
+  type FinishedRun,
+  type GateTool,
+  runToEnd,
+} from "@forceps/lockgate-core";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
@@ -25,7 +31,8 @@ export interface McpServerOptions {
 }
 
 /**
- * An MCP server with one tool: lockgate's code tool. Connect it to any transport of the MCP SDK.
+ * An MCP server with lockgate's code tool, and with every tool the model may call directly
+ * (`direct` of `codeMode`). Connect it to any transport of the MCP SDK.
  * A completed run returns the script's value as JSON text. A failed run returns an error result
  * with the line and the code around it, so the model can fix the script.
  */
@@ -36,14 +43,16 @@ export function mcpServer(code: CodeTool, options: McpServerOptions = {}): Serve
   );
   const approve = options.approve === "ask-client" ? askClient(server) : options.approve;
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [describe(code)] }));
+  const tools = () => [code, ...code.direct];
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: tools().map(describe) }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const { name, arguments: input } = request.params;
-    if (name !== code.name) return failure(`No tool "${name}". The only tool is "${code.name}".`);
-    if (typeof input?.code !== "string") return failure('The input needs a "code" string.');
+    const tool = tools().find((candidate) => candidate.name === name);
+    if (tool === undefined) return failure(`No tool "${name}". ${availableTools(tools())}`);
 
-    const run = await runToEnd(code, input.code, approve, {
+    const run = await runToEnd(tool, input, approve, {
       signal: extra.signal,
       ...(options.context && { context: options.context(extra) }),
     });
@@ -54,7 +63,14 @@ export function mcpServer(code: CodeTool, options: McpServerOptions = {}): Serve
   return server;
 }
 
-function describe(code: CodeTool): Tool {
+function availableTools(tools: GateTool[]): string {
+  const names = tools.map((tool) => `"${tool.name}"`);
+  return names.length === 1
+    ? `The only tool is ${names[0]}.`
+    : `The tools are ${names.join(", ")}.`;
+}
+
+function describe(code: GateTool): Tool {
   return {
     name: code.name,
     description: code.description,

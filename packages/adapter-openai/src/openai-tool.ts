@@ -1,4 +1,4 @@
-import type { Answer, CodeTool, WaitingCall } from "@forceps/lockgate-core";
+import type { Answer, CodeTool, GateTool, WaitingCall } from "@forceps/lockgate-core";
 import type {
   ChatCompletionFunctionTool,
   ChatCompletionToolMessageParam,
@@ -52,6 +52,83 @@ function toolMessage(callId: string, content: string): ChatCompletionToolMessage
  * the model receives text that starts with "Error:", with the line and the code around it.
  */
 export function openaiTool(code: CodeTool, options: OpenAIToolOptions = {}): OpenAITool {
+  return toolFor(code, options);
+}
+
+/** The same operations for a set of tools. `handle` and `start` find the tool by the name in the call. */
+interface ToolsFor<Definition, Call, Output>
+  extends Omit<ToolFor<Definition, Call, Output>, "definition"> {
+  /** Go into `tools`. */
+  readonly definitions: Definition[];
+}
+
+type NamedResponsesCall = ResponsesCall & { name: string };
+type NamedChatToolCall = { id: string; function: { name: string; arguments: string } };
+
+/** The code tool and the tools the model may call directly, for the OpenAI SDK. */
+export interface OpenAITools {
+  readonly responses: ToolsFor<
+    FunctionTool,
+    NamedResponsesCall,
+    ResponseInputItem.FunctionCallOutput
+  >;
+  readonly chat: ToolsFor<
+    ChatCompletionFunctionTool,
+    NamedChatToolCall,
+    ChatCompletionToolMessageParam
+  >;
+}
+
+/**
+ * The code tool together with every tool the model may call directly (`direct` of `codeMode`),
+ * for the Responses and the Chat Completions API.
+ */
+export function openaiTools(code: CodeTool, options: OpenAIToolOptions = {}): OpenAITools {
+  const tools = new Map(
+    [code, ...code.direct].map((gateTool) => [gateTool.name, toolFor(gateTool, options)]),
+  );
+  const all = [...tools.values()];
+  const resumer = toolFor(code, options);
+
+  return {
+    responses: together(
+      all.map((tool) => tool.responses),
+      (call) => tools.get(call.name)?.responses,
+      (call) => responseItem(call.call_id, noTool(call.name)),
+      resumer.responses.resume,
+    ),
+    chat: together(
+      all.map((tool) => tool.chat),
+      (call) => tools.get(call.function.name)?.chat,
+      (call) => toolMessage(call.id, noTool(call.function.name)),
+      resumer.chat.resume,
+    ),
+  };
+}
+
+function together<Definition, Call, NamedCall extends Call, Output>(
+  tools: Array<ToolFor<Definition, Call, Output>>,
+  toolOf: (call: NamedCall) => ToolFor<Definition, Call, Output> | undefined,
+  unknown: (call: NamedCall) => Output,
+  resume: ToolFor<Definition, Call, Output>["resume"],
+): ToolsFor<Definition, NamedCall, Output> {
+  return {
+    definitions: tools.map((tool) => tool.definition),
+    async handle(call, handleOptions) {
+      return toolOf(call)?.handle(call, handleOptions) ?? unknown(call);
+    },
+    async start(call, handleOptions) {
+      return toolOf(call)?.start(call, handleOptions) ?? { status: "done", output: unknown(call) };
+    },
+    resume,
+  };
+}
+
+function noTool(name: string): string {
+  return `Error: No tool "${name}".`;
+}
+
+function toolFor(code: GateTool, options: OpenAIToolOptions): OpenAITool {
   const { name, description } = code;
   const parameters = code.inputSchema as Record<string, unknown>;
   const run = callRunner(code, options);

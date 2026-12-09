@@ -10,7 +10,8 @@
     "openai-agents": "node openai-agents.ts",
     "langchain": "node langchain.ts",
     "mcp-server": "node mcp-server.ts",
-    "search": "node search-mode.ts"
+    "search": "node search-mode.ts",
+    "direct": "node direct-tools.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

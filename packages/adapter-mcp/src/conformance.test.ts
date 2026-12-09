@@ -12,6 +12,16 @@ describeAdapterConformance(async (code, options) => {
   const listed = tools.find((tool) => tool.name === code.name);
 
   return {
+    toolNames: tools.map((tool) => tool.name),
+    async callTool(name, input) {
+      const request = { name, arguments: input as Record<string, unknown> };
+      const result = (await client.callTool(request)) as CallToolResult;
+      const [first] = result.content;
+      const text = first?.type === "text" ? first.text : "";
+      return result.isError
+        ? { kind: "error", message: text }
+        : { kind: "value", value: JSON.parse(text) };
+    },
     description: listed?.description ?? "",
     inputSchema: listed?.inputSchema,
     async call(script, { signal } = {}) {

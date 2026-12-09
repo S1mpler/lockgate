@@ -2,13 +2,13 @@ import {
   type Answer,
   type Approve,
   type CallStep,
-  type CodeTool,
   type FinishedRun,
+  type GateTool,
+  inputOf,
   type RunError,
   type RunOptions,
   resumeCall,
   runToEnd,
-  scriptOf,
   startCall,
   type WaitingCall,
 } from "@forceps/lockgate-core";
@@ -37,13 +37,13 @@ export type OpenAIStep<Output> =
   | { status: "done"; output: Output }
   | { status: "waiting"; waiting: WaitingCall };
 
-const BAD_ARGUMENTS = failure('The arguments must be JSON with a "code" string.');
+const NOT_JSON = failure("The arguments must be JSON.");
 
 /**
- * Runs the scripts of function calls and returns the text for the model.
+ * Runs function calls to one tool and returns the text for the model.
  * OpenAI's tool outputs have no error flag, so a failure is text that starts with "Error:".
  */
-export function callRunner(code: CodeTool, options: OpenAIToolOptions) {
+export function callRunner(code: GateTool, options: OpenAIToolOptions) {
   function runOptionsFor(call: FunctionCall, signal: AbortSignal | undefined): RunOptions {
     return {
       ...(signal && { signal }),
@@ -63,16 +63,16 @@ export function callRunner(code: CodeTool, options: OpenAIToolOptions) {
   return {
     /** Runs to the end. `approve` answers every call that needs a human. */
     async toEnd(call: FunctionCall, signal?: AbortSignal): Promise<string> {
-      const script = scriptIn(call.arguments);
-      if (script === undefined) return BAD_ARGUMENTS;
-      return textOf(await runToEnd(code, script, options.approve, runOptionsFor(call, signal)));
+      const input = parsed(call.arguments);
+      if (input === NOT_JSON) return NOT_JSON;
+      return textOf(await runToEnd(code, input, options.approve, runOptionsFor(call, signal)));
     },
 
     /** Runs until the script finishes or first needs a human. */
     async start(call: FunctionCall, signal?: AbortSignal): Promise<OpenAIStep<string>> {
-      const script = scriptIn(call.arguments);
-      if (script === undefined) return { status: "done", output: BAD_ARGUMENTS };
-      return stepOf(await startCall(code, call.id, script, runOptionsFor(call, signal)));
+      const input = parsed(call.arguments);
+      if (input === NOT_JSON) return { status: "done", output: NOT_JSON };
+      return stepOf(await startCall(code, call.id, input, runOptionsFor(call, signal)));
     },
 
     async resume(
@@ -80,18 +80,18 @@ export function callRunner(code: CodeTool, options: OpenAIToolOptions) {
       answer: Answer,
       signal?: AbortSignal,
     ): Promise<OpenAIStep<string>> {
-      const call = { id: waiting.callId, arguments: JSON.stringify({ code: scriptOf(waiting) }) };
+      const call = { id: waiting.callId, arguments: JSON.stringify(inputOf(waiting)) };
       return stepOf(await resumeCall(code, waiting, answer, runOptionsFor(call, signal)));
     },
   };
 }
 
-function scriptIn(argumentsJson: string): string | undefined {
+/** The arguments as a value, or `NOT_JSON` when the model's text does not parse. */
+function parsed(argumentsJson: string): unknown {
   try {
-    const code = (JSON.parse(argumentsJson) as { code?: unknown } | null)?.code;
-    return typeof code === "string" ? code : undefined;
+    return JSON.parse(argumentsJson);
   } catch {
-    return undefined;
+    return NOT_JSON;
   }
 }
 
