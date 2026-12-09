@@ -25,6 +25,10 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*"
+    "@lockgate/core": "workspace:*",
+    "quickjs-emscripten": "^0.32.0"
+  },
+  "devDependencies": {
+    "@lockgate/testkit": "workspace:*"
   }
 }
