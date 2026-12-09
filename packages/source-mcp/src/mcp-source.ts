@@ -50,7 +50,7 @@ export function mcp(server: string | URL | Transport, options: McpOptions = {}):
         ...tool,
         ...effectsOf(tool, options),
       }));
-      const warn = options.onWarning ?? console.warn;
+      const warn = options.onWarning ?? warnOnConsole;
       for (const warning of loadWarnings(`MCP server "${namespace}"`, tools, options)) {
         warn(warning);
       }
@@ -115,4 +115,9 @@ function descriptorOf(tool: Tool & ToolEffects, namespace: string, client: Clien
 function packageVersion(): string {
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   return String(manifest.version);
+}
+
+function warnOnConsole(message: string): void {
+  // biome-ignore lint/suspicious/noConsole: a host that passes no onWarning reads warnings on the console
+  console.warn(`[lockgate] ${message}`);
 }

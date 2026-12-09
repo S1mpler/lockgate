@@ -36,6 +36,9 @@
     },
     {
       "path": "packages/lockgate"
+    },
+    {
+      "path": "packages/cli"
     }
   ]
 }

@@ -63,4 +63,5 @@ export type { ToolRegistry } from "./registry/registry.js";
 export { createRegistry } from "./registry/registry.js";
 export type { ConsoleReporterOptions } from "./reporter/console-reporter.js";
 export { consoleReporter } from "./reporter/console-reporter.js";
+export { formatJournal } from "./reporter/format-journal.js";
 export { API_NAME } from "./typegen/typings.js";

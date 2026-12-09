@@ -1,0 +1,37 @@
+{
+  "name": "@forceps/lockgate-cli",
+  "version": "0.1.0",
+  "description": "See what the model sees, run scripts without a model, and read stored journals.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "lockgate": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@forceps/lockgate-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@forceps/lockgate-testkit": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}
