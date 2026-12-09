@@ -15,6 +15,8 @@ import {
   codeMode,
   createRegistry,
   defaultPolicy,
+  resumeCall,
+  startCall,
   type ToolDescriptor,
 } from "./index.js";
 import { mcp } from "./mcp.js";
@@ -429,5 +431,55 @@ describe("lockgate in a loop on OpenAI's Responses API", () => {
       previous_response_id: "resp_2",
       input: [{ call_id: "call_2", output: "[7000,5000]" }],
     });
+  });
+});
+
+describe("lockgate, with an approval that arrives in a later request", () => {
+  /** A fresh code tool with QuickJS and TypeScript, as each request would build it. */
+  async function billingInANewProcess() {
+    const voided: unknown[] = [];
+    const voidInvoice: ToolDescriptor = {
+      name: "billing.voidInvoice",
+      description: "Void an invoice.",
+      input: { type: "object", properties: { amount: { type: "number" } }, required: ["amount"] },
+      effects: "write",
+      effectsSource: "declared",
+      invoke: async (input) => {
+        voided.push(input);
+        return "voided";
+      },
+    };
+    const code = codeMode({
+      registry: await createRegistry([listInvoices, voidInvoice]),
+      executor: quickjs(),
+      policy: defaultPolicy(),
+    });
+    return { code, voided };
+  }
+
+  it("stores the waiting call as JSON and finishes it in another sandbox", async () => {
+    const script = `
+      const invoices = await codemode.billing.listInvoices({ customerId: "acme" });
+      const largest = Math.max(...invoices.map((invoice) => invoice.amount));
+      return await codemode.billing.voidInvoice({ amount: largest });
+    `;
+
+    const first = await billingInANewProcess();
+    const started = await startCall(first.code, "call_1", script);
+    if (started.status !== "waiting") throw new Error("Expected a waiting call.");
+    const inTheDatabase = JSON.stringify(started.waiting);
+
+    const second = await billingInANewProcess();
+    const finished = await resumeCall(second.code, JSON.parse(inTheDatabase), { kind: "allow" });
+
+    expect(started.waiting.pending).toMatchObject({
+      tool: "billing.voidInvoice",
+      input: { amount: 7000 },
+    });
+    expect(finished).toMatchObject({
+      status: "done",
+      run: { status: "completed", value: "voided" },
+    });
+    expect([first.voided, second.voided]).toEqual([[], [{ amount: 7000 }]]);
   });
 });
