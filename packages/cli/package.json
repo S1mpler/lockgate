@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "See what the model sees, run scripts without a model, and read stored journals.",
   "license": "Apache-2.0",
   "repository": {

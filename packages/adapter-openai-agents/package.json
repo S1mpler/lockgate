@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-adapter-openai-agents",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Use the lockgate code tool with the OpenAI Agents SDK.",
   "license": "Apache-2.0",
   "repository": {

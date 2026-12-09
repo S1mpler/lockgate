@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-testkit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Conformance tests for executors and adapters, and a fake executor for unit tests.",
   "license": "Apache-2.0",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-executor-quickjs",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Run model-written code in an in-process QuickJS (WASM) sandbox.",
   "license": "Apache-2.0",
   "repository": {
