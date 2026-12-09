@@ -1,0 +1,50 @@
+import type { RunEvent } from "../journal/events.js";
+import type { Json } from "../json.js";
+
+const LONGEST_VALUE = 120;
+
+/** One event as one or more lines a developer can read. `toolOf` names the tool of an earlier call. */
+export function describeEvent(event: RunEvent, toolOf: (callId: string) => string): string {
+  switch (event.type) {
+    case "run.started":
+      return `run started on ${event.executor} (isolation: ${event.capabilities.isolation})`;
+    case "run.resumed":
+      return `run resumed: ${toolOf(event.callId)} ${answered(event.answer)}`;
+    case "compile.rejected":
+      return ["code rejected by the compiler", ...event.diagnostics.map(located)].join("\n  ");
+    case "tool.requested":
+      return `  call ${event.tool}(${short(event.input)})`;
+    case "policy.decided":
+      return `    policy: ${answered(event.decision)} [${event.decision.rule}]`;
+    case "tool.completed":
+      return `  done ${toolOf(event.callId)} in ${event.durationMs} ms: ${short(event.output)}`;
+    case "tool.failed":
+      return `  FAILED ${toolOf(event.callId)} in ${event.durationMs} ms: ${event.message}`;
+    case "sandbox.log":
+      return `  console.${event.level}: ${event.message}`;
+    case "run.suspended":
+      return `run suspended: ${toolOf(event.callId)} waits for an answer`;
+    case "run.completed":
+      return `run completed: ${short(event.value)}`;
+    case "run.failed":
+      return `run FAILED: ${event.error.message}`;
+  }
+}
+
+function answered(verdict: { kind: string; reason?: string; prompt?: string }): string {
+  const detail = verdict.reason ?? verdict.prompt;
+  return detail === undefined ? verdict.kind : `${verdict.kind} (${detail})`;
+}
+
+function located(diagnostic: { message: string; line?: number }): string {
+  return diagnostic.line === undefined
+    ? diagnostic.message
+    : `line ${diagnostic.line}: ${diagnostic.message}`;
+}
+
+function short(value: Json): string {
+  const text = JSON.stringify(value) ?? "undefined";
+  return text.length > LONGEST_VALUE
+    ? `${text.slice(0, LONGEST_VALUE)}… (${text.length} characters)`
+    : text;
+}

@@ -47,4 +47,6 @@ export type { Answer, Decision, Policy, PolicyRule, Verdict } from "./policy/pol
 export { HOST_ANSWER, NO_MATCHING_RULE } from "./policy/policy.js";
 export type { ToolRegistry } from "./registry/registry.js";
 export { createRegistry } from "./registry/registry.js";
+export type { ConsoleReporterOptions } from "./reporter/console-reporter.js";
+export { consoleReporter } from "./reporter/console-reporter.js";
 export { API_NAME } from "./typegen/typings.js";

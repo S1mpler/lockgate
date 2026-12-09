@@ -21,7 +21,7 @@ const code = codeMode({
   registry: await createRegistry([listInvoices]),
   executor, // from an executor package
   policy: defaultPolicy(),
-  onEvent: (event) => console.log(event.type),
+  onEvent: consoleReporter(),
 });
 
 code.typings; // the .d.ts the model sees
@@ -39,3 +39,20 @@ if (result.status === "suspended") {
 ```
 
 See the [architecture](../../docs/architecture.md) for how the parts fit together.
+
+## Watching a run
+
+`consoleReporter()` prints every step of a run as it happens. Pass it as
+`onEvent` during development:
+
+```text
+[lockgate 3f9c1a7e] run started on quickjs (isolation: wasm)
+[lockgate 3f9c1a7e]   call crm.listCustomers({"tier":"all"})
+[lockgate 3f9c1a7e]     policy: allow [allow-read]
+[lockgate 3f9c1a7e]   done crm.listCustomers in 12 ms: ["acme","globex"]
+[lockgate 3f9c1a7e] run completed: 2
+```
+
+It prints tool inputs and outputs, shortened to 120 characters. Do not use it
+where logs must stay free of user data. `consoleReporter({ write })` sends the
+lines somewhere else.
