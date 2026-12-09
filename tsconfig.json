@@ -23,6 +23,9 @@
       "path": "packages/adapter-mcp"
     },
     {
+      "path": "packages/adapter-anthropic"
+    },
+    {
       "path": "packages/lockgate"
     }
   ]

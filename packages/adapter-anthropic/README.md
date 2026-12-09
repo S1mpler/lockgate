@@ -1,0 +1,79 @@
+# @lockgate/adapter-anthropic
+
+The lockgate code tool for the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript).
+
+```ts
+import { anthropicTool } from "@lockgate/adapter-anthropic";
+
+const codeTool = anthropicTool(code);
+```
+
+`code` is what `codeMode()` returns. `codeTool` gives you the same tool in two
+forms. The package needs `@anthropic-ai/sdk` version 1.
+
+## With the SDK's tool runner
+
+The runner calls the model, runs the tool and repeats until the model is done.
+
+```ts
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+
+const message = await client.beta.messages.toolRunner({
+  model: "claude-opus-5-5",
+  max_tokens: 16000,
+  tools: [codeTool.runnable],
+  messages: [{ role: "user", content: "Which customers have overdue invoices?" }],
+});
+```
+
+## With a loop of your own
+
+```ts
+const response = await client.messages.create({
+  model: "claude-opus-5-5",
+  max_tokens: 16000,
+  tools: [codeTool.definition],
+  messages,
+});
+
+const toolUses = response.content.filter((block) => block.type === "tool_use");
+const results = await Promise.all(toolUses.map((toolUse) => codeTool.handle(toolUse)));
+
+messages.push({ role: "assistant", content: response.content });
+messages.push({ role: "user", content: results });
+```
+
+`handle` returns the `tool_result` block for one `tool_use` block. It does not
+throw when a script fails.
+
+## What the model receives
+
+- **A completed run:** the script's value as JSON text.
+- **A failed run:** a result with `is_error: true`, the message, the line and the
+  code around it. This covers type errors, runtime errors, denied calls and
+  limits. The model can fix the script in its next turn.
+
+## Approvals, host context and run logs
+
+```ts
+anthropicTool(code, {
+  approve: async (pending) =>
+    (await askTheUser(pending)) ? { kind: "allow" } : { kind: "deny", reason: "The user said no." },
+  context: () => ({ userId: session.userId }),
+  onRun: (run) => auditLog.write(run.journal),
+});
+```
+
+- `approve` answers a tool call that lockgate's policy sent to a human. The run
+  continues from where it stopped. Without `approve`, every such call is denied.
+- `context` reaches your tools and policy rules, never the sandbox.
+- `onRun` receives every finished run with its journal.
+
+## Streaming
+
+If you stream and set `eager_input_streaming: true` on the tool, the SDK may hand
+you an incomplete input when the response hits `max_tokens`. `handle` returns an
+error result for an input without a `code` string, but it cannot tell that a
+script was cut short. Check `stop_reason` before you run tools.

@@ -1,0 +1,37 @@
+{
+  "name": "@lockgate/adapter-anthropic",
+  "version": "0.0.0",
+  "description": "Use the lockgate code tool with the Anthropic SDK.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/adapter-anthropic"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@lockgate/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@lockgate/testkit": "workspace:*"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": "^1.0.0"
+  }
+}
