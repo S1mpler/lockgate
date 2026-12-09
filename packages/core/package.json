@@ -1,0 +1,27 @@
+{
+  "name": "@lockgate/core",
+  "version": "0.0.0",
+  "description": "Tool descriptors, registry, TypeScript API generation, policies and the code tool.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}

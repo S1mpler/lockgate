@@ -1,0 +1,30 @@
+{
+  "name": "@lockgate/source-mcp",
+  "version": "0.0.0",
+  "description": "Load tools from MCP servers into a lockgate registry.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/source-mcp"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@lockgate/core": "workspace:*"
+  }
+}
