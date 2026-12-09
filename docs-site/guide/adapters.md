@@ -57,9 +57,11 @@ Use `codeTool.definition` and `codeTool.handle` in a loop of your own.
 ## OpenAI SDK
 
 ```ts
+import OpenAI from "openai";
 import { openaiTool } from "@forceps/lockgate/openai";
 
 const codeTool = openaiTool(code);
+const client = new OpenAI();
 
 const response = await client.responses.create({
   model,
