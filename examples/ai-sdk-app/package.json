@@ -1,0 +1,23 @@
+{
+  "name": "lockgate-example-ai-sdk-app",
+  "private": true,
+  "type": "module",
+  "description": "A support desk agent on the Vercel AI SDK with lockgate as its one tool.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "demo": "node --disable-warning=ExperimentalWarning src/demo.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@forceps/lockgate": "^0.1.0",
+    "ai": "^7.1.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}

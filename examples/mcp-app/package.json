@@ -1,0 +1,23 @@
+{
+  "name": "lockgate-example-mcp-app",
+  "private": true,
+  "type": "module",
+  "description": "A support desk agent whose tools come from an MCP server, with lockgate as its one tool.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/main.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@forceps/lockgate": "^0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "openai": "^7.71.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}
