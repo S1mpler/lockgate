@@ -1,0 +1,28 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/brand/svg/lockgate-logo-white.svg">
+    <img src="../assets/brand/svg/lockgate-logo-black.svg" alt="lockgate" width="260">
+  </picture>
+</p>
+
+# Documentation
+
+| Read this                               | To learn                                                     |
+| --------------------------------------- | ------------------------------------------------------------ |
+| [Proposal](proposal.md)                 | The problem, how Code Mode works, the design and the risks   |
+| [Architecture](architecture.md)         | The stages of a run, the packages and the rules between them |
+| [Roadmap](roadmap.md)                   | What is built, what comes next, and the open questions       |
+| [Decision records](decisions/README.md) | Why each larger choice was made                              |
+| [Security](../SECURITY.md)              | The rules every executor follows and how to report a problem |
+| [Brand](brand.md)                       | The logo files and how to use them                           |
+
+## Packages
+
+| Package                                                      | Docs                                              |
+| ------------------------------------------------------------ | ------------------------------------------------- |
+| [`@lockgate/core`](../packages/core)                         | Usage, `execute` and `resume`                     |
+| [`@lockgate/executor-quickjs`](../packages/executor-quickjs) | What a script can do, and the threat model        |
+| [`@lockgate/testkit`](../packages/testkit)                   | The conformance tests for an executor of your own |
+
+To change the code, read [CONTRIBUTING.md](../CONTRIBUTING.md) and
+[AGENTS.md](../AGENTS.md).

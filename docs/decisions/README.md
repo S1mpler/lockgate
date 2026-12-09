@@ -1,3 +1,10 @@
+<a href="../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/brand/svg/lockgate-mark-white.svg">
+    <img src="../../assets/brand/svg/lockgate-mark-black.svg" alt="lockgate" width="40">
+  </picture>
+</a>
+
 # Decision records
 
 Short records of decisions that shape the repository. One file per decision,

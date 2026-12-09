@@ -1,3 +1,10 @@
+<a href="README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/brand/svg/lockgate-mark-white.svg">
+    <img src="../assets/brand/svg/lockgate-mark-black.svg" alt="lockgate" width="40">
+  </picture>
+</a>
+
 # Proposal v2: Portable Code Mode Layer for Node
 
 Dec 9, 2026 · @Stanislav Dior

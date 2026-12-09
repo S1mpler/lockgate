@@ -1,3 +1,10 @@
+<a href="README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/brand/svg/lockgate-mark-white.svg">
+    <img src="../assets/brand/svg/lockgate-mark-black.svg" alt="lockgate" width="40">
+  </picture>
+</a>
+
 # Architecture
 
 How the repository is organized and how the packages depend on each other.

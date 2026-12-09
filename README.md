@@ -1,6 +1,18 @@
-# lockgate
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/svg/lockgate-logo-white.svg">
+    <img src="assets/brand/svg/lockgate-logo-black.svg" alt="lockgate" width="340">
+  </picture>
+</h1>
 
-Code Mode for the agent you already have.
+<p align="center"><strong>Code Mode for the agent you already have.</strong></p>
+
+<p align="center">
+  <a href="docs/README.md">Docs</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/roadmap.md">Roadmap</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
 lockgate replaces many separate tool calls with one `code` tool. The model writes
 TypeScript against a typed API generated from your tools, a sandbox runs it, and
@@ -56,11 +68,14 @@ await generateText({ model, tools: { code: aiSdkTool(code) }, prompt });
 
 ## Documentation
 
+Start at the [docs index](docs/README.md).
+
 - [Proposal](docs/proposal.md): the problem, the design and the risks
 - [Architecture](docs/architecture.md): how the packages fit together
 - [Roadmap](docs/roadmap.md)
 - [Decisions](docs/decisions): why the repository looks the way it does
 - [Security](SECURITY.md): the threat model and how to report a vulnerability
+- [Brand](docs/brand.md): the logo, the mark and how to use them
 
 ## Contributing
 

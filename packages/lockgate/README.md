@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/S1mpler/lockgate/main/assets/brand/png/icon/lockgate-icon-black-128.png" alt="" width="72"></p>
+
 # lockgate
 
 One install for the common setup. It re-exports the scoped packages:
