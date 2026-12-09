@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-adapter-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Serve the lockgate code tool to any MCP client.",
   "license": "Apache-2.0",
   "repository": {

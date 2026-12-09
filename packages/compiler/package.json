@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-compiler",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Turn model-written TypeScript into JavaScript and report type errors before a run.",
   "license": "Apache-2.0",
   "repository": {
