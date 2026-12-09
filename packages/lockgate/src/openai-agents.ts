@@ -1,1 +1,1 @@
-export * from "@lockgate/adapter-openai-agents";
+export * from "@forceps/lockgate-adapter-openai-agents";

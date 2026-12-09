@@ -15,7 +15,7 @@ import {
   scriptOf,
   startCall,
   type WaitingCall,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 
 /** The part of a `tool_use` block the adapter reads. Both `ToolUseBlock` and `BetaToolUseBlock` fit. */
 export interface ToolUse {

@@ -1,5 +1,10 @@
-import { codeMode, createRegistry, defaultPolicy, type ToolDescriptor } from "@lockgate/core";
-import { fakeExecutor } from "@lockgate/testkit";
+import {
+  codeMode,
+  createRegistry,
+  defaultPolicy,
+  type ToolDescriptor,
+} from "@forceps/lockgate-core";
+import { fakeExecutor } from "@forceps/lockgate-testkit";
 import type { ToolExecutionOptions } from "ai";
 import { describe, expect, it } from "vitest";
 import { type AiSdkToolOptions, aiSdkTool } from "./ai-sdk-tool.js";

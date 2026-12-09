@@ -1,5 +1,5 @@
+import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import type { ToolMessage } from "@langchain/core/messages";
-import { describeAdapterConformance } from "@lockgate/testkit";
 import { describe } from "vitest";
 import { langchainTool } from "./langchain-tool.js";
 

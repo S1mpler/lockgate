@@ -1,4 +1,4 @@
-import type { CallContext, ToolDescriptor } from "@lockgate/core";
+import type { CallContext, ToolDescriptor } from "@forceps/lockgate-core";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { afterEach, describe, expect, it } from "vitest";

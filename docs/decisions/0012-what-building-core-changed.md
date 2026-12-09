@@ -5,7 +5,7 @@ Date: 2026-12-09
 
 ## Context
 
-Writing `@lockgate/core` showed that some parts of the earlier sketch were more
+Writing `@forceps/lockgate-core` showed that some parts of the earlier sketch were more
 complex than they needed to be. This record lists what the code does differently
 and why.
 
@@ -34,7 +34,7 @@ and why.
 - **A resumed script must repeat its earlier calls exactly.** If a call differs
   from the journal, the run fails and no tool is invoked.
 - **Core's default compiler is `plainJavaScript()`.** The prompt then asks the
-  model for JavaScript. `@lockgate/compiler` will add TypeScript.
+  model for JavaScript. `@forceps/lockgate-compiler` will add TypeScript.
 - **Suspend and resume are in core now**, not in v0.2. The journal design could
   not be trusted without them.
 - **Snapshot restore is not in the `Executor` interface yet.** It will be added

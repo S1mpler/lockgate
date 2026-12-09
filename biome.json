@@ -62,7 +62,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@lockgate/*"],
+                    "group": ["@forceps/lockgate-*"],
                     "message": "Core depends on no other lockgate package."
                   }
                 ]
@@ -82,8 +82,8 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@lockgate/*", "!@lockgate/core"],
-                    "message": "Extension packages depend only on @lockgate/core, never on each other."
+                    "group": ["@forceps/lockgate-*", "!@forceps/lockgate-core"],
+                    "message": "Extension packages depend only on @forceps/lockgate-core, never on each other."
                   }
                 ]
               }
@@ -102,8 +102,12 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@lockgate/*", "!@lockgate/core", "!@lockgate/testkit"],
-                    "message": "Tests may import @lockgate/core and @lockgate/testkit only."
+                    "group": [
+                      "@forceps/lockgate-*",
+                      "!@forceps/lockgate-core",
+                      "!@forceps/lockgate-testkit"
+                    ],
+                    "message": "Tests may import @forceps/lockgate-core and @forceps/lockgate-testkit only."
                   }
                 ]
               }

@@ -212,11 +212,11 @@ importers:
 
   packages/adapter-ai-sdk:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
-      '@lockgate/testkit':
+      '@forceps/lockgate-testkit':
         specifier: workspace:*
         version: link:../testkit
       ai:
@@ -225,33 +225,33 @@ importers:
 
   packages/adapter-anthropic:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
       '@anthropic-ai/sdk':
         specifier: ^1.18.0
         version: 1.18.0(zod@4.6.7)
-      '@lockgate/testkit':
+      '@forceps/lockgate-testkit':
         specifier: workspace:*
         version: link:../testkit
 
   packages/adapter-langchain:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@forceps/lockgate-testkit':
+        specifier: workspace:*
+        version: link:../testkit
       '@langchain/core':
         specifier: ^1.5.3
         version: 1.5.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.71.0(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
-      '@lockgate/testkit':
-        specifier: workspace:*
-        version: link:../testkit
 
   packages/adapter-mcp:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
       '@modelcontextprotocol/sdk':
@@ -261,17 +261,17 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@lockgate/testkit':
+      '@forceps/lockgate-testkit':
         specifier: workspace:*
         version: link:../testkit
 
   packages/adapter-openai:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
-      '@lockgate/testkit':
+      '@forceps/lockgate-testkit':
         specifier: workspace:*
         version: link:../testkit
       openai:
@@ -280,11 +280,11 @@ importers:
 
   packages/adapter-openai-agents:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
-      '@lockgate/testkit':
+      '@forceps/lockgate-testkit':
         specifier: workspace:*
         version: link:../testkit
       '@openai/agents':
@@ -296,7 +296,7 @@ importers:
 
   packages/compiler:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
       ts-blank-space:
@@ -310,47 +310,47 @@ importers:
 
   packages/executor-quickjs:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
       quickjs-emscripten:
         specifier: ^0.32.0
         version: 0.32.0
     devDependencies:
-      '@lockgate/testkit':
+      '@forceps/lockgate-testkit':
         specifier: workspace:*
         version: link:../testkit
 
   packages/lockgate:
     dependencies:
-      '@lockgate/adapter-ai-sdk':
+      '@forceps/lockgate-adapter-ai-sdk':
         specifier: workspace:*
         version: link:../adapter-ai-sdk
-      '@lockgate/adapter-anthropic':
+      '@forceps/lockgate-adapter-anthropic':
         specifier: workspace:*
         version: link:../adapter-anthropic
-      '@lockgate/adapter-langchain':
+      '@forceps/lockgate-adapter-langchain':
         specifier: workspace:*
         version: link:../adapter-langchain
-      '@lockgate/adapter-mcp':
+      '@forceps/lockgate-adapter-mcp':
         specifier: workspace:*
         version: link:../adapter-mcp
-      '@lockgate/adapter-openai':
+      '@forceps/lockgate-adapter-openai':
         specifier: workspace:*
         version: link:../adapter-openai
-      '@lockgate/adapter-openai-agents':
+      '@forceps/lockgate-adapter-openai-agents':
         specifier: workspace:*
         version: link:../adapter-openai-agents
-      '@lockgate/compiler':
+      '@forceps/lockgate-compiler':
         specifier: workspace:*
         version: link:../compiler
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
-      '@lockgate/executor-quickjs':
+      '@forceps/lockgate-executor-quickjs':
         specifier: workspace:*
         version: link:../executor-quickjs
-      '@lockgate/source-mcp':
+      '@forceps/lockgate-source-mcp':
         specifier: workspace:*
         version: link:../source-mcp
     devDependencies:
@@ -384,7 +384,7 @@ importers:
 
   packages/source-mcp:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
       '@modelcontextprotocol/sdk':
@@ -396,7 +396,7 @@ importers:
 
   packages/testkit:
     dependencies:
-      '@lockgate/core':
+      '@forceps/lockgate-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

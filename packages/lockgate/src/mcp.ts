@@ -1,1 +1,1 @@
-export * from "@lockgate/source-mcp";
+export * from "@forceps/lockgate-source-mcp";

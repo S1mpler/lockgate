@@ -5,7 +5,7 @@ import type {
   RunRequest,
   RunResult,
   SandboxLog,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 
 export interface ScriptRunOptions {
   runId?: string;

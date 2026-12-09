@@ -5,7 +5,7 @@ import {
   type Json,
   type RunError,
   runToEnd,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 import { type JSONSchema7, jsonSchema, type Tool, type ToolExecutionOptions, tool } from "ai";
 
 export interface AiSdkToolOptions {

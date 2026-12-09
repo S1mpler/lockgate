@@ -1,9 +1,9 @@
-# @lockgate/adapter-anthropic
+# @forceps/lockgate-adapter-anthropic
 
 The lockgate code tool for the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript).
 
 ```ts
-import { anthropicTool } from "@lockgate/adapter-anthropic";
+import { anthropicTool } from "@forceps/lockgate-adapter-anthropic";
 
 const codeTool = anthropicTool(code);
 ```

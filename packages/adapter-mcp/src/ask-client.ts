@@ -1,4 +1,4 @@
-import type { Approve } from "@lockgate/core";
+import type { Approve } from "@forceps/lockgate-core";
 import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 
 const NOTHING_TO_FILL_IN = { type: "object" as const, properties: {} };

@@ -1,4 +1,4 @@
-import type { Answer, CodeTool, WaitingCall } from "@lockgate/core";
+import type { Answer, CodeTool, WaitingCall } from "@forceps/lockgate-core";
 import type {
   ChatCompletionFunctionTool,
   ChatCompletionToolMessageParam,

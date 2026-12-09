@@ -1,4 +1,4 @@
-import type { Effects, EffectsSource } from "@lockgate/core";
+import type { Effects, EffectsSource } from "@forceps/lockgate-core";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 
 export interface EffectOptions {

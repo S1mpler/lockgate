@@ -18,7 +18,7 @@ this project.
   server count only when the host opts in for that server.
 - Every executor declares its isolation level, network access and snapshot
   support as data, and every run records them in its journal.
-- Every executor passes the conformance tests in `@lockgate/testkit`.
+- Every executor passes the conformance tests in `@forceps/lockgate-testkit`.
 - The host's per-run context (session, tenant, user) reaches `invoke` and the
   policy only. It never enters the sandbox or the journal.
 

@@ -1,4 +1,4 @@
-import type { Diagnostic } from "@lockgate/core";
+import type { Diagnostic } from "@forceps/lockgate-core";
 import ts from "typescript";
 import { SANDBOX_GLOBALS } from "./sandbox-globals.js";
 import { asFunction, SCRIPT_FILE } from "./script-file.js";

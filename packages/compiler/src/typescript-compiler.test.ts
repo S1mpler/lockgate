@@ -1,4 +1,4 @@
-import type { CompileResult } from "@lockgate/core";
+import type { CompileResult } from "@forceps/lockgate-core";
 import { describe, expect, it } from "vitest";
 import { typescript } from "./typescript-compiler.js";
 

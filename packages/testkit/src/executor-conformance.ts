@@ -3,7 +3,7 @@ import {
   type Executor,
   type RunResult,
   type SandboxLog,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 import { describe, expect, it } from "vitest";
 import { runScript } from "./run-script.js";
 

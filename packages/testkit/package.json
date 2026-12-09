@@ -1,5 +1,5 @@
 {
-  "name": "@lockgate/testkit",
+  "name": "@forceps/lockgate-testkit",
   "version": "0.1.0",
   "description": "Conformance tests for executors and adapters, and a fake executor for unit tests.",
   "license": "Apache-2.0",
@@ -25,7 +25,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*"
+    "@forceps/lockgate-core": "workspace:*"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

@@ -1,10 +1,10 @@
-# @lockgate/adapter-ai-sdk
+# @forceps/lockgate-adapter-ai-sdk
 
 The lockgate code tool as a [Vercel AI SDK](https://ai-sdk.dev) tool.
 
 ```ts
 import { generateText, stepCountIs } from "ai";
-import { aiSdkTool } from "@lockgate/adapter-ai-sdk";
+import { aiSdkTool } from "@forceps/lockgate-adapter-ai-sdk";
 
 const result = await generateText({
   model,

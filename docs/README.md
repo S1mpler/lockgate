@@ -18,19 +18,19 @@
 
 ## Packages
 
-| Package                                                                | Docs                                                                  |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [`@lockgate/core`](../packages/core)                                   | Usage, `execute` and `resume`                                         |
-| [`@lockgate/compiler`](../packages/compiler)                           | What the type check catches and what it does not support              |
-| [`@lockgate/executor-quickjs`](../packages/executor-quickjs)           | What a script can do, and the threat model                            |
-| [`@lockgate/source-mcp`](../packages/source-mcp)                       | Servers, names, and why MCP tools ask for approval by default         |
-| [`@lockgate/adapter-ai-sdk`](../packages/adapter-ai-sdk)               | Using the code tool with the Vercel AI SDK, approvals and run logs    |
-| [`@lockgate/adapter-mcp`](../packages/adapter-mcp)                     | Serving the code tool to MCP clients, and approval through the client |
-| [`@lockgate/adapter-anthropic`](../packages/adapter-anthropic)         | Using the code tool with the Anthropic SDK                            |
-| [`@lockgate/adapter-openai`](../packages/adapter-openai)               | Using the code tool with the OpenAI SDK                               |
-| [`@lockgate/adapter-openai-agents`](../packages/adapter-openai-agents) | Using the code tool with the OpenAI Agents SDK                        |
-| [`@lockgate/adapter-langchain`](../packages/adapter-langchain)         | Using the code tool with LangChain.js and LangGraph                   |
-| [`@lockgate/testkit`](../packages/testkit)                             | The conformance tests for an executor of your own                     |
+| Package                                                                        | Docs                                                                  |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| [`@forceps/lockgate-core`](../packages/core)                                   | Usage, `execute` and `resume`                                         |
+| [`@forceps/lockgate-compiler`](../packages/compiler)                           | What the type check catches and what it does not support              |
+| [`@forceps/lockgate-executor-quickjs`](../packages/executor-quickjs)           | What a script can do, and the threat model                            |
+| [`@forceps/lockgate-source-mcp`](../packages/source-mcp)                       | Servers, names, and why MCP tools ask for approval by default         |
+| [`@forceps/lockgate-adapter-ai-sdk`](../packages/adapter-ai-sdk)               | Using the code tool with the Vercel AI SDK, approvals and run logs    |
+| [`@forceps/lockgate-adapter-mcp`](../packages/adapter-mcp)                     | Serving the code tool to MCP clients, and approval through the client |
+| [`@forceps/lockgate-adapter-anthropic`](../packages/adapter-anthropic)         | Using the code tool with the Anthropic SDK                            |
+| [`@forceps/lockgate-adapter-openai`](../packages/adapter-openai)               | Using the code tool with the OpenAI SDK                               |
+| [`@forceps/lockgate-adapter-openai-agents`](../packages/adapter-openai-agents) | Using the code tool with the OpenAI Agents SDK                        |
+| [`@forceps/lockgate-adapter-langchain`](../packages/adapter-langchain)         | Using the code tool with LangChain.js and LangGraph                   |
+| [`@forceps/lockgate-testkit`](../packages/testkit)                             | The conformance tests for an executor of your own                     |
 
 To change the code, read [CONTRIBUTING.md](../CONTRIBUTING.md) and
 [AGENTS.md](../AGENTS.md).

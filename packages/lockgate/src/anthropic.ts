@@ -1,1 +1,1 @@
-export * from "@lockgate/adapter-anthropic";
+export * from "@forceps/lockgate-adapter-anthropic";

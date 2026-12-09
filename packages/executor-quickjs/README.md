@@ -1,11 +1,11 @@
-# @lockgate/executor-quickjs
+# @forceps/lockgate-executor-quickjs
 
 Runs model-written code in [QuickJS](https://bellard.org/quickjs/) compiled to
 WebAssembly, inside your process. Starting a run costs about 2 ms.
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy } from "@lockgate/core";
-import { quickjs } from "@lockgate/executor-quickjs";
+import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { quickjs } from "@forceps/lockgate-executor-quickjs";
 
 const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy() });
 ```
@@ -45,4 +45,4 @@ It has no network, no file system, no timers, no `import` and no host objects.
   this project.
 
 This executor passes the conformance suite in
-[`@lockgate/testkit`](../testkit), which tests each claim above.
+[`@forceps/lockgate-testkit`](../testkit), which tests each claim above.

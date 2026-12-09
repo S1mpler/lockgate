@@ -1,4 +1,4 @@
-# @lockgate/core
+# @forceps/lockgate-core
 
 Tool descriptors, the registry, `.d.ts` generation, policies, the event journal
 and the `code` tool. No runtime dependencies. Runs on Node, Bun, Deno and Workers.
@@ -13,7 +13,7 @@ import {
   createRegistry,
   defaultPolicy,
   defineTool,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 
 const listInvoices = defineTool({
   name: "billing.listInvoices",

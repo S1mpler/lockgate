@@ -12,7 +12,7 @@ undefined. Every executor would have solved it again, each in its own way.
 ## Decision
 
 - A run has a compile stage before the executor. Core defines the `Compiler`
-  interface; `@lockgate/compiler` is the default implementation.
+  interface; `@forceps/lockgate-compiler` is the default implementation.
 - The compiler strips types and returns a source map. It can also check the
   script against the generated `.d.ts`.
 - A script with type errors is rejected. The diagnostics go back to the model

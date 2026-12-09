@@ -1,4 +1,4 @@
-import { describeAdapterConformance } from "@lockgate/testkit";
+import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import { asSchema, type ToolExecutionOptions } from "ai";
 import { aiSdkTool } from "./ai-sdk-tool.js";
 

@@ -1,4 +1,4 @@
-# @lockgate/testkit
+# @forceps/lockgate-testkit
 
 The tests an executor or an adapter must pass. Use them to check one of your
 own.
@@ -8,7 +8,7 @@ own.
 The tests an executor must pass before lockgate calls it a sandbox:
 
 ```ts
-import { describeExecutorConformance } from "@lockgate/testkit";
+import { describeExecutorConformance } from "@forceps/lockgate-testkit";
 import { myExecutor } from "./my-executor.js";
 
 describeExecutorConformance(() => myExecutor());
@@ -34,7 +34,7 @@ adapter of your own. You tell it how to drive your adapter, and it reports what
 the model receives in a form all frameworks share:
 
 ```ts
-import { describeAdapterConformance } from "@lockgate/testkit";
+import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import { myFrameworkTool } from "./my-framework-tool.js";
 
 describeAdapterConformance((code, options) => {
@@ -71,8 +71,8 @@ Return a `close` function too if your driver opens a client or a server.
 needs no WebAssembly, so it suits unit tests of your tools and your policy:
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy } from "@lockgate/core";
-import { fakeExecutor } from "@lockgate/testkit";
+import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { fakeExecutor } from "@forceps/lockgate-testkit";
 
 const code = codeMode({
   registry: await createRegistry([refundOrder]),

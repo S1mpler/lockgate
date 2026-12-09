@@ -1,5 +1,5 @@
 {
-  "name": "@lockgate/adapter-ai-sdk",
+  "name": "@forceps/lockgate-adapter-ai-sdk",
   "version": "0.1.0",
   "description": "Expose the lockgate code tool to the Vercel AI SDK.",
   "license": "Apache-2.0",
@@ -25,11 +25,11 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*"
+    "@forceps/lockgate-core": "workspace:*"
   },
   "devDependencies": {
     "ai": "^7.1.1",
-    "@lockgate/testkit": "workspace:*"
+    "@forceps/lockgate-testkit": "workspace:*"
   },
   "peerDependencies": {
     "ai": "^7.0.0"

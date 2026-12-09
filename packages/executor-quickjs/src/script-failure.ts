@@ -1,4 +1,4 @@
-import type { RunLimits, ScriptFailure } from "@lockgate/core";
+import type { RunLimits, ScriptFailure } from "@forceps/lockgate-core";
 
 export const PROGRAM_FILE = "script.js";
 

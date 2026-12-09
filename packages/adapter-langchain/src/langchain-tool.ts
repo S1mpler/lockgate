@@ -1,13 +1,13 @@
-import { ToolMessage } from "@langchain/core/messages";
-import { DynamicStructuredTool, type ToolRunnableConfig } from "@langchain/core/tools";
-import type { JsonSchema7Type } from "@langchain/core/utils/json_schema";
 import {
   type Approve,
   type CodeTool,
   type FinishedRun,
   type RunError,
   runToEnd,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
+import { ToolMessage } from "@langchain/core/messages";
+import { DynamicStructuredTool, type ToolRunnableConfig } from "@langchain/core/tools";
+import type { JsonSchema7Type } from "@langchain/core/utils/json_schema";
 
 export interface LangChainToolOptions {
   /**

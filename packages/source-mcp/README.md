@@ -1,10 +1,10 @@
-# @lockgate/source-mcp
+# @forceps/lockgate-source-mcp
 
 Turns the tools of an MCP server into typed functions a script can call.
 
 ```ts
-import { createRegistry } from "@lockgate/core";
-import { mcp } from "@lockgate/source-mcp";
+import { createRegistry } from "@forceps/lockgate-core";
+import { mcp } from "@forceps/lockgate-source-mcp";
 
 const crm = mcp("https://crm.example.com/mcp", {
   headers: { Authorization: `Bearer ${process.env.CRM_TOKEN}` },

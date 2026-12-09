@@ -1,5 +1,5 @@
 {
-  "name": "@lockgate/executor-quickjs",
+  "name": "@forceps/lockgate-executor-quickjs",
   "version": "0.1.0",
   "description": "Run model-written code in an in-process QuickJS (WASM) sandbox.",
   "license": "Apache-2.0",
@@ -25,10 +25,10 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*",
+    "@forceps/lockgate-core": "workspace:*",
     "quickjs-emscripten": "^0.32.0"
   },
   "devDependencies": {
-    "@lockgate/testkit": "workspace:*"
+    "@forceps/lockgate-testkit": "workspace:*"
   }
 }

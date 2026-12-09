@@ -1,5 +1,5 @@
 {
-  "name": "@lockgate/core",
+  "name": "@forceps/lockgate-core",
   "version": "0.1.0",
   "description": "Tool descriptors, registry, TypeScript API generation, policies and the code tool.",
   "license": "Apache-2.0",

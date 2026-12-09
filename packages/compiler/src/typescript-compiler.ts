@@ -1,4 +1,4 @@
-import type { CompileResult, Compiler, Diagnostic } from "@lockgate/core";
+import type { CompileResult, Compiler, Diagnostic } from "@forceps/lockgate-core";
 import { eraseTypes } from "./erase-types.js";
 import { bodyOf } from "./script-file.js";
 import { ScriptPrograms } from "./script-program.js";

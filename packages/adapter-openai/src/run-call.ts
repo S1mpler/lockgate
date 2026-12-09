@@ -11,7 +11,7 @@ import {
   scriptOf,
   startCall,
   type WaitingCall,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 
 /** A function call from either OpenAI API, reduced to what the adapter reads. */
 export interface FunctionCall {

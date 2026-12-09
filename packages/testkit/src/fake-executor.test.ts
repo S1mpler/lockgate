@@ -5,7 +5,7 @@ import {
   defaultPolicy,
   type SandboxLog,
   type ToolDescriptor,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 import { describe, expect, it } from "vitest";
 import { fakeExecutor } from "./fake-executor.js";
 import { runScript } from "./run-script.js";

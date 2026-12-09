@@ -1,4 +1,4 @@
-import { BRIDGE_FUNCTION_NAME } from "@lockgate/core";
+import { BRIDGE_FUNCTION_NAME } from "@forceps/lockgate-core";
 
 /** Host functions the setup script reads once and then removes from the global object. */
 export const HOST_CALL = "__lockgate_host_call__";

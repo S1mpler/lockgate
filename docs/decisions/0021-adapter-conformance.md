@@ -14,7 +14,7 @@ MCP, text that starts with `Error:` for OpenAI, a thrown error for the AI SDK.
 
 ## Decision
 
-- **`describeAdapterConformance(connect)` is in `@lockgate/testkit`**, next to
+- **`describeAdapterConformance(connect)` is in `@forceps/lockgate-testkit`**, next to
   the executor suite.
 - **The suite owns the host.** It builds the code tool with the fake executor,
   one tool that reads and one that writes, and the host options. The adapter

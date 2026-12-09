@@ -50,7 +50,7 @@ the journal, so a completed tool call never runs twice.
                         │
   compiler  source-mcp  executor-quickjs  adapter-*  testkit
       └─────────┴──────────────┼──────────────┴─────────┘
-                         @lockgate/core
+                         @forceps/lockgate-core
 ```
 
 `core` owns every interface. Every other package implements one of them:
@@ -77,7 +77,7 @@ repository. `testkit` gives them the conformance tests an executor must pass.
 Tools written in code need no source package: `defineTool` in core accepts any
 Standard Schema (Zod, Valibot, ArkType) and stores JSON Schema.
 
-## Planned layout of `@lockgate/core`
+## Planned layout of `@forceps/lockgate-core`
 
 One folder per concept.
 

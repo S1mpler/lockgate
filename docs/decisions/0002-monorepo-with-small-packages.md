@@ -11,8 +11,8 @@ package would make every one of them a peer dependency of one package.
 
 ## Decision
 
-- One pnpm workspace, packages in `packages/<name>`, published as `@lockgate/<name>`.
-- `@lockgate/core` holds every interface and has no runtime dependencies.
+- One pnpm workspace, packages in `packages/<name>`, published as `@forceps/lockgate-<name>`.
+- `@forceps/lockgate-core` holds every interface and has no runtime dependencies.
 - Other packages are named `source-*`, `executor-*` or `adapter-*`, depend only
   on core, and never on each other.
 - A package is created only when its milestone starts, not in advance.

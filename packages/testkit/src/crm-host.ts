@@ -4,7 +4,7 @@ import {
   createRegistry,
   defaultPolicy,
   type ToolDescriptor,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 import { fakeExecutor } from "./fake-executor.js";
 
 /** A small host for adapter tests: one tool that reads, one that writes, and a record of what ran. */

@@ -16,7 +16,7 @@ last version whose whole compiler is a JavaScript library.
 
 ## Decision
 
-- **`@lockgate/compiler` depends on TypeScript 6** for parsing and checking. The
+- **`@forceps/lockgate-compiler` depends on TypeScript 6** for parsing and checking. The
   repository itself still builds with TypeScript 7.
 - **Types are removed with `ts-blank-space`.** It replaces each type with spaces,
   so no character moves. It works on the file the checker already parsed.

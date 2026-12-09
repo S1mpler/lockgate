@@ -1,5 +1,10 @@
-import { codeMode, createRegistry, defaultPolicy, type ToolDescriptor } from "@lockgate/core";
-import { fakeExecutor } from "@lockgate/testkit";
+import {
+  codeMode,
+  createRegistry,
+  defaultPolicy,
+  type ToolDescriptor,
+} from "@forceps/lockgate-core";
+import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { RunContext } from "@openai/agents";
 import { describe, expect, it } from "vitest";
 import { type OpenAIAgentsToolOptions, openaiAgentsTool } from "./openai-agents-tool.js";

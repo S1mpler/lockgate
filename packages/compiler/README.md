@@ -1,12 +1,12 @@
-# @lockgate/compiler
+# @forceps/lockgate-compiler
 
 Lets the model write TypeScript. A script is checked against your tools' types
 before it runs, so a wrong field name costs one cheap round trip and no sandbox
 run.
 
 ```ts
-import { codeMode } from "@lockgate/core";
-import { typescript } from "@lockgate/compiler";
+import { codeMode } from "@forceps/lockgate-core";
+import { typescript } from "@forceps/lockgate-compiler";
 
 const code = codeMode({ registry, executor, policy, compiler: typescript() });
 ```

@@ -18,7 +18,7 @@ three records can disagree.
 - Resume replays the journal. A tool call with a `tool.completed` event is
   answered from the journal and never runs again.
 - `onEvent`, the console reporter and the OpenTelemetry exporter are subscribers.
-  The exporter lives in `@lockgate/otel`, so core has no OpenTelemetry dependency.
+  The exporter lives in `@forceps/lockgate-otel`, so core has no OpenTelemetry dependency.
 - The journal has a `formatVersion`. An unknown version is rejected.
 - Every run and tool call has a stable id. The host can pass its trace context.
 

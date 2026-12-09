@@ -8,7 +8,7 @@ import {
   resumeCall,
   startCall,
   type WaitingCall,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 import { type JSONSchema7, jsonSchema, type ModelMessage, type Tool, tool } from "ai";
 
 export interface AiSdkWaitingToolOptions {

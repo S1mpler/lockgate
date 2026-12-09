@@ -19,7 +19,7 @@ or a remote sandbox.
 - The bridge is a JSON protocol defined in core (`BridgeRequest`,
   `BridgeResponse`). Values that cross it are JSON.
 - Every run takes an `AbortSignal`.
-- `@lockgate/testkit` holds the conformance tests every executor must pass and a
+- `@forceps/lockgate-testkit` holds the conformance tests every executor must pass and a
   fake executor for unit tests.
 - CI runs `publint` and `attw` on every built package.
 

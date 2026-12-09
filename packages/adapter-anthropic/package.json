@@ -1,5 +1,5 @@
 {
-  "name": "@lockgate/adapter-anthropic",
+  "name": "@forceps/lockgate-adapter-anthropic",
   "version": "0.1.0",
   "description": "Use the lockgate code tool with the Anthropic SDK.",
   "license": "Apache-2.0",
@@ -25,11 +25,11 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*"
+    "@forceps/lockgate-core": "workspace:*"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
-    "@lockgate/testkit": "workspace:*"
+    "@forceps/lockgate-testkit": "workspace:*"
   },
   "peerDependencies": {
     "@anthropic-ai/sdk": "^1.0.0"

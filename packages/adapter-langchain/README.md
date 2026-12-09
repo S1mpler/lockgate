@@ -1,10 +1,10 @@
-# @lockgate/adapter-langchain
+# @forceps/lockgate-adapter-langchain
 
 The lockgate code tool for [LangChain.js](https://github.com/langchain-ai/langchainjs)
 and LangGraph.
 
 ```ts
-import { langchainTool } from "@lockgate/adapter-langchain";
+import { langchainTool } from "@forceps/lockgate-adapter-langchain";
 import { createAgent } from "langchain";
 
 const agent = createAgent({

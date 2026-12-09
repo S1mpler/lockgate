@@ -1,5 +1,10 @@
-import { codeMode, createRegistry, defaultPolicy, type ToolDescriptor } from "@lockgate/core";
-import { fakeExecutor } from "@lockgate/testkit";
+import {
+  codeMode,
+  createRegistry,
+  defaultPolicy,
+  type ToolDescriptor,
+} from "@forceps/lockgate-core";
+import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { describe, expect, it } from "vitest";
 import { type AnthropicToolOptions, anthropicTool } from "./anthropic-tool.js";
 

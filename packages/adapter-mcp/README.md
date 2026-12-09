@@ -1,11 +1,11 @@
-# @lockgate/adapter-mcp
+# @forceps/lockgate-adapter-mcp
 
 Serves the lockgate code tool as an MCP server. Any MCP client can then use it:
 Claude Code, Claude Desktop, Cursor, or an agent framework with an MCP client.
 
 ```ts
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { mcpServer } from "@lockgate/adapter-mcp";
+import { mcpServer } from "@forceps/lockgate-adapter-mcp";
 
 const server = mcpServer(code, { name: "acme-tools" });
 await server.connect(new StdioServerTransport());

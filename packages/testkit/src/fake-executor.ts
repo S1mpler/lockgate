@@ -6,7 +6,7 @@ import {
   type RunResult,
   type SandboxLog,
   type ScriptFailure,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 
 type BridgeFunction = (tool: string, input: Json) => Promise<Json>;
 type GuestConsole = Record<

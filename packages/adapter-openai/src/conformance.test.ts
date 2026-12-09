@@ -2,7 +2,7 @@ import {
   type AdapterUnderTest,
   describeAdapterConformance,
   type ModelReceives,
-} from "@lockgate/testkit";
+} from "@forceps/lockgate-testkit";
 import { describe } from "vitest";
 import { openaiTool } from "./openai-tool.js";
 

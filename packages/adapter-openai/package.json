@@ -1,5 +1,5 @@
 {
-  "name": "@lockgate/adapter-openai",
+  "name": "@forceps/lockgate-adapter-openai",
   "version": "0.1.0",
   "description": "Use the lockgate code tool with the OpenAI SDK.",
   "license": "Apache-2.0",
@@ -25,10 +25,10 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*"
+    "@forceps/lockgate-core": "workspace:*"
   },
   "devDependencies": {
-    "@lockgate/testkit": "workspace:*",
+    "@forceps/lockgate-testkit": "workspace:*",
     "openai": "^7.71.0"
   },
   "peerDependencies": {

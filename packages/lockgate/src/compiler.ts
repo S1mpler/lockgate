@@ -1,1 +1,1 @@
-export * from "@lockgate/compiler";
+export * from "@forceps/lockgate-compiler";

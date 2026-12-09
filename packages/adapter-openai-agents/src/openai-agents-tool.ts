@@ -4,7 +4,7 @@ import {
   type FinishedRun,
   type RunError,
   runToEnd,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 import { type FunctionTool, type RunContext, tool } from "@openai/agents";
 
 export interface OpenAIAgentsToolOptions<Context = unknown> {

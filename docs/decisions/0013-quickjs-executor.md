@@ -32,7 +32,7 @@ with objects still alive.
 - **The clock is frozen and `Math.random` is seeded.** Core passes `startedAt`
   and `runId` in the `RunRequest`; both are the same when a run resumes. Without
   this, replay breaks on the first script that reads the time.
-- **The conformance suite lives in `@lockgate/testkit`** and tests each of these
+- **The conformance suite lives in `@forceps/lockgate-testkit`** and tests each of these
   points. Test files may import testkit; Biome allows that one exception.
 
 ## Consequences

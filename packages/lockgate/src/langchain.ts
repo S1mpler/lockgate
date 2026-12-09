@@ -1,1 +1,1 @@
-export * from "@lockgate/adapter-langchain";
+export * from "@forceps/lockgate-adapter-langchain";

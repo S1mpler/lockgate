@@ -1,4 +1,4 @@
-import type { Diagnostic } from "@lockgate/core";
+import type { Diagnostic } from "@forceps/lockgate-core";
 import { blankSourceFile } from "ts-blank-space";
 import ts from "typescript";
 

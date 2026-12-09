@@ -1,9 +1,9 @@
-# @lockgate/adapter-openai-agents
+# @forceps/lockgate-adapter-openai-agents
 
 The lockgate code tool for the [OpenAI Agents SDK](https://github.com/openai/openai-agents-js).
 
 ```ts
-import { openaiAgentsTool } from "@lockgate/adapter-openai-agents";
+import { openaiAgentsTool } from "@forceps/lockgate-adapter-openai-agents";
 import { Agent, run } from "@openai/agents";
 
 const agent = new Agent({

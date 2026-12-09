@@ -1,4 +1,4 @@
-import type { BridgeResponse, RunRequest, RunResult, ScriptFailure } from "@lockgate/core";
+import type { BridgeResponse, RunRequest, RunResult, ScriptFailure } from "@forceps/lockgate-core";
 import type {
   QuickJSContext,
   QuickJSHandle,

@@ -1,4 +1,4 @@
-import { type Approve, type CodeTool, type FinishedRun, runToEnd } from "@lockgate/core";
+import { type Approve, type CodeTool, type FinishedRun, runToEnd } from "@forceps/lockgate-core";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,

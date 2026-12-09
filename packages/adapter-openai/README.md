@@ -1,9 +1,9 @@
-# @lockgate/adapter-openai
+# @forceps/lockgate-adapter-openai
 
 The lockgate code tool for the [OpenAI SDK](https://github.com/openai/openai-node).
 
 ```ts
-import { openaiTool } from "@lockgate/adapter-openai";
+import { openaiTool } from "@forceps/lockgate-adapter-openai";
 
 const codeTool = openaiTool(code);
 ```

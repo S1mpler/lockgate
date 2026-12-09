@@ -186,7 +186,7 @@ await code.execute({ code }, { context: session });
                  └──────────┴───────────┴───────────┴──▶ journal
 ```
 
-**Interfaces.** They are implemented in `@lockgate/core`. The code is the source of truth:
+**Interfaces.** They are implemented in `@forceps/lockgate-core`. The code is the source of truth:
 
 | Concept                  | What it is                                                                                                                                       | Where                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
@@ -239,7 +239,7 @@ The sandbox is the security boundary. The package must never present a weak opti
 - Each run has hard limits: time, memory, number of tool calls, output size.
 - The docs state the threat model for each executor in plain words.
 - Each executor declares its `capabilities` as data: isolation level, network access, snapshot support. The host can assert on them, and every run records them.
-- Every executor passes the shared conformance tests in `@lockgate/testkit`.
+- Every executor passes the shared conformance tests in `@forceps/lockgate-testkit`.
 
 ## Policy, approvals and pause/resume
 
@@ -267,7 +267,7 @@ Developers must see what the generated code did. Trust in the package depends on
 - Core emits typed events while a run happens: run started, compile rejected, tool requested, policy decided, tool completed, sandbox log, run finished. `onEvent` receives them live.
 - The journal is the ordered list of those events. It is the trace, the audit log and the replay log at once, so they cannot disagree.
 - Every run and every tool call has a stable id. The host can pass its own trace context, so lockgate spans nest under the app's trace.
-- `@lockgate/otel` turns events into OpenTelemetry spans: one per run with the code as an attribute, one child per tool call with name, input, output size, duration and policy decision. Core has no OpenTelemetry dependency.
+- `@forceps/lockgate-otel` turns events into OpenTelemetry spans: one per run with the code as an attribute, one child per tool call with name, input, output size, duration and policy decision. Core has no OpenTelemetry dependency.
 - Errors map back to the line in the code the model wrote.
 - A console reporter for local development is another subscriber.
 
@@ -289,7 +289,7 @@ Each milestone must be useful by itself. No dates yet.
 1. **v0.1 — Smallest useful version.** MCP source and `defineTool` with Standard Schema, registry, `.d.ts` typegen, compiler, one `code` tool, QuickJS executor, executor conformance tests, allow/deny policy with named rules, event journal with a console reporter, AI SDK adapter, `RunError` with line and code excerpt. Goal: one real project uses it.
 2. **v0.2 — Approvals.** `ask` decisions, suspend and resume by replaying the journal, default policy by `effects`, Anthropic SDK and OpenAI SDK adapters.
 3. **v0.3 — More sandboxes and large APIs.** Subprocess/container and remote executors (E2B, Vercel Sandbox), `search` + `execute` mode, OpenAPI source.
-4. **v0.4 — Developer experience.** OpenTelemetry exporter (`@lockgate/otel`), inferred output types, published benchmarks.
+4. **v0.4 — Developer experience.** OpenTelemetry exporter (`@forceps/lockgate-otel`), inferred output types, published benchmarks.
 5. **v0.5 — Ecosystem.** Mastra adapter, Cloudflare executor, plugin API for third-party executors, a reference harness example (about 200 lines) built on the package.
 6. **v1.0 — Stable format.** Freeze `ToolDescriptor` and the policy format. Publish them as a short RFC and ask 2–3 harness maintainers to review it.
 
@@ -311,7 +311,7 @@ Each milestone must be useful by itself. No dates yet.
 - [x] Scope: a component that other harnesses use. See [decision 0001](decisions/0001-component-not-harness.md).
 - [ ] Who is the first user: product agents in SaaS apps, or coding CLIs?
 - [ ] Which real project will use v0.1 first?
-- [x] Name: `lockgate`, with packages under `@lockgate/*`.
+- [x] Name: `lockgate`, with packages under `@forceps/lockgate-*`.
 - [x] License: Apache-2.0. See [decision 0004](decisions/0004-license.md).
 - [ ] Do we accept ownership of sandbox security, or delegate it fully to remote providers?
 - [x] Schema type: Standard Schema at the edge, JSON Schema inside. See [decision 0008](decisions/0008-standard-schema-in-json-schema-inside.md).

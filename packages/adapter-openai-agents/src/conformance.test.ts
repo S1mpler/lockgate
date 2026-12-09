@@ -1,4 +1,4 @@
-import { describeAdapterConformance } from "@lockgate/testkit";
+import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import { RunContext } from "@openai/agents";
 import { openaiAgentsTool } from "./openai-agents-tool.js";
 

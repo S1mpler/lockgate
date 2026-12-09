@@ -1,4 +1,4 @@
-import type { Executor } from "@lockgate/core";
+import type { Executor } from "@forceps/lockgate-core";
 import { newQuickJSWASMModule } from "quickjs-emscripten";
 import { SandboxRun } from "./sandbox-run.js";
 

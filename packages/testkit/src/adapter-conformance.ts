@@ -1,4 +1,4 @@
-import type { Approve, CodeTool, FinishedRun, ToolCall } from "@lockgate/core";
+import type { Approve, CodeTool, FinishedRun, ToolCall } from "@forceps/lockgate-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crmHost } from "./crm-host.js";
 

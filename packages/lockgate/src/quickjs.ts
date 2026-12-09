@@ -1,1 +1,1 @@
-export * from "@lockgate/executor-quickjs";
+export * from "@forceps/lockgate-executor-quickjs";

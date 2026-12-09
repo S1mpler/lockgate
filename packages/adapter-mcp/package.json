@@ -1,5 +1,5 @@
 {
-  "name": "@lockgate/adapter-mcp",
+  "name": "@forceps/lockgate-adapter-mcp",
   "version": "0.1.0",
   "description": "Serve the lockgate code tool to any MCP client.",
   "license": "Apache-2.0",
@@ -25,11 +25,11 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*",
+    "@forceps/lockgate-core": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@lockgate/testkit": "workspace:*"
+    "@forceps/lockgate-testkit": "workspace:*"
   }
 }

@@ -1,4 +1,4 @@
-import { describeAdapterConformance } from "@lockgate/testkit";
+import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import { anthropicTool } from "./anthropic-tool.js";
 
 describeAdapterConformance((code, options) => {

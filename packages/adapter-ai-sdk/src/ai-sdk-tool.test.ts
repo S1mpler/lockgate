@@ -1,4 +1,11 @@
-import type { Answer, CodeResult, CodeTool, Journal, RunOptions, ToolCall } from "@lockgate/core";
+import type {
+  Answer,
+  CodeResult,
+  CodeTool,
+  Journal,
+  RunOptions,
+  ToolCall,
+} from "@forceps/lockgate-core";
 import type { ToolExecutionOptions } from "ai";
 import { describe, expect, it } from "vitest";
 import { type AiSdkToolOptions, aiSdkTool } from "./ai-sdk-tool.js";

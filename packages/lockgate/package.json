@@ -70,16 +70,16 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/adapter-ai-sdk": "workspace:*",
-    "@lockgate/adapter-anthropic": "workspace:*",
-    "@lockgate/adapter-langchain": "workspace:*",
-    "@lockgate/adapter-mcp": "workspace:*",
-    "@lockgate/adapter-openai": "workspace:*",
-    "@lockgate/adapter-openai-agents": "workspace:*",
-    "@lockgate/compiler": "workspace:*",
-    "@lockgate/core": "workspace:*",
-    "@lockgate/executor-quickjs": "workspace:*",
-    "@lockgate/source-mcp": "workspace:*"
+    "@forceps/lockgate-adapter-ai-sdk": "workspace:*",
+    "@forceps/lockgate-adapter-anthropic": "workspace:*",
+    "@forceps/lockgate-adapter-langchain": "workspace:*",
+    "@forceps/lockgate-adapter-mcp": "workspace:*",
+    "@forceps/lockgate-adapter-openai": "workspace:*",
+    "@forceps/lockgate-adapter-openai-agents": "workspace:*",
+    "@forceps/lockgate-compiler": "workspace:*",
+    "@forceps/lockgate-core": "workspace:*",
+    "@forceps/lockgate-executor-quickjs": "workspace:*",
+    "@forceps/lockgate-source-mcp": "workspace:*"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

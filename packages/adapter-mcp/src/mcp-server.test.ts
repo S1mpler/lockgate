@@ -4,8 +4,8 @@ import {
   createRegistry,
   defaultPolicy,
   type ToolDescriptor,
-} from "@lockgate/core";
-import { fakeExecutor } from "@lockgate/testkit";
+} from "@forceps/lockgate-core";
+import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { type CallToolResult, ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";

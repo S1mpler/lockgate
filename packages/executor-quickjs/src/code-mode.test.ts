@@ -6,7 +6,7 @@ import {
   type Effects,
   type Journal,
   type ToolDescriptor,
-} from "@lockgate/core";
+} from "@forceps/lockgate-core";
 import { describe, expect, it, vi } from "vitest";
 import { quickjs } from "./quickjs-executor.js";
 
