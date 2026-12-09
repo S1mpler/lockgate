@@ -43,7 +43,8 @@ replaces it instead.
 | [0028](0028-mcp-tool-pins.md)                         | Pins for MCP tools: a changed tool does not load             |
 | [0028](0028-developer-experience.md)                  | Typed host context, policy rules, repeated resume as failure |
 | [0029](0029-quotas.md)                                | Quotas across runs, metering from the journal                |
-| [0030](0030-data-flow-labels.md)                      | Data-flow rules: labels on tool output, `after` on rules     |
+| [0030](0030-serve-an-api-over-mcp.md)                 | OpenAPI source, MCP over HTTP with OAuth, scopes in policy   |
+| [0031](0031-data-flow-labels.md)                      | Data-flow rules: labels on tool output, `after` on rules     |
 
 Template:
 

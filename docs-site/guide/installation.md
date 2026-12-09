@@ -38,6 +38,7 @@ bun add @forceps/lockgate
 | `@forceps/lockgate/compiler`      | [`@forceps/lockgate-compiler`](/packages/compiler)                           |
 | `@forceps/lockgate/quickjs`       | [`@forceps/lockgate-executor-quickjs`](/packages/executor-quickjs)           |
 | `@forceps/lockgate/mcp`           | [`@forceps/lockgate-source-mcp`](/packages/source-mcp)                       |
+| `@forceps/lockgate/openapi`       | [`@forceps/lockgate-source-openapi`](/packages/source-openapi)               |
 | `@forceps/lockgate/ai-sdk`        | [`@forceps/lockgate-adapter-ai-sdk`](/packages/adapter-ai-sdk)               |
 | `@forceps/lockgate/mcp-server`    | [`@forceps/lockgate-adapter-mcp`](/packages/adapter-mcp)                     |
 | `@forceps/lockgate/anthropic`     | [`@forceps/lockgate-adapter-anthropic`](/packages/adapter-anthropic)         |
