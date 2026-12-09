@@ -17,7 +17,7 @@
     "clean": "pnpm -r --filter \"./packages/*\" exec rm -rf dist *.tsbuildinfo",
     "changeset": "changeset",
     "version-packages": "changeset version && biome check --write .",
-    "release": "pnpm build && changeset publish",
+    "release": "node scripts/check-first-publish.mjs && pnpm build && changeset publish",
     "lint:packages": "pnpm build && pnpm -r --filter \"./packages/*\" exec publint --strict && pnpm -r --filter \"./packages/*\" exec attw --pack . --profile esm-only",
     "bench": "pnpm build && pnpm --filter lockgate-benchmarks bench",
     "docs:dev": "pnpm --filter lockgate-docs dev",
