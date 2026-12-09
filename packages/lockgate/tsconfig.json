@@ -23,6 +23,9 @@
     },
     {
       "path": "../adapter-mcp"
+    },
+    {
+      "path": "../adapter-anthropic"
     }
   ]
 }

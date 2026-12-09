@@ -40,6 +40,11 @@
       "lockgate-source": "./src/mcp-server.ts",
       "types": "./dist/mcp-server.d.ts",
       "default": "./dist/mcp-server.js"
+    },
+    "./anthropic": {
+      "lockgate-source": "./src/anthropic.ts",
+      "types": "./dist/anthropic.d.ts",
+      "default": "./dist/anthropic.js"
     }
   },
   "files": [
@@ -51,6 +56,7 @@
   },
   "dependencies": {
     "@lockgate/adapter-ai-sdk": "workspace:*",
+    "@lockgate/adapter-anthropic": "workspace:*",
     "@lockgate/adapter-mcp": "workspace:*",
     "@lockgate/compiler": "workspace:*",
     "@lockgate/core": "workspace:*",
@@ -58,6 +64,7 @@
     "@lockgate/source-mcp": "workspace:*"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "ai": "^7.1.1",
     "zod": "^4.6.7"

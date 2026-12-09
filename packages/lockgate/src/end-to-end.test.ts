@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -6,6 +7,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { aiSdkTool } from "./ai-sdk.js";
+import { anthropicTool } from "./anthropic.js";
 import {
   type CodeResult,
   codeMode,
@@ -265,5 +267,82 @@ describe("lockgate served to an MCP client", () => {
       ],
     });
     expect(right).toMatchObject({ content: [{ type: "text", text: "2" }] });
+  });
+});
+
+describe("lockgate in the Anthropic SDK's tool runner", () => {
+  /** An Anthropic client whose API answers with the given scripts, one per request, and then with text. */
+  function clientWhoseModelWrites(...scripts: string[]) {
+    const requests: Array<{ tools: unknown[]; messages: unknown[] }> = [];
+    const reply = (content: unknown[], stop_reason: string) => ({
+      id: `msg_${requests.length}`,
+      type: "message",
+      role: "assistant",
+      model: "claude-opus-5-5",
+      content,
+      stop_reason,
+      stop_sequence: null,
+      usage: { input_tokens: 1, output_tokens: 1 },
+    });
+    const client = new Anthropic({
+      apiKey: "test-key",
+      maxRetries: 0,
+      fetch: async (_url, init) => {
+        requests.push(JSON.parse(String(init?.body)));
+        const script = scripts.shift();
+        const message =
+          script === undefined
+            ? reply([{ type: "text", text: "Done." }], "end_turn")
+            : reply(
+                [
+                  {
+                    type: "tool_use",
+                    id: `toolu_${requests.length}`,
+                    name: "code",
+                    input: { code: script },
+                  },
+                ],
+                "tool_use",
+              );
+        return new Response(JSON.stringify(message), {
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
+    return { client, requests };
+  }
+
+  it("lets the model fix a type error and then returns the script's value", async () => {
+    const { client, requests } = clientWhoseModelWrites(
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amont);`,
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amount);`,
+    );
+    const code = anthropicTool(await billing());
+
+    const final = await client.beta.messages.toolRunner({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      tools: [code.runnable],
+      messages: [{ role: "user", content: "What are Acme's invoice amounts?" }],
+    });
+
+    expect(final.content).toMatchObject([{ type: "text", text: "Done." }]);
+    expect(requests[0]?.tools).toMatchObject([
+      { name: "code", input_schema: { required: ["code"] } },
+    ]);
+    expect(requests[1]?.messages.at(-1)).toMatchObject({
+      role: "user",
+      content: [
+        {
+          type: "tool_result",
+          tool_use_id: "toolu_1",
+          is_error: true,
+          content: expect.stringContaining("Property 'amont' does not exist"),
+        },
+      ],
+    });
+    expect(requests[2]?.messages.at(-1)).toMatchObject({
+      content: [{ type: "tool_result", tool_use_id: "toolu_2", content: "[7000,5000]" }],
+    });
   });
 });

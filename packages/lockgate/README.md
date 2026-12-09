@@ -4,14 +4,15 @@
 
 One install for the common setup. It re-exports the scoped packages:
 
-| Import                | From                         |
-| --------------------- | ---------------------------- |
-| `lockgate`            | `@lockgate/core`             |
-| `lockgate/compiler`   | `@lockgate/compiler`         |
-| `lockgate/quickjs`    | `@lockgate/executor-quickjs` |
-| `lockgate/mcp`        | `@lockgate/source-mcp`       |
-| `lockgate/ai-sdk`     | `@lockgate/adapter-ai-sdk`   |
-| `lockgate/mcp-server` | `@lockgate/adapter-mcp`      |
+| Import                | From                          |
+| --------------------- | ----------------------------- |
+| `lockgate`            | `@lockgate/core`              |
+| `lockgate/compiler`   | `@lockgate/compiler`          |
+| `lockgate/quickjs`    | `@lockgate/executor-quickjs`  |
+| `lockgate/mcp`        | `@lockgate/source-mcp`        |
+| `lockgate/ai-sdk`     | `@lockgate/adapter-ai-sdk`    |
+| `lockgate/mcp-server` | `@lockgate/adapter-mcp`       |
+| `lockgate/anthropic`  | `@lockgate/adapter-anthropic` |
 
 Install the scoped packages directly if you want only some of them.
 
