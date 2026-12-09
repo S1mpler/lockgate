@@ -27,6 +27,17 @@ Then run one example. They print every step of the run as it happens.
 
 `MODEL` picks another model, for example `MODEL=claude-opus-5-5`.
 
+## Full apps
+
+Three projects of their own, with the same support desk agent and the same shop data.
+They install with npm on the published package:
+
+| App                                    | Run                                             | Needs                           |
+| -------------------------------------- | ----------------------------------------------- | ------------------------------- |
+| [Vercel AI SDK](ai-sdk-app)            | `cd ai-sdk-app && npm install && npm run demo`  | Nothing: it has an offline demo |
+| [OpenAI SDK](openai-sdk-app)           | `cd openai-sdk-app && npm install && npm start` | Your `OPENAI_API_KEY` in `.env` |
+| [MCP server you already have](mcp-app) | `cd mcp-app && npm install && npm start`        | Your `OPENAI_API_KEY` in `.env` |
+
 ## MCP server
 
 The server speaks MCP over stdio. Add it to Claude Code, or any MCP client:

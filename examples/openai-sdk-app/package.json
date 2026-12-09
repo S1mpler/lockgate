@@ -1,0 +1,22 @@
+{
+  "name": "lockgate-example-openai-sdk-app",
+  "private": true,
+  "type": "module",
+  "description": "A support desk agent on the OpenAI SDK with lockgate as its one tool.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/main.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@forceps/lockgate": "^0.1.0",
+    "openai": "^7.71.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}

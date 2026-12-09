@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "ai-sdk-app", "openai-sdk-app", "mcp-app"]
 }
