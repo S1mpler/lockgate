@@ -78,7 +78,7 @@ function ruleFor<HostContext>(
   options: RuleOptions<HostContext>,
   verdictFor: (call: ToolCall) => Verdict,
 ): PolicyRule<HostContext> {
-  assertPatternsValid(tools);
+  validateToolPattern(tools);
   return {
     name: options.name ?? `${kind} ${[tools].flat().join(", ")}`,
     async decide(call, ctx) {
@@ -89,7 +89,8 @@ function ruleFor<HostContext>(
   };
 }
 
-function assertPatternsValid(tools: ToolPattern): void {
+/** Throws when a pattern is neither a full name, "namespace.*" nor "*". */
+export function validateToolPattern(tools: ToolPattern): void {
   const patterns: readonly string[] = typeof tools === "string" ? [tools] : tools;
   if (patterns.length === 0) throw new Error("A policy rule needs at least one tool pattern.");
   for (const pattern of patterns) {

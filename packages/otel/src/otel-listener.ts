@@ -106,6 +106,16 @@ export function otelListener(options: OtelListenerOptions = {}): EventListener {
         if (decision.kind === "deny") endCall(event, event.callId, decision.reason);
         return;
       }
+      case "quota.charged":
+      case "quota.exceeded":
+        callSpan(event, event.callId, undefined).addEvent(`lockgate.${event.type}`, {
+          "lockgate.quota": event.quota,
+          "lockgate.quota.units": event.units,
+          "lockgate.quota.used": event.used,
+          "lockgate.quota.max": event.max,
+          "lockgate.quota.resets_at": event.resetsAt,
+        });
+        return;
       case "tool.completed":
         calls
           .get(callKey(event, event.callId))
