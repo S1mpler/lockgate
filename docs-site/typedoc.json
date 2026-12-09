@@ -7,6 +7,7 @@
     "../packages/compiler",
     "../packages/executor-quickjs",
     "../packages/source-mcp",
+    "../packages/source-openapi",
     "../packages/adapter-ai-sdk",
     "../packages/adapter-mcp",
     "../packages/adapter-anthropic",

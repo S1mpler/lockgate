@@ -11,6 +11,9 @@
       "path": "packages/source-mcp"
     },
     {
+      "path": "packages/source-openapi"
+    },
+    {
       "path": "packages/executor-quickjs"
     },
     {

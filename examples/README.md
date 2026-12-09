@@ -14,16 +14,17 @@ pnpm build
 
 Then run one example. They print every step of the run as it happens.
 
-| Example                               | Run                                             | Needs                                    |
-| ------------------------------------- | ----------------------------------------------- | ---------------------------------------- |
-| [Vercel AI SDK](ai-sdk.ts)            | `pnpm --filter lockgate-examples ai-sdk`        | `AI_GATEWAY_API_KEY`                     |
-| [Anthropic SDK](anthropic.ts)         | `pnpm --filter lockgate-examples anthropic`     | `ANTHROPIC_API_KEY`                      |
-| [OpenAI SDK](openai.ts)               | `pnpm --filter lockgate-examples openai`        | `OPENAI_API_KEY`                         |
-| [OpenAI Agents SDK](openai-agents.ts) | `pnpm --filter lockgate-examples openai-agents` | `OPENAI_API_KEY`                         |
-| [LangChain.js](langchain.ts)          | `pnpm --filter lockgate-examples langchain`     | `ANTHROPIC_API_KEY`                      |
-| [MCP server](mcp-server.ts)           | see below                                       | Nothing: the MCP client brings the model |
-| [Search mode](search-mode.ts)         | `pnpm --filter lockgate-examples search`        | `ANTHROPIC_API_KEY`                      |
-| [Direct tools](direct-tools.ts)       | `pnpm --filter lockgate-examples direct`        | `ANTHROPIC_API_KEY`                      |
+| Example                                                | Run                                                  | Needs                                    |
+| ------------------------------------------------------ | ---------------------------------------------------- | ---------------------------------------- |
+| [Vercel AI SDK](ai-sdk.ts)                             | `pnpm --filter lockgate-examples ai-sdk`             | `AI_GATEWAY_API_KEY`                     |
+| [Anthropic SDK](anthropic.ts)                          | `pnpm --filter lockgate-examples anthropic`          | `ANTHROPIC_API_KEY`                      |
+| [OpenAI SDK](openai.ts)                                | `pnpm --filter lockgate-examples openai`             | `OPENAI_API_KEY`                         |
+| [OpenAI Agents SDK](openai-agents.ts)                  | `pnpm --filter lockgate-examples openai-agents`      | `OPENAI_API_KEY`                         |
+| [LangChain.js](langchain.ts)                           | `pnpm --filter lockgate-examples langchain`          | `ANTHROPIC_API_KEY`                      |
+| [MCP server](mcp-server.ts)                            | see below                                            | Nothing: the MCP client brings the model |
+| [Your API over HTTP with OAuth](openapi-mcp-server.ts) | `pnpm --filter lockgate-examples openapi-mcp-server` | An OpenAPI document and an OAuth server  |
+| [Search mode](search-mode.ts)                          | `pnpm --filter lockgate-examples search`             | `ANTHROPIC_API_KEY`                      |
+| [Direct tools](direct-tools.ts)                        | `pnpm --filter lockgate-examples direct`             | `ANTHROPIC_API_KEY`                      |
 
 `MODEL` picks another model, for example `MODEL=claude-opus-5-5`.
 

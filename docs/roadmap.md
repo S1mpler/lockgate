@@ -44,6 +44,9 @@ In build order. The first four items decide the shape of everything after them.
 
 - [x] `search` + `execute` mode (v0.3): `codeMode({ api: "search" })`. See
       [decision 0026](decisions/0026-search-mode.md).
+- [x] `source-openapi` (v0.3): one tool per operation of an OpenAPI 3 document,
+      served over HTTP with OAuth by `mcpHttpHandler`, with `requireScopes` in the
+      policy. See [decision 0030](decisions/0030-serve-an-api-over-mcp.md).
 - [x] Direct tools: `codeMode({ direct })` lets the model make one call without a script.
       See [decision 0027](decisions/0027-direct-tools.md).
 - [x] Published benchmarks (v0.4): [benchmarks.md](benchmarks.md), from `benchmarks/`.

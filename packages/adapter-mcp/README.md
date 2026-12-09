@@ -60,3 +60,42 @@ mcpServer(code, {
 
 `context` reaches your tools and policy rules, never the sandbox. `onRun`
 receives every finished run with its journal.
+
+## Over HTTP, with OAuth
+
+`mcpHttpHandler` serves the code tool over Streamable HTTP as a Node request
+handler. It is stateless: each request gets its own server, so it runs behind a
+load balancer without sticky sessions.
+
+```ts
+import { createServer } from "node:http";
+import { mcpHttpHandler } from "@forceps/lockgate-adapter-mcp";
+
+const handler = mcpHttpHandler(code, {
+  context: ({ authInfo }) => ({ token: authInfo?.token ?? "", scopes: authInfo?.scopes ?? [] }),
+  auth: {
+    resource: "https://mcp.example.com/mcp",
+    authorizationServers: ["https://auth.example.com"],
+    scopesSupported: ["shop:read", "shop:write"],
+    verifyToken: async (token) => checkWithYourAuthServer(token),
+  },
+});
+
+createServer((request, response) => void handler(request, response)).listen(3000);
+```
+
+With `auth`, the server is an OAuth 2.1 resource server, as the MCP
+authorization specification asks:
+
+- It publishes its protected resource metadata (RFC 9728) at
+  `/.well-known/oauth-protected-resource`, so clients find the authorization
+  server.
+- A request without a token, with a token `verifyToken` rejects, an expired
+  token or a token for another resource gets `401` with a `WWW-Authenticate`
+  header that points to the metadata.
+- A token without the `requiredScopes` gets `403 insufficient_scope`.
+- The checked token reaches `context` as `authInfo`. Use `requireScopes` from
+  core to let its scopes decide which tools a script may call.
+
+Without `auth` the endpoint is open. Put it behind your own authentication; an
+`AuthInfo` your middleware sets as `request.auth` reaches `context` the same way.
