@@ -107,6 +107,8 @@ overhead. With `direct`, the model can also call the tools you choose directly,
 and it picks per task: a direct call for one lookup, code for the rest.
 
 ```ts
+import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
+
 const code = codeMode({
   registry,
   executor: quickjs(),
@@ -137,6 +139,8 @@ agent uses most need no search turn. See [decision 0027](docs/decisions/0027-dir
 | [`@forceps/lockgate-adapter-openai-agents`](packages/adapter-openai-agents) | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-adapter-openai-agents?label=)](https://www.npmjs.com/package/@forceps/lockgate-adapter-openai-agents) | Use the `code` tool as a tool of an OpenAI Agents SDK agent                                            |
 | [`@forceps/lockgate-adapter-langchain`](packages/adapter-langchain)         | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-adapter-langchain?label=)](https://www.npmjs.com/package/@forceps/lockgate-adapter-langchain)         | Use the `code` tool with LangChain.js and LangGraph                                                    |
 | [`@forceps/lockgate-testkit`](packages/testkit)                             | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-testkit?label=)](https://www.npmjs.com/package/@forceps/lockgate-testkit)                             | Conformance tests for executors and adapters, and a fake executor for unit tests                       |
+| [`@forceps/lockgate-otel`](packages/otel)                                   | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-otel?label=)](https://www.npmjs.com/package/@forceps/lockgate-otel)                                   | Send every run to OpenTelemetry: a span per run and per tool call, with the policy's decision          |
+| [`@forceps/lockgate-cli`](packages/cli)                                     | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-cli?label=)](https://www.npmjs.com/package/@forceps/lockgate-cli)                                     | See what the model sees, run scripts without a model, and read stored journals                         |
 
 ## Documentation
 

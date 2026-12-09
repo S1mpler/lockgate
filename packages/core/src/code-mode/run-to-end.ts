@@ -18,11 +18,11 @@ const NOBODY_TO_ASK: Answer = {
  * Each time the run suspends, `approve` answers and the run resumes.
  * Without `approve`, the answer is no.
  */
-export async function runToEnd(
-  tool: GateTool,
+export async function runToEnd<HostContext>(
+  tool: GateTool<HostContext>,
   input: unknown,
   approve?: Approve,
-  runOptions: RunOptions = {},
+  runOptions: RunOptions<HostContext> = {},
 ): Promise<FinishedRun> {
   let result = await tool.run(input, runOptions);
   while (result.status === "suspended") {

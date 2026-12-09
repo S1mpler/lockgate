@@ -51,7 +51,10 @@ function toolMessage(callId: string, content: string): ChatCompletionToolMessage
  * The lockgate code tool for the OpenAI SDK. A failed run never throws:
  * the model receives text that starts with "Error:", with the line and the code around it.
  */
-export function openaiTool(code: CodeTool, options: OpenAIToolOptions = {}): OpenAITool {
+export function openaiTool<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: OpenAIToolOptions<HostContext> = {},
+): OpenAITool {
   return toolFor(code, options);
 }
 
@@ -83,7 +86,10 @@ export interface OpenAITools {
  * The code tool together with every tool the model may call directly (`direct` of `codeMode`),
  * for the Responses and the Chat Completions API.
  */
-export function openaiTools(code: CodeTool, options: OpenAIToolOptions = {}): OpenAITools {
+export function openaiTools<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: OpenAIToolOptions<HostContext> = {},
+): OpenAITools {
   const tools = new Map(
     [code, ...code.direct].map((gateTool) => [gateTool.name, toolFor(gateTool, options)]),
   );
@@ -128,7 +134,10 @@ function noTool(name: string): string {
   return `Error: No tool "${name}".`;
 }
 
-function toolFor(code: GateTool, options: OpenAIToolOptions): OpenAITool {
+function toolFor<HostContext>(
+  code: GateTool<HostContext>,
+  options: OpenAIToolOptions<HostContext>,
+): OpenAITool {
   const { name, description } = code;
   const parameters = code.inputSchema as Record<string, unknown>;
   const run = callRunner(code, options);

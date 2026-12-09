@@ -23,10 +23,15 @@ import { PROCESS_RESUME_LEDGER, type ResumeLedger } from "./resume-ledger.js";
 import { runProgram, runScript } from "./run-script.js";
 import { withSearchTool } from "./search-tools.js";
 
-export interface CodeModeOptions {
+/**
+ * `HostContext` is what the host passes to each run as `context`: the user, the tenant, the session.
+ * Give it once, `codeMode<Session>({ ... })`, and policy rules, `execute`, `resume`
+ * and the adapters' `context` functions all see that type.
+ */
+export interface CodeModeOptions<HostContext = unknown> {
   registry: ToolRegistry;
   executor: Executor;
-  policy: Policy;
+  policy: Policy<HostContext>;
   /** Defaults to `plainJavaScript()`: the model is asked for JavaScript. */
   compiler?: Compiler;
   limits?: Partial<RunLimits>;
@@ -76,33 +81,34 @@ export type CodeResult =
   | { status: "suspended"; pending: PendingCall; journal: Journal };
 
 /** A tool the model calls through lockgate, in no framework's format: the code tool, or one tool called directly. */
-export interface GateTool {
+export interface GateTool<HostContext = unknown> {
   readonly name: string;
   /** What the model reads about the tool. */
   readonly description: string;
   readonly inputSchema: JSONSchema;
   /** Runs one call with the input as the model sent it. Input that does not fit gives a failed run. */
-  run(input: unknown, options?: RunOptions): Promise<CodeResult>;
+  run(input: unknown, options?: RunOptions<HostContext>): Promise<CodeResult>;
   /**
    * Continues a suspended run with a human's answer. Completed tool calls do not run again.
-   * Each pause can be resumed once: a second resume of the same journal is refused.
+   * Each pause can be resumed once: a second resume of the same journal gives a failed run
+   * and does not run the approved call again.
    */
-  resume(journal: Journal, answer: Answer, options?: RunOptions): Promise<CodeResult>;
+  resume(journal: Journal, answer: Answer, options?: RunOptions<HostContext>): Promise<CodeResult>;
 }
 
 /** One of the host's tools as the model calls it directly. */
-export interface DirectTool extends GateTool {
+export interface DirectTool<HostContext = unknown> extends GateTool<HostContext> {
   /** The tool's name in the registry, such as "billing.listInvoices". The model calls it "billing_listInvoices". */
   readonly tool: string;
 }
 
 /** The code tool, in no framework's format. */
-export interface CodeTool extends GateTool {
+export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
   /** The `.d.ts` text the model sees. */
   readonly typings: string;
   /** The tools the model may also call directly. Empty unless `codeMode` got `direct`. */
-  readonly direct: readonly DirectTool[];
-  execute(input: { code: string }, options?: RunOptions): Promise<CodeResult>;
+  readonly direct: readonly DirectTool<HostContext>[];
+  execute(input: { code: string }, options?: RunOptions<HostContext>): Promise<CodeResult>;
 }
 
 export const DEFAULT_LIMITS: RunLimits = {
@@ -114,7 +120,9 @@ export const DEFAULT_LIMITS: RunLimits = {
   maxToolOutputBytes: 1024 * 1024,
 };
 
-export function codeMode(options: CodeModeOptions): CodeTool {
+export function codeMode<HostContext = unknown>(
+  options: CodeModeOptions<HostContext>,
+): CodeTool<HostContext> {
   const { executor, policy, onEvent } = options;
   const isSearch = options.api === "search";
   const registry = isSearch ? withSearchTool(options.registry) : options.registry;
@@ -122,7 +130,7 @@ export function codeMode(options: CodeModeOptions): CodeTool {
   const compiler = options.compiler ?? plainJavaScript();
   const describe = options.describe ?? describeCodeTool;
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
-  const stages = { registry, executor, policy, compiler, limits };
+  const stages = { registry, executor, policy: policy as Policy, compiler, limits };
   const directDescriptors = () => selectDirect(options.registry.list(), options.direct, NAME);
   const api = () =>
     describeApi({
@@ -133,7 +141,7 @@ export function codeMode(options: CodeModeOptions): CodeTool {
     });
   const newRecorder = () => createRecorder(startJournal(crypto.randomUUID()), onEvent);
 
-  const code: CodeTool = {
+  const code: CodeTool<HostContext> = {
     name: NAME,
     inputSchema: CODE_TOOL_INPUT_SCHEMA,
     get typings() {
@@ -163,16 +171,17 @@ export function codeMode(options: CodeModeOptions): CodeTool {
       return runScript({ ...stages, code: script, recorder, replay: undefined, runOptions });
     },
 
-    resume(journal, answer, runOptions = {}) {
+    async resume(journal, answer, runOptions = {}) {
       const replay = replayOf(journal, answer);
-      return claimPause(resumes, replay, journal.runId).then(() =>
-        continueRun(journal, replay, runOptions),
-      );
+      if (!(await resumes.claim(replay.pauseId))) {
+        return refuseRepeatedResume(journal, replay, onEvent);
+      }
+      return continueRun(journal, replay, runOptions);
     },
   };
   return code;
 
-  function directTool(tool: ToolDescriptor): DirectTool {
+  function directTool(tool: ToolDescriptor): DirectTool<HostContext> {
     return {
       name: modelNameOf(tool.name),
       tool: tool.name,
@@ -198,7 +207,7 @@ export function codeMode(options: CodeModeOptions): CodeTool {
     request: BridgeRequest,
     recorder: Recorder,
     replay: Replay | undefined,
-    runOptions: RunOptions,
+    runOptions: RunOptions<HostContext>,
   ) {
     return runProgram(
       {
@@ -214,7 +223,7 @@ export function codeMode(options: CodeModeOptions): CodeTool {
     );
   }
 
-  function continueRun(journal: Journal, replay: Replay, runOptions: RunOptions) {
+  function continueRun(journal: Journal, replay: Replay, runOptions: RunOptions<HostContext>) {
     const continued = { ...journal, events: [...journal.events] };
     const recorder = createRecorder(continued, onEvent);
     recorder.record({ type: "run.resumed", callId: replay.pendingCallId, answer: replay.answer });
@@ -247,9 +256,14 @@ function tooLargeForDirectCall(
   return `${tool} ran and returned ${size} bytes, and a direct call may return ${limit}. Use the ${codeTool} tool for this: call ${API_NAME}.${tool} there and return only the part you need.`;
 }
 
-async function claimPause(resumes: ResumeLedger, replay: Replay, runId: string): Promise<void> {
-  if (await resumes.claim(replay.pauseId)) return;
-  throw new Error(
-    `The call ${replay.pendingCallId} of run ${runId} was already resumed. Resuming it again would repeat what the human answered.`,
+function refuseRepeatedResume(
+  journal: Journal,
+  replay: Replay,
+  onEvent: EventListener | undefined,
+): CodeResult {
+  const recorder = createRecorder({ ...journal, events: [...journal.events] }, onEvent);
+  return refuse(
+    recorder,
+    `The call ${replay.pendingCallId} of run ${journal.runId} was already resumed. Resuming it again would repeat what the human answered.`,
   );
 }

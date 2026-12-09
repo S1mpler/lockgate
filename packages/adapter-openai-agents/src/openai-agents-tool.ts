@@ -8,7 +8,7 @@ import {
 } from "@forceps/lockgate-core";
 import { type FunctionTool, type RunContext, tool } from "@openai/agents";
 
-export interface OpenAIAgentsToolOptions<Context = unknown> {
+export interface OpenAIAgentsToolOptions<Context = unknown, HostContext = unknown> {
   /**
    * Answers a tool call that the policy sent to a human. The run waits for the answer.
    * Without it, every such call is denied.
@@ -18,7 +18,7 @@ export interface OpenAIAgentsToolOptions<Context = unknown> {
    * The host context for a run: the user, the tenant. It reaches your tools and never the sandbox.
    * Without it, the host context is the `context` you gave to the Agents SDK's `run`.
    */
-  context?: (runContext: RunContext<Context> | undefined) => unknown;
+  context?: (runContext: RunContext<Context> | undefined) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
   onRun?: (run: FinishedRun) => void;
 }
@@ -36,9 +36,9 @@ type StrictParameters = {
  * A failed run never throws: the model receives text that starts with "Error:",
  * with the line and the code around it. The SDK would replace a thrown error with a fixed sentence.
  */
-export function openaiAgentsTool<Context = unknown>(
-  code: CodeTool,
-  options: OpenAIAgentsToolOptions<Context> = {},
+export function openaiAgentsTool<Context = unknown, HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: OpenAIAgentsToolOptions<Context, HostContext> = {},
 ): FunctionTool<Context, StrictParameters, string> {
   return tool<StrictParameters, Context, string>({
     name: code.name,
@@ -53,9 +53,9 @@ export function openaiAgentsTool<Context = unknown>(
  * The code tool together with every tool the model may call directly (`direct` of `codeMode`).
  * The direct tools are not strict, because the schemas of a host's tools need not fit strict mode.
  */
-export function openaiAgentsTools<Context = unknown>(
-  code: CodeTool,
-  options: OpenAIAgentsToolOptions<Context> = {},
+export function openaiAgentsTools<Context = unknown, HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: OpenAIAgentsToolOptions<Context, HostContext> = {},
 ): Array<FunctionTool<Context, StrictParameters | LooseParameters, string>> {
   const direct = code.direct.map((directTool) =>
     tool<LooseParameters, Context, string>({
@@ -77,13 +77,18 @@ type LooseParameters = {
   additionalProperties: true;
 };
 
-function executeThrough<Context>(gateTool: GateTool, options: OpenAIAgentsToolOptions<Context>) {
+function executeThrough<Context, HostContext>(
+  gateTool: GateTool<HostContext>,
+  options: OpenAIAgentsToolOptions<Context, HostContext>,
+) {
   return async (
     input: unknown,
     runContext?: RunContext<Context>,
     details?: { signal?: AbortSignal },
   ): Promise<string> => {
-    const hostContext = options.context ? options.context(runContext) : runContext?.context;
+    const hostContext = options.context
+      ? options.context(runContext)
+      : (runContext?.context as HostContext | undefined);
     const run = await runToEnd(gateTool, input, options.approve, {
       ...(details?.signal && { signal: details.signal }),
       ...(hostContext !== undefined && { context: hostContext }),

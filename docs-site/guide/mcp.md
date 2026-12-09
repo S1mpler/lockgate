@@ -61,6 +61,15 @@ call. Change that in one of two ways:
 
 Each tool records where its effect came from: `declared`, `hinted` or `assumed`.
 
+After the tools load, `mcp` warns about what to fix: the tools whose effect it
+assumed, and names in `effects` the server does not have. The warnings go to
+`console.warn`; pass `onWarning` to send them elsewhere, or `() => {}` to
+silence them.
+
+```text
+[lockgate] MCP server "crm": 3 of 4 tools have no known effect and count as "write", so the default policy asks a human before each: notes.add, customers/delete, archive. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.
+```
+
 ## Results
 
 - Structured content is returned as it is.

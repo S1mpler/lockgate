@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { objectSchema } from "../test-support/schema.js";
 import { defineTool } from "./define-tool.js";
-import type { CallContext } from "./descriptor.js";
+import type { CallContext, ToolDescriptor } from "./descriptor.js";
 
-const ctx: CallContext = {
+const ctx: CallContext<{ customerId: string }> = {
   runId: "run",
   callId: "call-1",
   signal: new AbortController().signal,
@@ -36,8 +36,10 @@ describe("defineTool", () => {
       invoke: (input) => input,
     });
 
+    const asTheRegistrySeesIt: ToolDescriptor = tool;
+
     await expect(tool.invoke({ a: 1 }, ctx)).resolves.toEqual({ a: 1 });
-    await expect(tool.invoke("not an object", ctx)).rejects.toThrow(
+    await expect(asTheRegistrySeesIt.invoke("not an object", ctx)).rejects.toThrow(
       "Invalid input: Expected an object.",
     );
   });
@@ -52,6 +54,23 @@ describe("defineTool", () => {
     });
 
     await expect(tool.invoke({}, ctx)).resolves.toBe("c-7");
+  });
+
+  it("keeps the types of its schemas and host context", () => {
+    const tool = defineTool({
+      name: "billing.total",
+      description: "",
+      effects: "read",
+      input: objectSchema<{ customerId: string }>(),
+      output: objectSchema<{ total: number }>(),
+      invoke: ({ customerId }, { context }: CallContext<{ tenant: string }>) => ({
+        total: customerId.length + context.tenant.length,
+      }),
+    });
+
+    expectTypeOf(tool.invoke).parameter(0).toEqualTypeOf<{ customerId: string }>();
+    expectTypeOf(tool.invoke).parameter(1).toEqualTypeOf<CallContext<{ tenant: string }>>();
+    expectTypeOf(tool.invoke).returns.resolves.toEqualTypeOf<{ total: number }>();
   });
 
   it("rejects a schema library that cannot produce JSON Schema", () => {

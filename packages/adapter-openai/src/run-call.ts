@@ -20,14 +20,14 @@ export interface FunctionCall {
   arguments: string;
 }
 
-export interface OpenAIToolOptions {
+export interface OpenAIToolOptions<HostContext = unknown> {
   /**
    * Answers a tool call that the policy sent to a human. The run waits for the answer.
    * Without it, every such call is denied. `start` and `resume` do not use it.
    */
   approve?: Approve;
   /** The host context for a run: the user, the tenant. It reaches your tools and never the sandbox. */
-  context?: (call: FunctionCall) => unknown;
+  context?: (call: FunctionCall) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
   onRun?: (run: FinishedRun) => void;
 }
@@ -43,8 +43,14 @@ const NOT_JSON = failure("The arguments must be JSON.");
  * Runs function calls to one tool and returns the text for the model.
  * OpenAI's tool outputs have no error flag, so a failure is text that starts with "Error:".
  */
-export function callRunner(code: GateTool, options: OpenAIToolOptions) {
-  function runOptionsFor(call: FunctionCall, signal: AbortSignal | undefined): RunOptions {
+export function callRunner<HostContext>(
+  code: GateTool<HostContext>,
+  options: OpenAIToolOptions<HostContext>,
+) {
+  function runOptionsFor(
+    call: FunctionCall,
+    signal: AbortSignal | undefined,
+  ): RunOptions<HostContext> {
     return {
       ...(signal && { signal }),
       ...(options.context && { context: options.context(call) }),

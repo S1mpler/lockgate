@@ -31,6 +31,12 @@ test("refunds wait for a human", async () => {
 });
 ```
 
+To test the policy alone, without running a script, use
+[`checkPolicy`](/guide/policies#test-a-policy).
+
+To try a script against your real tools from the terminal, use
+[the CLI](/packages/cli): `npx lockgate run lockgate.config.ts script.ts`.
+
 ::: danger Not a sandbox
 `fakeExecutor` has no isolation: a script can reach everything the test can.
 Never use it for code a model wrote.

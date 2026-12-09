@@ -29,21 +29,21 @@ export type CallStep =
  * Runs one call of the model until it finishes or first needs a human.
  * `input` is what the model sent. Adapters build their own `start` on this.
  */
-export async function startCall(
-  tool: GateTool,
+export async function startCall<HostContext>(
+  tool: GateTool<HostContext>,
   callId: string,
   input: unknown,
-  runOptions: RunOptions = {},
+  runOptions: RunOptions<HostContext> = {},
 ): Promise<CallStep> {
   return stepOf(callId, await tool.run(input, runOptions));
 }
 
 /** Continues a waiting call with the human's answer. The script may ask again about a later tool call. */
-export async function resumeCall(
-  tool: GateTool,
+export async function resumeCall<HostContext>(
+  tool: GateTool<HostContext>,
   waiting: WaitingCall,
   answer: Answer,
-  runOptions: RunOptions = {},
+  runOptions: RunOptions<HostContext> = {},
 ): Promise<CallStep> {
   return stepOf(waiting.callId, await tool.resume(waiting.journal, answer, runOptions));
 }

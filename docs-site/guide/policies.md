@@ -32,31 +32,75 @@ has no opinion. **The first verdict wins.** When no rule answers, or a rule
 throws, the call is denied: lockgate fails closed.
 
 ```ts
-import { defaultPolicy, type Policy } from "@forceps/lockgate";
+import { allow, ask, codeMode, defaultPolicy, deny } from "@forceps/lockgate";
 
 type Session = { userId: string; isAdmin: boolean };
 
-const policy: Policy = [
-  {
-    name: "admins-only-for-billing",
-    decide: (call, ctx) =>
-      call.tool.startsWith("billing.") && !(ctx.context as Session).isAdmin
-        ? { kind: "deny", reason: "Only admins can use billing tools." }
-        : undefined,
-  },
-  {
-    name: "support-may-refund",
-    decide: (call) => (call.tool === "orders.refund" ? { kind: "allow" } : undefined),
-  },
-  ...defaultPolicy(),
-];
+const code = codeMode<Session>({
+  registry,
+  executor,
+  policy: [
+    deny("billing.*", {
+      when: (_call, ctx) => !ctx.context.isAdmin,
+      reason: "Only admins can use billing tools.",
+    }),
+    allow("orders.refund"),
+    ask(["crm.update", "crm.merge"], { prompt: (call) => `Change ${call.tool}?` }),
+    ...defaultPolicy(),
+  ],
+});
 ```
 
-A rule receives the call (`tool`, `input`, `effects`) and the
-[call context](/guide/tools#host-context), so it can decide by the user, the
-tenant or the input. A rule can be `async`.
+`allow`, `deny` and `ask` take the tools they are about:
 
-Every decision is recorded in the journal with the rule's `name`.
+| Pattern           | Matches                                   |
+| ----------------- | ----------------------------------------- |
+| `"orders.refund"` | that tool only                            |
+| `"billing.*"`     | every tool under `billing.`, at any depth |
+| `"*"`             | every tool                                |
+| `["a.b", "c.*"]`  | any of these                              |
+
+`when` limits the rule to the calls it returns true for; it receives the call
+and the [call context](/guide/tools#host-context), and can be `async`. Each rule
+names itself for the journal, such as `deny billing.*`; pass `name` to choose
+another.
+
+`codeMode<Session>` types the host context once: `ctx.context` in every rule,
+the `context` of `execute` and `resume`, and the `context` function of every
+adapter.
+
+### Rules of your own
+
+A rule is an object with a `name` and a `decide` function. It returns a verdict,
+or nothing when it has no opinion:
+
+```ts
+import type { PolicyRule } from "@forceps/lockgate";
+
+const smallRefundsOnly: PolicyRule<Session> = {
+  name: "small-refunds-only",
+  decide: (call) =>
+    call.tool === "orders.refund" && (call.input as { amount: number }).amount > 500
+      ? { kind: "ask", prompt: "Refund more than 500?" }
+      : undefined,
+};
+```
+
+A rule receives the call (`tool`, `input`, `effects`) and the call context, so
+it can decide by the user, the tenant or the input. Every decision is recorded
+in the journal with the rule's `name`.
+
+### Test a policy
+
+`checkPolicy` asks a policy about one call, without a sandbox or a model, and
+returns the verdict with the rule that gave it:
+
+```ts
+import { checkPolicy } from "@forceps/lockgate";
+
+await checkPolicy(policy, { tool: "billing.refund", effects: "write", context: guest });
+// { kind: "deny", reason: "Only admins can use billing tools.", rule: "deny billing.*" }
+```
 
 ## Approvals
 
@@ -97,7 +141,8 @@ const next = await code.resume(journal, { kind: "allow" }, { context: session })
 ```
 
 Tool calls that already ran do not run again. The run replays from the journal
-up to the paused call, then continues.
+up to the paused call, then continues. A pause can be resumed once: resuming the
+same journal again gives a failed run and does not repeat the call.
 
 The Vercel AI SDK adapter has a helper for this flow, `aiSdkWaitingTool`. See
 [its page](/packages/adapter-ai-sdk#approval-in-a-later-request).

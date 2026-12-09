@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   type Approve,
   type CodeTool,
@@ -14,7 +15,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { askClient } from "./ask-client.js";
 
-export interface McpServerOptions {
+export interface McpServerOptions<HostContext = unknown> {
   /** The server's name as MCP clients see it. Defaults to "lockgate". */
   name?: string;
   version?: string;
@@ -25,7 +26,7 @@ export interface McpServerOptions {
    */
   approve?: Approve | "ask-client";
   /** The host context for a run. It reaches your tools and never the sandbox. */
-  context?: (request: { sessionId?: string; authInfo?: unknown }) => unknown;
+  context?: (request: { sessionId?: string; authInfo?: unknown }) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
   onRun?: (run: FinishedRun) => void;
 }
@@ -36,9 +37,12 @@ export interface McpServerOptions {
  * A completed run returns the script's value as JSON text. A failed run returns an error result
  * with the line and the code around it, so the model can fix the script.
  */
-export function mcpServer(code: CodeTool, options: McpServerOptions = {}): Server {
+export function mcpServer<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: McpServerOptions<HostContext> = {},
+): Server {
   const server = new Server(
-    { name: options.name ?? "lockgate", version: options.version ?? "0.1.0" },
+    { name: options.name ?? "lockgate", version: options.version ?? packageVersion() },
     { capabilities: { tools: {} } },
   );
   const approve = options.approve === "ask-client" ? askClient(server) : options.approve;
@@ -90,4 +94,9 @@ function text(value: string): CallToolResult {
 
 function failure(message: string): CallToolResult {
   return { ...text(message), isError: true };
+}
+
+function packageVersion(): string {
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  return String(manifest.version);
 }

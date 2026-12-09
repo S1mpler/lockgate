@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { Compiler } from "../compiler/compiler.js";
 import { defineTool } from "../descriptor/define-tool.js";
 import type { CallContext, Effects, ToolDescriptor } from "../descriptor/descriptor.js";
@@ -8,7 +8,7 @@ import { defaultPolicy } from "../policy/default-policy.js";
 import { createRegistry } from "../registry/registry.js";
 import { objectSchema } from "../test-support/schema.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
-import { type CodeModeOptions, type CodeResult, codeMode } from "./code-mode.js";
+import { type CodeModeOptions, type CodeResult, codeMode, type RunOptions } from "./code-mode.js";
 
 interface Invoice {
   customerId: string;
@@ -143,6 +143,36 @@ describe("a run that completes", () => {
     expect(seenByTool).toHaveBeenCalledWith({ customerId: "secret-customer" });
     expect(seenByRule).toHaveBeenCalledWith({ customerId: "secret-customer" });
     expect(JSON.stringify(result.journal)).not.toContain("secret-customer");
+  });
+
+  it("types the host context once for policy rules and runs", async () => {
+    interface Session {
+      isAdmin: boolean;
+    }
+    const code = codeMode<Session>({
+      registry: await createRegistry([tool("billing.listInvoices", "read", () => [])]),
+      executor: unsafeInProcessExecutor(),
+      policy: [
+        {
+          name: "admins-only",
+          decide: (_call, ctx) =>
+            ctx.context.isAdmin ? { kind: "allow" } : { kind: "deny", reason: "Admins only." },
+        },
+      ],
+    });
+
+    const asAdmin = await code.execute(
+      { code: "return await codemode.billing.listInvoices({});" },
+      { context: { isAdmin: true } },
+    );
+    const asGuest = await code.execute(
+      { code: "return await codemode.billing.listInvoices({});" },
+      { context: { isAdmin: false } },
+    );
+
+    expectTypeOf(code.execute).parameter(1).toEqualTypeOf<RunOptions<Session> | undefined>();
+    expect(asAdmin.status).toBe("completed");
+    expect(asGuest).toMatchObject({ status: "failed", error: { message: /Admins only/ } });
   });
 });
 
@@ -562,16 +592,18 @@ describe("a run that waits for a human", () => {
     const suspended = await code.execute({ code: REMIND_OVERDUE });
     const stored: Journal = JSON.parse(JSON.stringify(suspended.journal));
 
-    const [first, second] = await Promise.allSettled([
+    const [first, second] = await Promise.all([
       code.resume(stored, { kind: "allow" }),
       later.code.resume(stored, { kind: "allow" }),
     ]);
 
-    expect(first.status).toBe("fulfilled");
+    expect(first.status).not.toBe("failed");
     expect(second).toMatchObject({
-      status: "rejected",
-      reason: { message: expect.stringMatching(/call-2 of run .+ was already resumed/) },
+      status: "failed",
+      error: { message: expect.stringMatching(/call-2 of run .+ was already resumed/) },
     });
+    expect(second.journal.events.at(-1)).toMatchObject({ type: "run.failed" });
+    expect(stored.events.at(-1)?.type).toBe("run.suspended");
     expect(sendReminder).toHaveBeenCalledTimes(1);
     expect(later.sendReminder).not.toHaveBeenCalled();
   });
@@ -581,9 +613,9 @@ describe("a run that waits for a human", () => {
     const { code, sendReminder } = await billingCodeMode({ resumes: { claim } });
     const suspended = await code.execute({ code: REMIND_OVERDUE });
 
-    await expect(code.resume(suspended.journal, { kind: "allow" })).rejects.toThrow(
-      /already resumed/,
-    );
+    const result = await code.resume(suspended.journal, { kind: "allow" });
+
+    expect(result).toMatchObject({ status: "failed", error: { message: /already resumed/ } });
     expect(claim).toHaveBeenCalledWith(
       `${suspended.journal.runId}/${suspended.journal.events.at(-1)?.seq}`,
     );
@@ -595,8 +627,8 @@ describe("a run that waits for a human", () => {
     const completed = await code.execute({ code: "return 1;" });
     const fromTheFuture = { ...completed.journal, formatVersion: 2 } as unknown as Journal;
 
-    expect(() => code.resume(fromTheFuture, { kind: "allow" })).toThrow(/format version 2/);
-    expect(() => code.resume(completed.journal, { kind: "allow" })).toThrow(
+    await expect(code.resume(fromTheFuture, { kind: "allow" })).rejects.toThrow(/format version 2/);
+    await expect(code.resume(completed.journal, { kind: "allow" })).rejects.toThrow(
       /no tool call that waits/,
     );
   });
