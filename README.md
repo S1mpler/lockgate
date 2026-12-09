@@ -33,9 +33,17 @@ Only the script's final result enters the model's context.
 It is a component, not a harness. Your agent loop, prompts, memory and UI stay
 the same. lockgate works on plain Node with any model and any sandbox.
 
-> **Status: pre-alpha.** Every v0.1 package works: core, the TypeScript compiler,
-> the QuickJS executor, the MCP source and the AI SDK adapter. Nothing is
-> published to npm yet. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Version 0.1 is on npm. The API can still change before 1.0.
+> See the [roadmap](docs/roadmap.md).
+
+## Install
+
+```sh
+npm install @forceps/lockgate
+```
+
+The adapters need the SDK of their framework, for example `ai`, `openai` or
+`@anthropic-ai/sdk`. Install the one you use.
 
 ## Usage
 
