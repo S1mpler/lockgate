@@ -115,6 +115,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["examples/**", "benchmarks/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
     }
   ]
 }

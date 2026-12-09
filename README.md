@@ -79,6 +79,24 @@ const code = codeMode({
 await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: stepCountIs(10) });
 ```
 
+Every adapter has a runnable example in [`examples/`](examples).
+
+## Does it save tokens?
+
+For tasks that need many calls or much data, yes: 93% to 96% fewer input tokens
+and two model turns instead of three or four in [the benchmarks](docs/benchmarks.md). A single lookup
+costs more, because the code tool's prompt is larger than one tool definition.
+
+## Large APIs
+
+With hundreds of tools, every type in the prompt costs tens of thousands of
+tokens on every turn. Search mode shows only the namespaces and a `searchTools`
+function; the model looks up the types it needs first:
+
+```ts
+const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy(), api: "search" });
+```
+
 ## Packages
 
 | Package                                                                     | Version                                                                                                                                                      | Purpose                                                                                                |

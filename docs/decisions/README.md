@@ -38,6 +38,7 @@ replaces it instead.
 | [0023](0023-langchain-adapter.md)                     | The LangChain adapter: an error message, not a thrown error  |
 | [0024](0024-npm-names.md)                             | npm names: `@forceps/lockgate` and `@forceps/lockgate-*`     |
 | [0025](0025-resume-once-and-tool-output-limit.md)     | Each pause resumes once, and tool output has a limit         |
+| [0026](0026-search-mode.md)                           | Search mode: the script looks up the types it needs          |
 
 Template:
 

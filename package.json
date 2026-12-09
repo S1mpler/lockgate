@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "tsc --build",
-    "typecheck": "tsc --build",
+    "typecheck": "tsc --build && tsc -p examples && tsc -p benchmarks",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",
@@ -18,7 +18,8 @@
     "changeset": "changeset",
     "version-packages": "changeset version && biome check --write .",
     "release": "pnpm build && changeset publish",
-    "lint:packages": "pnpm build && pnpm -r exec publint --strict && pnpm -r exec attw --pack . --profile esm-only"
+    "lint:packages": "pnpm build && pnpm -r --filter \"./packages/*\" exec publint --strict && pnpm -r --filter \"./packages/*\" exec attw --pack . --profile esm-only",
+    "bench": "pnpm build && pnpm --filter lockgate-benchmarks bench"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

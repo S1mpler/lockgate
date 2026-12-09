@@ -40,6 +40,13 @@ In build order. The first four items decide the shape of everything after them.
 - [x] AI SDK adapter
 - [x] Console reporter
 
+## Built ahead of their milestone
+
+- [x] `search` + `execute` mode (v0.3): `codeMode({ api: "search" })`. See
+      [decision 0026](decisions/0026-search-mode.md).
+- [x] Published benchmarks (v0.4): [benchmarks.md](benchmarks.md), from `benchmarks/`.
+- [x] `examples/` (v0.5): one runnable example per adapter.
+
 ## Adapters
 
 An adapter is one function from lockgate's `CodeTool` to a framework's tool

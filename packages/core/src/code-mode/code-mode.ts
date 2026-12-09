@@ -11,6 +11,12 @@ import { type ApiDescription, CODE_TOOL_INPUT_SCHEMA, describeCodeTool } from ".
 import { type Replay, replayOf } from "./replay.js";
 import { PROCESS_RESUME_LEDGER, type ResumeLedger } from "./resume-ledger.js";
 import { runScript } from "./run-script.js";
+import {
+  namespacesOf,
+  SEARCH_TOOL_NAME,
+  searchToolTypings,
+  withSearchTool,
+} from "./search-tools.js";
 
 export interface CodeModeOptions {
   registry: ToolRegistry;
@@ -21,6 +27,12 @@ export interface CodeModeOptions {
   limits?: Partial<RunLimits>;
   /** Receives every event of every run as it happens. */
   onEvent?: EventListener;
+  /**
+   * How much of the API the prompt shows. `"full"`, the default, shows every tool's types.
+   * `"search"` shows only the namespaces and a `searchTools` function the script calls
+   * to read the types it needs. Use it when the full API is too large for the prompt.
+   */
+  api?: "full" | "search";
   /** Replaces the default prompt of the code tool. */
   describe?: (api: ApiDescription) => string;
   /**
@@ -77,21 +89,24 @@ export const DEFAULT_LIMITS: RunLimits = {
 };
 
 export function codeMode(options: CodeModeOptions): CodeTool {
-  const { registry, executor, policy, onEvent } = options;
+  const { executor, policy, onEvent } = options;
+  const isSearch = options.api === "search";
+  const registry = isSearch ? withSearchTool(options.registry) : options.registry;
   const resumes = options.resumes ?? PROCESS_RESUME_LEDGER;
   const compiler = options.compiler ?? plainJavaScript();
   const describe = options.describe ?? describeCodeTool;
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const stages = { registry, executor, policy, compiler, limits };
+  const describeApi = () => describeApiOf(registry, options.registry, compiler.language, isSearch);
 
   return {
     name: "code",
     inputSchema: CODE_TOOL_INPUT_SCHEMA,
     get typings() {
-      return registry.typings();
+      return describeApi().typings;
     },
     get description() {
-      return describe({ language: compiler.language, typings: registry.typings() });
+      return describe(describeApi());
     },
 
     execute({ code }, runOptions = {}) {
@@ -119,6 +134,23 @@ export function codeMode(options: CodeModeOptions): CodeTool {
     recorder.record({ type: "run.resumed", callId: replay.pendingCallId, answer: replay.answer });
     return runScript({ ...stages, code: replay.code, recorder, replay, runOptions });
   }
+}
+
+function describeApiOf(
+  registry: ToolRegistry,
+  hostRegistry: ToolRegistry,
+  language: Compiler["language"],
+  isSearch: boolean,
+): ApiDescription {
+  if (!isSearch) return { kind: "full", language, typings: registry.typings() };
+  const hostTools = registry.list().filter((tool) => tool.name !== SEARCH_TOOL_NAME);
+  return {
+    kind: "search",
+    language,
+    typings: searchToolTypings(hostRegistry),
+    toolCount: hostTools.length,
+    namespaces: namespacesOf(hostTools),
+  };
 }
 
 async function claimPause(resumes: ResumeLedger, replay: Replay, runId: string): Promise<void> {

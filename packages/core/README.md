@@ -46,6 +46,20 @@ if (result.status === "suspended") {
 
 See the [architecture](../../docs/architecture.md) for how the parts fit together.
 
+## Large APIs
+
+`codeMode({ api: "search" })` keeps the prompt small when the API is large. The
+prompt shows the namespaces and their number of tools, and one function:
+
+```ts
+codemode.searchTools({ query: "invoices reminder" }); // the .d.ts of the tools that match
+```
+
+The model runs a script that returns what it finds, reads the declarations, and
+then writes the script that calls the tools. The search is a tool call like any
+other: the policy decides it, as a read, and the journal records it. The type
+check still sees every tool, so a wrong call gets a precise error.
+
 ## Watching a run
 
 `consoleReporter()` prints every step of a run as it happens. Pass it as
