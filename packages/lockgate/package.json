@@ -50,5 +50,9 @@
     "@lockgate/core": "workspace:*",
     "@lockgate/executor-quickjs": "workspace:*",
     "@lockgate/source-mcp": "workspace:*"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
   }
 }

@@ -1,4 +1,7 @@
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   type CodeResult,
   codeMode,
@@ -6,6 +9,7 @@ import {
   defaultPolicy,
   type ToolDescriptor,
 } from "./index.js";
+import { mcp } from "./mcp.js";
 import { quickjs } from "./quickjs.js";
 
 const INVOICES = [
@@ -127,5 +131,52 @@ describe("lockgate, from TypeScript to tool calls", () => {
     assertStatus(result, "failed");
     expect(result.error.line).toBe(6);
     expect(result.error.codeExcerpt).toContain("> 6 | return first.amount;");
+  });
+});
+
+describe("lockgate with tools from an MCP server", () => {
+  it("types the server's tools and runs a script against them", async () => {
+    const server = new McpServer({ name: "fleet", version: "1.0.0" });
+    server.registerTool(
+      "search-vessels",
+      {
+        description: "Find vessels that are open in a port.",
+        inputSchema: { port: z.string() },
+        outputSchema: { vessels: z.array(z.object({ name: z.string(), dwt: z.number() })) },
+      },
+      async ({ port }) => ({
+        structuredContent: {
+          vessels:
+            port === "Rotterdam"
+              ? [
+                  { name: "Aurora", dwt: 82_000 },
+                  { name: "Brisa", dwt: 31_000 },
+                ]
+              : [],
+        },
+        content: [],
+      }),
+    );
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const fleet = mcp(clientSide, { effects: { "search-vessels": "read" } });
+    const code = codeMode({
+      registry: await createRegistry([fleet]),
+      executor: quickjs(),
+      policy: defaultPolicy(),
+    });
+
+    expect(code.typings).toContain("searchVessels(input: {");
+
+    const result = await code.execute({
+      code: `
+        const { vessels } = await codemode.fleet.searchVessels({ port: "Rotterdam" });
+        return vessels.filter((vessel) => vessel.dwt > 50_000).map((vessel) => vessel.name);
+      `,
+    });
+    await fleet.close();
+
+    assertStatus(result, "completed");
+    expect(result.value).toEqual(["Aurora"]);
   });
 });
