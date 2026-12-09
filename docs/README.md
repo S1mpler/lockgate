@@ -18,11 +18,13 @@
 
 ## Packages
 
-| Package                                                      | Docs                                              |
-| ------------------------------------------------------------ | ------------------------------------------------- |
-| [`@lockgate/core`](../packages/core)                         | Usage, `execute` and `resume`                     |
-| [`@lockgate/executor-quickjs`](../packages/executor-quickjs) | What a script can do, and the threat model        |
-| [`@lockgate/testkit`](../packages/testkit)                   | The conformance tests for an executor of your own |
+| Package                                                      | Docs                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------- |
+| [`@lockgate/core`](../packages/core)                         | Usage, `execute` and `resume`                                 |
+| [`@lockgate/compiler`](../packages/compiler)                 | What the type check catches and what it does not support      |
+| [`@lockgate/executor-quickjs`](../packages/executor-quickjs) | What a script can do, and the threat model                    |
+| [`@lockgate/source-mcp`](../packages/source-mcp)             | Servers, names, and why MCP tools ask for approval by default |
+| [`@lockgate/testkit`](../packages/testkit)                   | The conformance tests for an executor of your own             |
 
 To change the code, read [CONTRIBUTING.md](../CONTRIBUTING.md) and
 [AGENTS.md](../AGENTS.md).

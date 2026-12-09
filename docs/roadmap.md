@@ -36,7 +36,7 @@ In build order. The first four items decide the shape of everything after them.
 - [x] Executor conformance suite
 - [ ] Fake executor for unit tests
 - [x] QuickJS executor with hard limits
-- [ ] MCP source
+- [x] MCP source
 - [ ] AI SDK adapter
 - [ ] Console reporter
 
