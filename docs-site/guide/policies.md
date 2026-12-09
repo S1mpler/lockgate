@@ -314,6 +314,29 @@ A plan is plain JSON. Whoever can change it can change what is approved. Show
 the person the plan you keep, and pass that same plan to `execute`.
 :::
 
+### In an adapter
+
+Every adapter takes `approvePlan` next to `approve`. With it, each script the
+model sends is dry-run first, and `approvePlan` answers its plan once:
+
+```ts
+aiSdkTool(code, {
+  approvePlan: async (plan) => {
+    const yes = await askTheUser(describePlan(plan)); // or build your own view of plan.changes
+    return yes ? { kind: "allow" } : { kind: "deny", reason: "The user said no." };
+  },
+  approve, // still answers a call that is not in the plan
+});
+```
+
+`allow` runs the script for real, with the plan approved. `deny` makes no change,
+and the model reads the reason. A dry run with nothing to approve, a dry run that
+fails, and a direct call skip the plan, and `approve` decides each call as
+before. The cost: the script's reads run twice, once in the dry run.
+
+`code.applyPlan(journal, answer)` does the same for a dry run you stored: it
+reads the script and the plan from the journal, and answers each plan once.
+
 ## Idempotency keys
 
 Every call gets `ctx.idempotencyKey`, the run id and the call id. It stays the

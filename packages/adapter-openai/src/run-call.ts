@@ -1,6 +1,7 @@
 import {
   type Answer,
   type Approve,
+  type ApprovePlan,
   type CallStep,
   type FinishedRun,
   type GateTool,
@@ -26,6 +27,12 @@ export interface OpenAIToolOptions<HostContext = unknown> {
    * Without it, every such call is denied. `start` and `resume` do not use it.
    */
   approve?: Approve;
+  /**
+   * Answers the whole plan of a script at once, before it runs: the script is dry-run, and
+   * `allow` makes all of its planned changes without asking about each. Calls outside the plan
+   * still go to `approve`. Reads run twice. See `code.plan`.
+   */
+  approvePlan?: ApprovePlan;
   /** The host context for a run: the user, the tenant. It reaches your tools and never the sandbox. */
   context?: (call: FunctionCall) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
@@ -71,7 +78,7 @@ export function callRunner<HostContext>(
     async toEnd(call: FunctionCall, signal?: AbortSignal): Promise<string> {
       const input = parsed(call.arguments);
       if (input === NOT_JSON) return NOT_JSON;
-      return textOf(await runToEnd(code, input, options.approve, runOptionsFor(call, signal)));
+      return textOf(await runToEnd(code, input, options, runOptionsFor(call, signal)));
     },
 
     /** Runs until the script finishes or first needs a human. */

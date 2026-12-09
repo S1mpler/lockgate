@@ -20,7 +20,7 @@ export type { ApiDescription } from "./code-mode/describe.js";
 export { describeCodeTool } from "./code-mode/describe.js";
 export type { DirectSelection } from "./code-mode/direct-tools.js";
 export type { ResumeLedger } from "./code-mode/resume-ledger.js";
-export type { Approve, FinishedRun } from "./code-mode/run-to-end.js";
+export type { Approve, Approvers, FinishedRun } from "./code-mode/run-to-end.js";
 export { runToEnd } from "./code-mode/run-to-end.js";
 export type { Namespace } from "./code-mode/search-tools.js";
 export type { CallStep, WaitingCall } from "./code-mode/waiting-call.js";
@@ -60,7 +60,8 @@ export { isReadableJournalVersion, JOURNAL_FORMAT_VERSION } from "./journal/even
 export { labelsOf } from "./journal/labels.js";
 export type { EventListener } from "./journal/recorder.js";
 export type { JSONSchema, JSONSchemaObject, Json } from "./json.js";
-export type { Plan, PlannedChange, PlanResult } from "./plan/plan.js";
+export { describePlan } from "./plan/describe-plan.js";
+export type { ApprovePlan, Plan, PlannedChange, PlanResult } from "./plan/plan.js";
 export { APPROVED_PLAN } from "./plan/plan.js";
 export type { PolicyQuestion } from "./policy/check-policy.js";
 export { checkPolicy } from "./policy/check-policy.js";

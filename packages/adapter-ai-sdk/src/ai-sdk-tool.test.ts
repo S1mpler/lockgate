@@ -58,7 +58,10 @@ function codeToolReturning(...results: CodeResult[]): Scripted {
         return next();
       },
       plan() {
-        throw new Error("The adapter does not dry-run scripts.");
+        throw new Error("The test gives no approvePlan, so nothing dry-runs.");
+      },
+      applyPlan() {
+        throw new Error("The test gives no approvePlan, so no plan is answered.");
       },
     },
   };

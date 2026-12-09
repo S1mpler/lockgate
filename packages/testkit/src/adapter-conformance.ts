@@ -1,10 +1,18 @@
-import type { Approve, CodeTool, FinishedRun, ToolCall } from "@forceps/lockgate-core";
+import type {
+  Approve,
+  ApprovePlan,
+  CodeTool,
+  FinishedRun,
+  Plan,
+  ToolCall,
+} from "@forceps/lockgate-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crmHost } from "./crm-host.js";
 
 /** The options every adapter takes from the host. The suite passes them to your adapter unchanged. */
 export interface AdapterHostOptions {
   approve?: Approve;
+  approvePlan?: ApprovePlan;
   context?: () => unknown;
   onRun?: (run: FinishedRun) => void;
 }
@@ -122,6 +130,42 @@ export function describeAdapterConformance(connect: ConnectAdapter): void {
       expect(asked).toEqual([{ tool: "crm.archive", input: { id: "acme" } }]);
       expect(received).toEqual({ kind: "value", value: ["crm.find done", "crm.archive done"] });
       expect(invoked).toEqual(["crm.find", "crm.archive"]);
+    });
+
+    it("asks the host's approvePlan once about the whole plan, then runs it without approve", async () => {
+      const plans: Plan[] = [];
+      const { adapter, invoked } = await adapterFor({
+        approvePlan: (plan) => {
+          plans.push(plan);
+          return { kind: "allow" };
+        },
+        approve: () => ({
+          kind: "deny",
+          reason: "approve was asked although the plan was approved.",
+        }),
+      });
+
+      const received = await adapter.call(ARCHIVE_OR_EXPLAIN);
+
+      expect(
+        plans.map(({ changes }) => changes.map(({ tool, input }) => ({ tool, input }))),
+      ).toEqual([[{ tool: "crm.archive", input: { id: "acme" } }]]);
+      expect(received).toEqual({ kind: "value", value: ["crm.find done", "crm.archive done"] });
+      expect(invoked).toEqual(["crm.find", "crm.find", "crm.archive"]);
+    });
+
+    it("gives the model the host's reason when approvePlan denies, and runs no write", async () => {
+      const { adapter, invoked } = await adapterFor({
+        approvePlan: () => ({ kind: "deny", reason: "Not this plan." }),
+      });
+
+      const received = await adapter.call(ARCHIVE_OR_EXPLAIN);
+
+      expect(received).toEqual({
+        kind: "error",
+        message: expect.stringContaining("Not this plan."),
+      });
+      expect(invoked).toEqual(["crm.find"]);
     });
 
     it("gives the script the host's reason when approve denies, and does not run the tool", async () => {

@@ -12,7 +12,13 @@ import {
 } from "../journal/recorder.js";
 import type { JSONSchema, Json } from "../json.js";
 import { toJson } from "../json.js";
-import { type Plan, PlanApprovals, type PlannedChange, type PlanResult } from "../plan/plan.js";
+import {
+  type Plan,
+  PlanApprovals,
+  type PlannedChange,
+  type PlanResult,
+  plannedRunOf,
+} from "../plan/plan.js";
 import type { Answer, Policy } from "../policy/policy.js";
 import { PROCESS_QUOTA_STORE } from "../quota/in-memory-quota-store.js";
 import { type Quota, type QuotaStore, validateQuotas } from "../quota/quota.js";
@@ -147,6 +153,16 @@ export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
    * with `approvedPlan` to make exactly those changes without asking about each one.
    */
   plan(input: { code: string }, options?: PlanOptions<HostContext>): Promise<PlanResult>;
+  /**
+   * Answers the plan of a dry run, given its journal. `allow` runs the same script for real
+   * with the plan approved. `deny` makes no change and fails the dry run with the reason,
+   * for the model to read. Each plan can be answered once, like a pause.
+   */
+  applyPlan(
+    journal: Journal,
+    answer: Answer,
+    options?: PlanOptions<HostContext>,
+  ): Promise<CodeResult>;
 }
 
 export const DEFAULT_LIMITS: RunLimits = {
@@ -235,6 +251,21 @@ export function codeMode<HostContext = unknown>(
         mode,
       });
       return planResultOf(result);
+    },
+
+    async applyPlan(journal, answer, runOptions = {}) {
+      const { code: script, plan } = plannedRunOf(journal);
+      const continued = createRecorder({ ...journal, events: [...journal.events] }, onEvent);
+      if (!(await resumes.claim(`${journal.runId}/plan`))) {
+        return refuse(
+          continued,
+          `The plan of run ${journal.runId} was already answered. Answering it again would repeat its changes.`,
+        );
+      }
+      if (answer.kind === "deny") {
+        return refuse(continued, `The person did not approve the plan: ${answer.reason}`);
+      }
+      return code.execute({ code: script }, { ...runOptions, approvedPlan: plan });
     },
 
     async resume(journal, answer, runOptions = {}) {
