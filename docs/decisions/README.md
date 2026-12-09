@@ -18,6 +18,7 @@ replaces it instead.
 | [0010](0010-runtime-neutral-core.md)                  | Runtime-neutral core, one wire protocol, enforced boundaries |
 | [0011](0011-host-context.md)                          | Host context per run                                         |
 | [0012](0012-what-building-core-changed.md)            | What building core changed                                   |
+| [0013](0013-quickjs-executor.md)                      | The QuickJS executor: one WebAssembly instance per run       |
 
 Template:
 

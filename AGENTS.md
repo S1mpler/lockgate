@@ -37,7 +37,8 @@ and [docs/architecture.md](docs/architecture.md) before larger changes.
   dependencies. It is runtime-neutral: no `node:` imports, no `process`, no `Buffer`.
 - Every other package depends only on `@lockgate/core`, never on each other.
   The one exception is `lockgate`, which only re-exports the others.
-- Biome enforces both rules. Do not silence it; change the design instead.
+- Test files may also import `@lockgate/testkit`.
+- Biome enforces these rules. Do not silence it; change the design instead.
 - Heavy or optional third-party libraries (QuickJS, MCP SDK, AI SDK, TypeScript) live in
   the package that needs them, usually as a peer dependency.
 - Package names follow `source-*`, `executor-*`, `adapter-*`.

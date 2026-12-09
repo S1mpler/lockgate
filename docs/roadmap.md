@@ -26,8 +26,9 @@ In build order. The first four items decide the shape of everything after them.
 - [x] Policy with named rules; allow, deny and ask
 - [x] `codeMode()` returning a framework-neutral `CodeTool`
 - [x] Suspend and resume by replaying the journal (planned for v0.2, built with core)
-- [ ] Executor conformance suite and a fake executor
-- [ ] QuickJS executor with hard limits
+- [x] Executor conformance suite
+- [ ] Fake executor for unit tests
+- [x] QuickJS executor with hard limits
 - [ ] MCP source
 - [ ] AI SDK adapter
 - [ ] Console reporter
