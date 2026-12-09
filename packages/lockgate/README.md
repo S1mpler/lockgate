@@ -16,6 +16,3 @@ Install the scoped packages directly if you want only some of them.
 
 `codeMode` from this package uses the TypeScript compiler by default. With
 `@lockgate/core` alone, the default is plain JavaScript.
-
-`lockgate/ai-sdk` is empty for now. See the
-[roadmap](../../docs/roadmap.md).

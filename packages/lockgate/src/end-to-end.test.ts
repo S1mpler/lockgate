@@ -1,7 +1,10 @@
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { generateText, stepCountIs } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { aiSdkTool } from "./ai-sdk.js";
 import {
   type CodeResult,
   codeMode,
@@ -178,5 +181,62 @@ describe("lockgate with tools from an MCP server", () => {
 
     assertStatus(result, "completed");
     expect(result.value).toEqual(["Aurora"]);
+  });
+});
+
+describe("lockgate as a tool in the Vercel AI SDK", () => {
+  const usage = {
+    inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+    outputTokens: { total: 1, text: 1, reasoning: undefined },
+  };
+
+  /** A model that writes the given scripts, one per step, and then answers in text. */
+  function modelWriting(...scripts: string[]) {
+    const prompts: unknown[] = [];
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ prompt }) => {
+        prompts.push(structuredClone(prompt));
+        const script = scripts.shift();
+        return script === undefined
+          ? {
+              content: [{ type: "text" as const, text: "Done." }],
+              finishReason: { unified: "stop" as const, raw: undefined },
+              usage,
+              warnings: [],
+            }
+          : {
+              content: [
+                {
+                  type: "tool-call" as const,
+                  toolCallId: `tool-call-${prompts.length}`,
+                  toolName: "code",
+                  input: JSON.stringify({ code: script }),
+                },
+              ],
+              finishReason: { unified: "tool-calls" as const, raw: undefined },
+              usage,
+              warnings: [],
+            };
+      },
+    });
+    return { model, prompts };
+  }
+
+  it("lets the model fix a type error and then returns the script's value", async () => {
+    const { model, prompts } = modelWriting(
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amont);`,
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amount);`,
+    );
+
+    const result = await generateText({
+      model,
+      prompt: "What are Acme's invoice amounts?",
+      tools: { code: aiSdkTool(await billing()) },
+      stopWhen: stepCountIs(5),
+    });
+
+    expect(result.text).toBe("Done.");
+    expect(JSON.stringify(prompts[1])).toContain("Property 'amont' does not exist");
+    expect(JSON.stringify(prompts[2])).toContain("[7000,5000]");
   });
 });
