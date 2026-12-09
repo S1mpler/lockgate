@@ -16,25 +16,42 @@ the same. lockgate works on plain Node with any model and any sandbox.
 ## Planned usage
 
 ```ts
-const registry = await createRegistry([
-  mcp("https://crm.example.com/mcp"),
-  zodTools({ getVessel, getCharterRates }),
-]);
+import { codeMode, createRegistry, defaultPolicy, defineTool } from "lockgate";
+import { aiSdkTool } from "lockgate/ai-sdk";
+import { mcp } from "lockgate/mcp";
+import { quickjs } from "lockgate/quickjs";
 
-const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy() });
+const getVessel = defineTool({
+  name: "fleet.getVessel",
+  description: "Get a vessel by its IMO number.",
+  effects: "read",
+  input: z.object({ imo: z.string() }), // any Standard Schema: Zod, Valibot, ArkType
+  invoke: ({ imo }) => fleet.get(imo),
+});
 
-await generateText({ model, tools: { code: code.asAiSdkTool() }, prompt });
+const registry = await createRegistry([mcp("https://crm.example.com/mcp"), getVessel]);
+
+const code = codeMode({
+  registry,
+  executor: quickjs(),
+  policy: defaultPolicy(),
+  onEvent: (event) => logger.debug(event), // every step of a run, live
+});
+
+await generateText({ model, tools: { code: aiSdkTool(code) }, prompt });
 ```
 
 ## Packages
 
-| Package                                                   | Purpose                                                                   |
-| --------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [`@lockgate/core`](packages/core)                         | Tool descriptors, registry, `.d.ts` generation, policies, the `code` tool |
-| [`@lockgate/source-mcp`](packages/source-mcp)             | Load tools from MCP servers                                               |
-| [`@lockgate/source-zod`](packages/source-zod)             | Define tools with Zod schemas                                             |
-| [`@lockgate/executor-quickjs`](packages/executor-quickjs) | In-process QuickJS (WASM) sandbox                                         |
-| [`@lockgate/adapter-ai-sdk`](packages/adapter-ai-sdk)     | Use the `code` tool with the Vercel AI SDK                                |
+| Package                                                   | Purpose                                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [`lockgate`](packages/lockgate)                           | One install for the common setup; re-exports the packages below                                        |
+| [`@lockgate/core`](packages/core)                         | Tool descriptors, `defineTool`, registry, `.d.ts` generation, policies, event journal, the `code` tool |
+| [`@lockgate/compiler`](packages/compiler)                 | Strips types from the model's TypeScript and type-checks it before a run                               |
+| [`@lockgate/source-mcp`](packages/source-mcp)             | Load tools from MCP servers                                                                            |
+| [`@lockgate/executor-quickjs`](packages/executor-quickjs) | In-process QuickJS (WASM) sandbox                                                                      |
+| [`@lockgate/adapter-ai-sdk`](packages/adapter-ai-sdk)     | Use the `code` tool with the Vercel AI SDK                                                             |
+| [`@lockgate/testkit`](packages/testkit)                   | Conformance tests for executors, and a fake executor for unit tests                                    |
 
 ## Documentation
 

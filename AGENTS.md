@@ -33,18 +33,25 @@ and [docs/architecture.md](docs/architecture.md) before larger changes.
 
 ## Package rules
 
-- `@lockgate/core` depends on nothing else in the repository.
-- Sources, executors and adapters depend only on `@lockgate/core`, never on each other.
-- Heavy or optional third-party libraries (QuickJS, MCP SDK, AI SDK, Zod) live in
+- `@lockgate/core` depends on nothing else in the repository and has no runtime
+  dependencies. It is runtime-neutral: no `node:` imports, no `process`, no `Buffer`.
+- Every other package depends only on `@lockgate/core`, never on each other.
+  The one exception is `lockgate`, which only re-exports the others.
+- Biome enforces both rules. Do not silence it; change the design instead.
+- Heavy or optional third-party libraries (QuickJS, MCP SDK, AI SDK, TypeScript) live in
   the package that needs them, usually as a peer dependency.
 - Package names follow `source-*`, `executor-*`, `adapter-*`.
+- Everything that happens in a run is an event in the journal. A new behavior
+  that the journal cannot show is not finished.
+- Fail closed. Unknown effect, unmatched policy, unknown journal version: deny.
 
 ## Tests
 
 - Tests sit next to the code: `foo.ts` and `foo.test.ts`.
 - Test behavior through the public API of the module, not its internals.
-- Executor changes need tests that prove the sandbox cannot reach the network,
-  the file system or the host environment.
+- Every executor runs the conformance suite from `@lockgate/testkit`. It proves
+  the sandbox cannot reach the network, the file system or the host environment,
+  and that the limits hold.
 
 ## Security
 

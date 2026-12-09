@@ -4,12 +4,18 @@ Short records of decisions that shape the repository. One file per decision,
 numbered in order. A record is never edited after it is accepted; a later record
 replaces it instead.
 
-| #                                            | Decision                              |
-| -------------------------------------------- | ------------------------------------- |
-| [0001](0001-component-not-harness.md)        | Build a component, not a harness      |
-| [0002](0002-monorepo-with-small-packages.md) | pnpm monorepo with small packages     |
-| [0003](0003-tooling.md)                      | TypeScript, Biome, Vitest, Changesets |
-| [0004](0004-license.md)                      | Apache-2.0 license                    |
+| #                                                     | Decision                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------ |
+| [0001](0001-component-not-harness.md)                 | Build a component, not a harness                             |
+| [0002](0002-monorepo-with-small-packages.md)          | pnpm monorepo with small packages                            |
+| [0003](0003-tooling.md)                               | TypeScript, Biome, Vitest, Changesets                        |
+| [0004](0004-license.md)                               | Apache-2.0 license                                           |
+| [0005](0005-one-event-journal.md)                     | One event journal for trace, audit and replay                |
+| [0006](0006-compile-before-sandbox.md)                | Compile and type-check before the sandbox                    |
+| [0007](0007-neutral-code-tool.md)                     | A framework-neutral code tool and a `lockgate` package       |
+| [0008](0008-standard-schema-in-json-schema-inside.md) | Standard Schema at the edge, JSON Schema inside              |
+| [0009](0009-fail-closed.md)                           | Fail closed: effects, policy rules, capabilities             |
+| [0010](0010-runtime-neutral-core.md)                  | Runtime-neutral core, one wire protocol, enforced boundaries |
 
 Template:
 

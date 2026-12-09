@@ -111,20 +111,50 @@ The model never calls tools directly. It writes code, the sandbox runs it, and e
 
 ## Core interfaces and integration
 
+> Revised on Dec 9, 2026 after an architecture review. The reasons are in
+> [decisions 0005–0010](decisions/README.md).
+
 **Integration.** The app's loop does not change. It gets one tool in place of many:
 
 ```typescript
-const registry = await createRegistry([
-  mcp("https://crm.example.com/mcp"),
-  zodTools({ getVessel, getCharterRates }),
-]);
+import { codeMode, createRegistry, defaultPolicy, defineTool } from "lockgate";
+import { aiSdkTool } from "lockgate/ai-sdk";
+import { mcp } from "lockgate/mcp";
+import { quickjs } from "lockgate/quickjs";
 
-const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy() });
+const getVessel = defineTool({
+  name: "fleet.getVessel",
+  description: "Get a vessel by its IMO number.",
+  effects: "read",
+  input: z.object({ imo: z.string() }), // any Standard Schema: Zod, Valibot, ArkType
+  invoke: ({ imo }) => fleet.get(imo),
+});
 
-await generateText({ model, tools: { code: code.asAiSdkTool() }, prompt });
+const registry = await createRegistry([mcp("https://crm.example.com/mcp"), getVessel]);
+
+const code = codeMode({
+  registry,
+  executor: quickjs(),
+  policy: defaultPolicy(),
+  onEvent: (event) => logger.debug(event),
+});
+
+await generateText({ model, tools: { code: aiSdkTool(code) }, prompt });
 ```
 
-**Interfaces (first sketch).** Four interfaces define the package. Adapters, executors and typegen build on them.
+`code` is a plain object: a name, a description, an input schema and an `execute`
+function. A framework without an adapter needs about five lines to use it.
+
+**A run has four stages.** Each stage writes events to one journal.
+
+```text
+ code ──▶ compile ──▶ execute ──▶ bridge ──▶ policy ──▶ tool.invoke()
+          strip types   sandbox     one wire     named      host, with
+          type-check                protocol     rules      secrets
+                 └──────────┴───────────┴───────────┴──▶ journal
+```
+
+**Interfaces (sketch).**
 
 ```typescript
 // 1. One descriptor for every tool, whatever its source.
@@ -132,12 +162,20 @@ export interface ToolDescriptor {
   name: string; // "github.createIssue"
   namespace: string; // "github"
   description: string;
-  input: JSONSchema; // normalized from Zod / Standard Schema / MCP / OpenAPI
+  input: JSONSchema; // sources convert Standard Schema, MCP and OpenAPI to JSON Schema
   output?: JSONSchema; // often missing for MCP tools
   outputSource?: "declared" | "inferred";
-  effects?: "read" | "write" | "destructive";
+  effects: "read" | "write" | "destructive"; // never missing
+  effectsSource: "declared" | "hinted" | "assumed"; // host said so | server said so | unknown, so "write"
   examples?: Array<{ input: unknown; output?: unknown }>;
   invoke(input: unknown, ctx: CallContext): Promise<unknown>;
+}
+
+export interface CallContext {
+  runId: string;
+  callId: string;
+  signal: AbortSignal;
+  traceContext?: TraceContext; // the host's trace, so spans nest under it
 }
 
 // 2. A registry that collects tools and produces the model-facing API.
@@ -148,40 +186,107 @@ export interface ToolRegistry {
   typings(filter?: (t: ToolDescriptor) => boolean): string; // .d.ts text
 }
 
-// 3. An executor runs model-written code and bridges calls back to the host.
+// 3. A compiler turns the model's TypeScript into JavaScript before anything runs.
+export interface Compiler {
+  compile(code: string, typings: string): Promise<CompileResult>;
+}
+
+export type CompileResult =
+  | { status: "ok"; javascript: string; sourceMap: SourceMap }
+  | { status: "rejected"; diagnostics: Diagnostic[] }; // goes back to the model, no sandbox run
+
+// 4. An executor runs JavaScript and bridges tool calls back to the host.
 export interface Executor {
   readonly name: string;
+  readonly capabilities: ExecutorCapabilities;
   run(req: RunRequest): Promise<RunResult>;
-  resume?(state: SuspendedRun, decision: Decision): Promise<RunResult>;
+  restore?(snapshot: Snapshot, req: RunRequest): Promise<RunResult>; // only with capabilities.snapshot
+}
+
+export interface ExecutorCapabilities {
+  isolation: "wasm" | "isolate" | "process" | "container" | "microvm";
+  network: "none" | "configurable";
+  snapshot: boolean;
 }
 
 export interface RunRequest {
-  code: string;
-  typings: string;
-  bridge: (call: ToolCall) => Promise<unknown>;
-  limits: { timeoutMs: number; memoryMb?: number; maxToolCalls?: number };
+  runId: string;
+  javascript: string;
+  bridge: Bridge;
+  limits: { timeoutMs: number; memoryMb?: number; maxToolCalls?: number; maxOutputBytes?: number };
+  signal: AbortSignal;
+  emit(event: SandboxEvent): void; // console output and limit warnings
 }
+
+// The bridge is one JSON protocol. In-process, subprocess and remote executors all speak it.
+export type Bridge = (request: BridgeRequest) => Promise<BridgeResponse>;
+export type BridgeRequest = { callId: string; tool: string; input: Json };
+export type BridgeResponse =
+  | { status: "ok"; output: Json }
+  | { status: "error"; message: string }
+  | { status: "suspend" }; // the executor stops the script
 
 export type RunResult =
-  | { status: "completed"; value: unknown; logs: string[]; trace: Span[] }
-  | { status: "failed"; error: RunError; logs: string[]; trace: Span[] }
-  | { status: "suspended"; state: SuspendedRun; pending: ToolCall };
+  | { status: "completed"; value: Json }
+  | { status: "failed"; error: RunError }
+  | { status: "suspended"; snapshot?: Snapshot };
 
-// RunError points back into the generated code, for the model's retry.
-export interface RunError {
-  message: string;
-  line?: number;
-  codeExcerpt?: string; // a few lines around the failure
-  toolCall?: ToolCall; // set when a tool call failed
-}
-
-// 4. A policy decides each tool call (CLI hook vocabulary).
-export type Decision =
+// 5. A policy is a list of named rules. The first rule with a verdict wins.
+export type Verdict =
   | { kind: "allow" }
   | { kind: "deny"; reason: string }
   | { kind: "ask"; prompt: string };
 
-export type Policy = (call: ToolCall, ctx: CallContext) => Decision | Promise<Decision>;
+export interface PolicyRule {
+  name: string; // shows up in the journal: "denied by no-destructive-tools"
+  decide(call: ToolCall, ctx: CallContext): Verdict | undefined | Promise<Verdict | undefined>;
+}
+
+export type Decision = Verdict & { rule: string };
+// No rule has a verdict → { kind: "deny", rule: "no-matching-rule" }.
+
+// 6. The journal is the one record of a run: trace, audit log and replay log.
+export type RunEvent = { runId: string; seq: number; at: string } & (
+  | { type: "run.started"; code: string; executor: string; capabilities: ExecutorCapabilities }
+  | { type: "compile.rejected"; diagnostics: Diagnostic[] }
+  | { type: "tool.requested"; callId: string; tool: string; input: Json }
+  | { type: "policy.decided"; callId: string; decision: Decision }
+  | { type: "tool.completed"; callId: string; output: Json; durationMs: number }
+  | { type: "tool.failed"; callId: string; message: string; durationMs: number }
+  | { type: "sandbox.log"; level: "log" | "warn" | "error"; message: string }
+  | { type: "run.suspended"; callId: string }
+  | { type: "run.completed"; value: Json; truncated: boolean }
+  | { type: "run.failed"; error: RunError }
+);
+
+export interface Journal {
+  formatVersion: 1; // approvals can outlive a package upgrade
+  runId: string;
+  events: RunEvent[];
+}
+
+// 7. The code tool, in no framework's format.
+export interface CodeTool {
+  name: string;
+  description: string; // the prompt the model sees; override it with codeMode({ describe })
+  inputSchema: JSONSchema; // { code: string }
+  typings: string; // the .d.ts the model sees
+  execute(input: { code: string }, options?: RunOptions): Promise<CodeResult>;
+  resume(journal: Journal, answer: Verdict, options?: RunOptions): Promise<CodeResult>;
+}
+
+export type CodeResult =
+  | { status: "completed"; value: Json; journal: Journal }
+  | { status: "failed"; error: RunError; journal: Journal }
+  | { status: "suspended"; pending: ToolCall; journal: Journal };
+
+// RunError points back into the code the model wrote, for its retry.
+export interface RunError {
+  message: string;
+  line?: number; // mapped through the compiler's source map
+  codeExcerpt?: string; // a few lines around the failure
+  callId?: string; // set when a tool call failed
+}
 ```
 
 ## Type quality and the error loop
@@ -192,11 +297,12 @@ The quality of the generated code depends on the quality of the types. These two
 
 - Good doc comments and exact return types give correct code on the first try.
 - Many MCP tools have no output schema. The return type becomes `unknown`, the model guesses field names, and scripts fail more often.
-- **Inferred output types:** in development, and with the developer's consent, the package records real outputs, infers a JSON Schema from them, and stores it as `outputSource: "inferred"`. The next typegen gives the model real return types.
+- **Inferred output types:** in development, and with the developer's consent, the package records real outputs, infers a JSON Schema from them, and stores it as `outputSource: "inferred"` in a file in the developer's repository, like a lockfile. Type changes then show up in pull requests. The next typegen gives the model real return types.
 - Tool examples (`examples` in the descriptor) go into the doc comments, so the model sees typical inputs and outputs.
 
 **The error loop**
 
+- The compiler checks the script against the generated types before it runs. A type error goes back to the model without a sandbox run.
 - If the script throws, the error goes back to the model, and the model writes a fixed script.
 - A `RunError` names the line, shows a few lines of code around it, and names the failed tool call when there is one.
 - Clear errors reduce the number of retries, which saves tokens and time.
@@ -220,32 +326,43 @@ The sandbox is the security boundary. The package must never present a weak opti
 - Secrets stay in the host. Tool `invoke()` runs in the host, never in the sandbox.
 - Each run has hard limits: time, memory, number of tool calls, output size.
 - The docs state the threat model for each executor in plain words.
+- Each executor declares its `capabilities` as data: isolation level, network access, snapshot support. The host can assert on them, and every run records them.
+- Every executor passes the shared conformance tests in `@lockgate/testkit`.
 
 ## Policy, approvals and pause/resume
 
-Each tool call from the sandbox goes to a policy before it runs. The policy returns `allow`, `deny` or `ask`, the same vocabulary that Claude Code, Codex CLI, Gemini CLI and Copilot CLI use for hooks.
+Each tool call from the sandbox goes to a policy before it runs. A policy is a list of named rules; the first rule with a verdict wins, and a call that no rule matches is denied. The decision records the rule's name. The policy returns `allow`, `deny` or `ask`, the same vocabulary that Claude Code, Codex CLI, Gemini CLI and Copilot CLI use for hooks.
 
 **Default policy:** allow `read` tools, ask for `write` tools, deny `destructive` tools unless the host allows them explicitly.
+
+**Unknown effects fail closed.** A tool with no declared effect is treated as `write`. Effect hints from an MCP server are used only when the host opts in for that server, and the descriptor records where the value came from (`effectsSource`).
 
 **The hard case: `ask` in the middle of a script.** The script must stop, wait for a human, then continue. Two approaches:
 
 1. **Replay (v0.2 default).** Record each completed tool call and its result. After the human answers, run the script again from the start. The bridge returns recorded results for earlier calls and does not call the tools again. This works with every executor, but the code must be deterministic: use a fixed seed for `Math.random` and a fixed clock.
 2. **Snapshot (later).** Save the sandbox memory state and restore it after the answer. Faster and exact, but only some executors support it.
 
-A `RunResult` with `status: "suspended"` carries the state. The host stores it (database, durable workflow) and calls `executor.resume()` with the decision. Approvals can take minutes or days.
+A `CodeResult` with `status: "suspended"` carries the journal. The host stores it (database, durable workflow) and calls `code.resume()` with the answer. Approvals can take minutes or days, so the journal has a format version.
 
-**Idempotency.** A tool call that was allowed and completed never runs twice. The replay log is the guarantee.
+**Idempotency.** A tool call that was allowed and completed never runs twice. The journal is the guarantee.
 
 ## Observability and benchmarks
 
 Developers must see what the generated code did. Trust in the package depends on this.
 
-**Tracing**
+**One journal, many views**
 
-- One OpenTelemetry span per run, with the generated code as an attribute.
-- One child span per tool call: name, input, output size, duration, policy decision.
-- Errors map back to the line in the generated code.
-- An optional console reporter for local development.
+- Core emits typed events while a run happens: run started, compile rejected, tool requested, policy decided, tool completed, sandbox log, run finished. `onEvent` receives them live.
+- The journal is the ordered list of those events. It is the trace, the audit log and the replay log at once, so they cannot disagree.
+- Every run and every tool call has a stable id. The host can pass its own trace context, so lockgate spans nest under the app's trace.
+- `@lockgate/otel` turns events into OpenTelemetry spans: one per run with the code as an attribute, one child per tool call with name, input, output size, duration and policy decision. Core has no OpenTelemetry dependency.
+- Errors map back to the line in the code the model wrote.
+- A console reporter for local development is another subscriber.
+
+**What the model sees**
+
+- The `code` tool's description and the generated `.d.ts` are plain strings on the tool. They can be printed, overridden and snapshot-tested.
+- A result that was cut at the output limit says so (`truncated`), to the host and to the model.
 
 **Benchmarks (in the repository)**
 
@@ -257,10 +374,10 @@ Developers must see what the generated code did. Trust in the package depends on
 
 Each milestone must be useful by itself. No dates yet.
 
-1. **v0.1 — Smallest useful version.** MCP and Zod sources, registry, `.d.ts` typegen, one `code` tool, QuickJS executor, allow/deny policy, AI SDK adapter, basic trace, `RunError` with line and code excerpt. Goal: one real project uses it.
-2. **v0.2 — Approvals.** `ask` decisions, suspend and resume through replay, default policy by `effects`, Anthropic SDK and OpenAI SDK adapters.
+1. **v0.1 — Smallest useful version.** MCP source and `defineTool` with Standard Schema, registry, `.d.ts` typegen, compiler, one `code` tool, QuickJS executor, executor conformance tests, allow/deny policy with named rules, event journal with a console reporter, AI SDK adapter, `RunError` with line and code excerpt. Goal: one real project uses it.
+2. **v0.2 — Approvals.** `ask` decisions, suspend and resume by replaying the journal, default policy by `effects`, Anthropic SDK and OpenAI SDK adapters.
 3. **v0.3 — More sandboxes and large APIs.** Subprocess/container and remote executors (E2B, Vercel Sandbox), `search` + `execute` mode, OpenAPI source.
-4. **v0.4 — Developer experience.** Full OpenTelemetry spans, inferred output types, published benchmarks.
+4. **v0.4 — Developer experience.** OpenTelemetry exporter (`@lockgate/otel`), inferred output types, published benchmarks.
 5. **v0.5 — Ecosystem.** Mastra adapter, Cloudflare executor, plugin API for third-party executors, a reference harness example (about 200 lines) built on the package.
 6. **v1.0 — Stable format.** Freeze `ToolDescriptor` and the policy format. Publish them as a short RFC and ask 2–3 harness maintainers to review it.
 
@@ -279,13 +396,14 @@ Each milestone must be useful by itself. No dates yet.
 
 **Open questions**
 
-- [ ] Confirm the scope: a component that other harnesses use (recommended), or a harness of our own?
+- [x] Scope: a component that other harnesses use. See [decision 0001](decisions/0001-component-not-harness.md).
 - [ ] Who is the first user: product agents in SaaS apps, or coding CLIs?
 - [ ] Which real project will use v0.1 first?
-- [ ] Project name and npm package name.
-- [ ] License: MIT or Apache-2.0?
+- [x] Name: `lockgate`, with packages under `@lockgate/*`.
+- [x] License: Apache-2.0. See [decision 0004](decisions/0004-license.md).
 - [ ] Do we accept ownership of sandbox security, or delegate it fully to remote providers?
-- [ ] JSON Schema or Standard Schema as the internal schema type?
+- [x] Schema type: Standard Schema at the edge, JSON Schema inside. See [decision 0008](decisions/0008-standard-schema-in-json-schema-inside.md).
+- [ ] Which library strips TypeScript types in the compiler? It must run outside Node too.
 
 ## Sources
 

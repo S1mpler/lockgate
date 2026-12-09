@@ -12,7 +12,13 @@ this project.
   sandbox.
 - Every run has hard limits: time, memory, number of tool calls, output size.
 - `node:vm` is not a security boundary. lockgate does not ship it as an executor.
-- Every tool call passes the policy before it runs.
+- Every tool call passes the policy before it runs. A call that no rule matches
+  is denied.
+- A tool with no declared effect is treated as `write`. Effect hints from an MCP
+  server count only when the host opts in for that server.
+- Every executor declares its isolation level, network access and snapshot
+  support as data, and every run records them in its journal.
+- Every executor passes the conformance tests in `@lockgate/testkit`.
 
 Each executor's documentation states its threat model in plain words.
 

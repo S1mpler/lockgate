@@ -3,29 +3,36 @@
 Each milestone must be useful by itself. No dates yet. Details are in the
 [proposal](proposal.md#roadmap).
 
-| Milestone                           | Goal                                                             | New packages                                                                       |
-| ----------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **v0.1** Smallest useful version    | One real project uses it                                         | `core`, `source-mcp`, `source-zod`, `executor-quickjs`, `adapter-ai-sdk`           |
-| **v0.2** Approvals                  | `ask` decisions, suspend and resume through replay               | `adapter-anthropic`, `adapter-openai`                                              |
-| **v0.3** More sandboxes, large APIs | `search` + `execute` mode                                        | `executor-subprocess`, `executor-e2b`, `executor-vercel-sandbox`, `source-openapi` |
-| **v0.4** Developer experience       | OpenTelemetry spans, inferred output types, published benchmarks | `benchmarks/`                                                                      |
-| **v0.5** Ecosystem                  | Plugin API for third-party executors, reference harness          | `adapter-mastra`, `executor-cloudflare`, `examples/`                               |
-| **v1.0** Stable format              | Freeze `ToolDescriptor` and the policy format, publish an RFC    | none                                                                               |
+| Milestone                           | Goal                                                                              | New packages                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **v0.1** Smallest useful version    | One real project uses it                                                          | `core`, `compiler`, `source-mcp`, `executor-quickjs`, `adapter-ai-sdk`, `testkit`, `lockgate` |
+| **v0.2** Approvals                  | `ask` decisions, suspend and resume by replaying the journal                      | `adapter-anthropic`, `adapter-openai`                                                         |
+| **v0.3** More sandboxes, large APIs | `search` + `execute` mode                                                         | `executor-subprocess`, `executor-e2b`, `executor-vercel-sandbox`, `source-openapi`            |
+| **v0.4** Developer experience       | OpenTelemetry exporter, inferred output types, published benchmarks               | `otel`, `benchmarks/`                                                                         |
+| **v0.5** Ecosystem                  | Reference harness, more adapters and executors                                    | `adapter-mastra`, `executor-cloudflare`, `examples/`                                          |
+| **v1.0** Stable format              | Freeze `ToolDescriptor`, the policy format and the journal format; publish an RFC | none                                                                                          |
 
 ## v0.1 scope
 
-- [ ] `ToolDescriptor`, `ToolSource`, registry
-- [ ] `.d.ts` generation from descriptors
-- [ ] `Executor` interface and `RunError` with line and code excerpt
+In build order. The first four items decide the shape of everything after them.
+
+- [ ] Event types and the journal, with a format version
+- [ ] `ToolDescriptor` with required `effects` and `effectsSource`; `defineTool` with Standard Schema
+- [ ] Bridge wire protocol
+- [ ] `Executor` interface with capabilities, cancellation and `RunError`
+- [ ] Registry and `.d.ts` generation
+- [ ] Compiler: strip types, type-check against the generated `.d.ts`
+- [ ] Policy with named rules; allow and deny
+- [ ] `codeMode()` returning a framework-neutral `CodeTool`
+- [ ] Executor conformance suite and a fake executor
 - [ ] QuickJS executor with hard limits
-- [ ] allow/deny policy
-- [ ] MCP and Zod sources
+- [ ] MCP source
 - [ ] AI SDK adapter
-- [ ] Basic trace
+- [ ] Console reporter
 
 ## Open questions
 
 - Who is the first user: product agents in SaaS apps, or coding CLIs?
 - Which real project uses v0.1 first?
 - Own sandbox security, or delegate it fully to remote providers?
-- JSON Schema or Standard Schema as the internal schema type?
+- Which library strips TypeScript types in the compiler? It must run outside Node too.
