@@ -18,14 +18,15 @@
 
 ## Packages
 
-| Package                                                      | Docs                                                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------------ |
-| [`@lockgate/core`](../packages/core)                         | Usage, `execute` and `resume`                                      |
-| [`@lockgate/compiler`](../packages/compiler)                 | What the type check catches and what it does not support           |
-| [`@lockgate/executor-quickjs`](../packages/executor-quickjs) | What a script can do, and the threat model                         |
-| [`@lockgate/source-mcp`](../packages/source-mcp)             | Servers, names, and why MCP tools ask for approval by default      |
-| [`@lockgate/adapter-ai-sdk`](../packages/adapter-ai-sdk)     | Using the code tool with the Vercel AI SDK, approvals and run logs |
-| [`@lockgate/testkit`](../packages/testkit)                   | The conformance tests for an executor of your own                  |
+| Package                                                      | Docs                                                                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| [`@lockgate/core`](../packages/core)                         | Usage, `execute` and `resume`                                         |
+| [`@lockgate/compiler`](../packages/compiler)                 | What the type check catches and what it does not support              |
+| [`@lockgate/executor-quickjs`](../packages/executor-quickjs) | What a script can do, and the threat model                            |
+| [`@lockgate/source-mcp`](../packages/source-mcp)             | Servers, names, and why MCP tools ask for approval by default         |
+| [`@lockgate/adapter-ai-sdk`](../packages/adapter-ai-sdk)     | Using the code tool with the Vercel AI SDK, approvals and run logs    |
+| [`@lockgate/adapter-mcp`](../packages/adapter-mcp)           | Serving the code tool to MCP clients, and approval through the client |
+| [`@lockgate/testkit`](../packages/testkit)                   | The conformance tests for an executor of your own                     |
 
 To change the code, read [CONTRIBUTING.md](../CONTRIBUTING.md) and
 [AGENTS.md](../AGENTS.md).

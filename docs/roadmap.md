@@ -57,7 +57,7 @@ format. It holds no logic of its own. Every adapter does the same five things:
 | Package                 | For                        | Milestone | What it returns                                        |
 | ----------------------- | -------------------------- | --------- | ------------------------------------------------------ |
 | `adapter-ai-sdk`        | Vercel AI SDK              | v0.1 done | A tool for `generateText`, `streamText` and agents     |
-| `adapter-mcp`           | Any MCP client             | v0.2      | An MCP server with one `code` tool                     |
+| `adapter-mcp`           | Any MCP client             | v0.2 done | An MCP server with one `code` tool                     |
 | `adapter-anthropic`     | Anthropic SDK              | v0.2      | A tool definition and a handler for `tool_use` blocks  |
 | `adapter-openai`        | OpenAI SDK                 | v0.2      | A function tool definition and a handler for its calls |
 | `adapter-openai-agents` | OpenAI Agents SDK          | v0.5      | A tool for an agent                                    |
@@ -76,9 +76,8 @@ Why this order:
 
 Work that all adapters share:
 
-- **Move the suspend-and-resume loop into core** when the second adapter is
-  built. Adapters cannot import each other, and today the loop lives in
-  `adapter-ai-sdk`.
+- **Done: the suspend-and-resume loop is in core** as `runToEnd`. Both adapters
+  use it.
 - **Approval across requests.** Today `approve` must answer while the tool call
   waits. A web application needs to stop, store the journal, show a person the
   pending call, and resume in a later request. Each adapter should map this to

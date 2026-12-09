@@ -33,6 +33,6 @@ two, and later adapters should do the same.
 
 - `approve` blocks the tool call. A web application that must ask a person in a
   later request cannot use it yet.
-- The suspend-and-resume loop lives in this package. It must move to core when
-  a second adapter is built, because adapters cannot import each other.
+- The suspend-and-resume loop lived in this package at first. It moved to core
+  as `runToEnd` with the second adapter. See [0017](0017-mcp-adapter.md).
 - The list of what every adapter does is in the [roadmap](../roadmap.md#adapters).

@@ -48,8 +48,8 @@ the journal, so a completed tool call never runs twice.
 ```text
                     lockgate  (re-exports, TypeScript by default)
                         │
-  compiler  source-mcp  executor-quickjs  adapter-ai-sdk  testkit
-      └─────────┴──────────────┼────────────────┴────────────┘
+  compiler  source-mcp  executor-quickjs  adapter-ai-sdk  adapter-mcp  testkit
+      └─────────┴──────────────┼────────────────┴────────────┴──────────┘
                          @lockgate/core
 ```
 
@@ -60,7 +60,7 @@ the journal, so a completed tool call never runs twice.
 | Source   | `ToolSource`: turns something into `ToolDescriptor`s     | `source-mcp`, later `source-openapi`                            |
 | Compiler | `Compiler`: TypeScript in, JavaScript or diagnostics out | `compiler`                                                      |
 | Executor | `Executor`: runs JavaScript and bridges tool calls       | `executor-quickjs`, later `executor-e2b`, `executor-cloudflare` |
-| Adapter  | A function from `CodeTool` to a framework's tool format  | `adapter-ai-sdk`, later `adapter-mcp`, `adapter-anthropic`      |
+| Adapter  | A function from `CodeTool` to a framework's tool format  | `adapter-ai-sdk`, `adapter-mcp`, later `adapter-anthropic`      |
 | Exporter | A journal subscriber                                     | later `otel`                                                    |
 
 Rules, enforced by Biome:

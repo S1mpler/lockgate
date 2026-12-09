@@ -64,6 +64,7 @@ await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: 
 | [`@lockgate/source-mcp`](packages/source-mcp)             | Load tools from MCP servers                                                                            |
 | [`@lockgate/executor-quickjs`](packages/executor-quickjs) | In-process QuickJS (WASM) sandbox                                                                      |
 | [`@lockgate/adapter-ai-sdk`](packages/adapter-ai-sdk)     | Use the `code` tool with the Vercel AI SDK                                                             |
+| [`@lockgate/adapter-mcp`](packages/adapter-mcp)           | Serve the `code` tool to any MCP client: Claude Code, Cursor, agent frameworks                         |
 | [`@lockgate/testkit`](packages/testkit)                   | Conformance tests for executors, and a fake executor for unit tests                                    |
 
 ## Documentation
