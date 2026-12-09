@@ -37,3 +37,21 @@ well without comments, keep modules small, and keep the public API minimal.
 - Add tests for new behavior.
 - Security-sensitive changes (executors, the bridge, policies) need a short note
   on how they affect the threat model in [SECURITY.md](SECURITY.md).
+
+## Releases
+
+Releases run from `main`, in [.github/workflows/release.yml](.github/workflows/release.yml):
+
+1. A change to a published package comes with a changeset. It names the
+   packages, the kind of bump, and the text for the changelog.
+2. After every push to `main`, the workflow opens or updates one pull request
+   named "chore: release". It holds the new versions and the changelog of every
+   package, built from the changesets.
+3. Merging that pull request publishes the changed packages to npm, with
+   provenance, and creates a GitHub release for each of them.
+
+Nobody publishes from their own machine. The workflow needs the `NPM_TOKEN`
+secret and the repository setting that lets GitHub Actions create pull requests.
+Checks do not run on the release pull request, because GitHub does not start
+workflows for pull requests that a workflow opened. The release workflow runs
+`pnpm check` itself before it publishes.

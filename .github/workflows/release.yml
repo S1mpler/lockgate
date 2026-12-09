@@ -1,0 +1,45 @@
+name: Release
+
+# Every push to main keeps one release pull request up to date. It holds the
+# version bumps and the changelogs for all changesets since the last release.
+# Merging that pull request publishes the packages to npm and creates the
+# GitHub releases.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    if: github.repository == 'S1mpler/lockgate'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Open the release pull request, or publish when it was merged
+        uses: changesets/action@v2
+        with:
+          title: "chore: release"
+          commit: "chore: release"
+          version: pnpm version-packages
+          publish: pnpm release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
