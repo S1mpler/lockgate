@@ -39,11 +39,11 @@ Read [`src/main.ts`](src/main.ts) first. It is the whole integration, in four st
 makes one code tool over them, `openaiTool` adapts it to the OpenAI SDK, and a
 plain Responses API loop uses it.
 
-| File                                             | What it is                                                              |
-| ------------------------------------------------ | ----------------------------------------------------------------------- |
-| [`server/shop-server.ts`](server/shop-server.ts) | The MCP server your project already has. lockgate does not change it   |
-| [`src/terminal.ts`](src/terminal.ts)             | The chat prompt, the approval question and the printed scripts          |
-| [`src/journal.ts`](src/journal.ts)               | Saves the journal of each finished run                                  |
+| File                                             | What it is                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| [`server/shop-server.ts`](server/shop-server.ts) | The MCP server your project already has. lockgate does not change it |
+| [`src/terminal.ts`](src/terminal.ts)             | The chat prompt, the approval question and the printed scripts       |
+| [`src/journal.ts`](src/journal.ts)               | Saves the journal of each finished run                               |
 
 Two things matter when the tools come from MCP:
 
