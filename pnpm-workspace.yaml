@@ -1,2 +1,5 @@
 packages:
   - packages/*
+minimumReleaseAgeExclude:
+  - "@langchain/core@1.5.3"
+  - langchain@1.6.11

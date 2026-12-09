@@ -68,6 +68,7 @@ await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: 
 | [`@lockgate/adapter-anthropic`](packages/adapter-anthropic)         | Use the `code` tool with the Anthropic SDK, in your own loop or its tool runner                        |
 | [`@lockgate/adapter-openai`](packages/adapter-openai)               | Use the `code` tool with the OpenAI SDK: Responses and Chat Completions                                |
 | [`@lockgate/adapter-openai-agents`](packages/adapter-openai-agents) | Use the `code` tool as a tool of an OpenAI Agents SDK agent                                            |
+| [`@lockgate/adapter-langchain`](packages/adapter-langchain)         | Use the `code` tool with LangChain.js and LangGraph                                                    |
 | [`@lockgate/testkit`](packages/testkit)                             | Conformance tests for executors, and a fake executor for unit tests                                    |
 
 ## Documentation
