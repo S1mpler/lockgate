@@ -16,6 +16,8 @@ It is built from these files.
 | [Proposal](proposal.md)                 | The problem, how Code Mode works, the design and the risks   |
 | [Architecture](architecture.md)         | The stages of a run, the packages and the rules between them |
 | [Roadmap](roadmap.md)                   | What is built, what comes next, and the open questions       |
+| [Benchmarks](benchmarks.md)             | Tokens and model turns, with and without lockgate            |
+| [Examples](../examples)                 | One runnable example per adapter                             |
 | [Decision records](decisions/README.md) | Why each larger choice was made                              |
 | [Security](../SECURITY.md)              | The rules every executor follows and how to report a problem |
 | [Brand](brand.md)                       | The logo files and how to use them                           |

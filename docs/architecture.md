@@ -101,12 +101,12 @@ packages/core/src/
 
 ```text
 packages/        published packages, one folder each
+examples/        one runnable example per adapter; not published
+benchmarks/      tokens and turns, classic tool calling against lockgate; not published
 docs/            proposal, architecture, roadmap, decision records
 .changeset/      pending release notes
 .github/         CI
 ```
-
-Folders for `examples/` and `benchmarks/` are added when their first content lands.
 
 ## Build and checks
 

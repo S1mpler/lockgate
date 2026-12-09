@@ -1,0 +1,28 @@
+{
+  "name": "lockgate-examples",
+  "private": true,
+  "type": "module",
+  "description": "One runnable example per adapter. Run `pnpm build` first.",
+  "scripts": {
+    "ai-sdk": "node ai-sdk.ts",
+    "anthropic": "node anthropic.ts",
+    "openai": "node openai.ts",
+    "openai-agents": "node openai-agents.ts",
+    "langchain": "node langchain.ts",
+    "mcp-server": "node mcp-server.ts",
+    "search": "node search-mode.ts",
+    "direct": "node direct-tools.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@forceps/lockgate": "workspace:*",
+    "@langchain/anthropic": "^1.6.7",
+    "@langchain/core": "^1.5.3",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@openai/agents": "^0.23.1",
+    "ai": "^7.1.1",
+    "langchain": "^1.6.11",
+    "openai": "^7.71.0",
+    "zod": "^4.6.7"
+  }
+}

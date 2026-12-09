@@ -8,11 +8,12 @@ import {
   type CallStep,
   type CodeTool,
   type FinishedRun,
+  type GateTool,
+  inputOf,
   type RunError,
   type RunOptions,
   resumeCall,
   runToEnd,
-  scriptOf,
   startCall,
   type WaitingCall,
 } from "@forceps/lockgate-core";
@@ -68,10 +69,59 @@ interface Outcome {
   text: string;
 }
 
-const NO_CODE: Outcome = { failed: true, text: 'The input needs a "code" string.' };
+/** A `tool_use` block with the name of the tool it calls. */
+export interface NamedToolUse extends ToolUse {
+  name: string;
+}
+
+/** The code tool and the tools the model may call directly, for the Anthropic SDK. */
+export interface AnthropicTools {
+  /** Go into `tools` of `client.messages.create` when you write the loop yourself. */
+  readonly definitions: Anthropic.Tool[];
+  /** Go into `tools` of `client.beta.messages.toolRunner`, which then runs the loop for you. */
+  readonly runnables: BetaRunnableTool[];
+  /** Runs one `tool_use` block of any of these tools and returns the `tool_result` block for it. */
+  handle(toolUse: NamedToolUse, options?: HandleOptions): Promise<Anthropic.ToolResultBlockParam>;
+  /** Like `handle`, but stops when a tool call needs a human instead of calling `approve`. */
+  start(toolUse: NamedToolUse, options?: HandleOptions): Promise<AnthropicStep>;
+  /** Continues a waiting call of any of these tools with the person's answer. */
+  resume(waiting: WaitingCall, answer: Answer, options?: HandleOptions): Promise<AnthropicStep>;
+}
 
 /** The lockgate code tool for the Anthropic SDK, for a loop of your own or for the SDK's tool runner. */
 export function anthropicTool(code: CodeTool, options: AnthropicToolOptions = {}): AnthropicTool {
+  return toolFor(code, options);
+}
+
+/**
+ * The code tool together with every tool the model may call directly (`direct` of `codeMode`).
+ * `handle` and `start` find the tool by the name in the `tool_use` block.
+ */
+export function anthropicTools(code: CodeTool, options: AnthropicToolOptions = {}): AnthropicTools {
+  const tools = new Map(
+    [code, ...code.direct].map((gateTool) => [gateTool.name, toolFor(gateTool, options)]),
+  );
+  const unknown = (toolUse: NamedToolUse) =>
+    resultBlock(toolUse.id, { failed: true, text: `No tool "${toolUse.name}".` });
+
+  return {
+    definitions: [...tools.values()].map((tool) => tool.definition),
+    runnables: [...tools.values()].map((tool) => tool.runnable),
+    async handle(toolUse, handleOptions) {
+      return tools.get(toolUse.name)?.handle(toolUse, handleOptions) ?? unknown(toolUse);
+    },
+    async start(toolUse, handleOptions) {
+      const tool = tools.get(toolUse.name);
+      return tool
+        ? tool.start(toolUse, handleOptions)
+        : { status: "done", result: unknown(toolUse) };
+    },
+    resume: (waiting, answer, handleOptions) =>
+      toolFor(code, options).resume(waiting, answer, handleOptions),
+  };
+}
+
+function toolFor(code: GateTool, options: AnthropicToolOptions): AnthropicTool {
   const inputSchema = code.inputSchema as Anthropic.Tool.InputSchema;
 
   function runOptionsFor(toolUse: ToolUse, signal?: AbortSignal | null): RunOptions {
@@ -89,9 +139,12 @@ export function anthropicTool(code: CodeTool, options: AnthropicToolOptions = {}
   }
 
   async function runToTheEnd(toolUse: ToolUse, signal?: AbortSignal | null): Promise<Outcome> {
-    const script = scriptIn(toolUse.input);
-    if (script === undefined) return NO_CODE;
-    const run = await runToEnd(code, script, options.approve, runOptionsFor(toolUse, signal));
+    const run = await runToEnd(
+      code,
+      toolUse.input,
+      options.approve,
+      runOptionsFor(toolUse, signal),
+    );
     return outcomeOf(run);
   }
 
@@ -109,14 +162,12 @@ export function anthropicTool(code: CodeTool, options: AnthropicToolOptions = {}
     },
 
     async start(toolUse, { signal } = {}) {
-      const script = scriptIn(toolUse.input);
-      if (script === undefined) return { status: "done", result: resultBlock(toolUse.id, NO_CODE) };
-      const step = await startCall(code, toolUse.id, script, runOptionsFor(toolUse, signal));
+      const step = await startCall(code, toolUse.id, toolUse.input, runOptionsFor(toolUse, signal));
       return stepFor(toolUse.id, step);
     },
 
     async resume(waiting, answer, { signal } = {}) {
-      const toolUse = { id: waiting.callId, input: { code: scriptOf(waiting) } };
+      const toolUse = { id: waiting.callId, input: inputOf(waiting) };
       const step = await resumeCall(code, waiting, answer, runOptionsFor(toolUse, signal));
       return stepFor(waiting.callId, step);
     },
@@ -141,11 +192,6 @@ function resultBlock(toolUseId: string, outcome: Outcome): Anthropic.ToolResultB
     content: outcome.text,
     ...(outcome.failed && { is_error: true }),
   };
-}
-
-function scriptIn(input: unknown): string | undefined {
-  const code = (input as { code?: unknown } | null)?.code;
-  return typeof code === "string" ? code : undefined;
 }
 
 function explain(error: RunError): string {

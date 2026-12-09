@@ -22,7 +22,11 @@ export interface ScriptRun {
   recorder: Recorder;
   replay: Replay | undefined;
   runOptions: RunOptions;
+  /** Replaces the error for a result past `maxOutputBytes`. The default speaks of a script. */
+  tooLarge?: (size: number, limit: number) => string;
 }
+
+type ProgramRun = Omit<ScriptRun, "compiler">;
 
 /** One pass of a script through compile, sandbox and tool bridge, recorded in the journal. */
 export async function runScript(run: ScriptRun): Promise<CodeResult> {
@@ -35,7 +39,12 @@ export async function runScript(run: ScriptRun): Promise<CodeResult> {
   }
 
   const toolNames = registry.list().map((tool) => tool.name);
-  const program = buildProgram(compiled.javascript, toolNames);
+  return runProgram(run, buildProgram(compiled.javascript, toolNames));
+}
+
+/** Runs a ready program in the run's executor, with every tool call going through the bridge. */
+export async function runProgram(run: ProgramRun, program: string): Promise<CodeResult> {
+  const { registry, recorder } = run;
   const signal = run.runOptions.signal ?? new AbortController().signal;
   const toolBridge = new ToolBridge({
     registry,
@@ -55,7 +64,7 @@ export async function runScript(run: ScriptRun): Promise<CodeResult> {
 }
 
 async function runInSandbox(
-  run: ScriptRun,
+  run: ProgramRun,
   program: string,
   toolBridge: ToolBridge,
   signal: AbortSignal,
@@ -81,7 +90,7 @@ function firstStartOf(journal: Journal): number {
   return started === undefined ? Date.now() : Date.parse(started.at);
 }
 
-function conclude(run: ScriptRun, toolBridge: ToolBridge, result: RunResult): CodeResult {
+function conclude(run: ProgramRun, toolBridge: ToolBridge, result: RunResult): CodeResult {
   const { recorder } = run;
 
   if (toolBridge.divergence !== undefined) {
@@ -103,18 +112,21 @@ function conclude(run: ScriptRun, toolBridge: ToolBridge, result: RunResult): Co
   }
 }
 
-function complete(run: ScriptRun, value: Json): CodeResult {
+function complete(run: ProgramRun, value: Json): CodeResult {
   const size = byteLength(value);
   if (size > run.limits.maxOutputBytes) {
-    return fail(run, {
-      message: `The script returned ${size} bytes and the limit is ${run.limits.maxOutputBytes}. Return less: a summary, a count or only the rows that matter.`,
-    });
+    const tooLarge = run.tooLarge ?? scriptReturnedTooMuch;
+    return fail(run, { message: tooLarge(size, run.limits.maxOutputBytes) });
   }
   run.recorder.record({ type: "run.completed", value });
   return { status: "completed", value, journal: run.recorder.journal };
 }
 
-function fail(run: ScriptRun, failure: { message: string; line?: number }): CodeResult {
+function scriptReturnedTooMuch(size: number, limit: number): string {
+  return `The script returned ${size} bytes and the limit is ${limit}. Return less: a summary, a count or only the rows that matter.`;
+}
+
+function fail(run: ProgramRun, failure: { message: string; line?: number }): CodeResult {
   const error: RunError = {
     message: failure.message,
     ...(failure.line !== undefined && {

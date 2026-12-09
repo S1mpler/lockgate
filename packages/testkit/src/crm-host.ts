@@ -7,7 +7,10 @@ import {
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "./fake-executor.js";
 
-/** A small host for adapter tests: one tool that reads, one that writes, and a record of what ran. */
+/**
+ * A small host for adapter tests: one tool that reads, one that writes, and a record of what ran.
+ * The model may also call both tools directly.
+ */
 export interface CrmHost {
   code: CodeTool;
   /** The names of the tools that really ran, in order. */
@@ -36,6 +39,7 @@ export async function crmHost(onInvoke?: (tool: string) => void): Promise<CrmHos
     registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
     executor: fakeExecutor(),
     policy: defaultPolicy(),
+    direct: "all",
   });
   return { code, invoked, contexts };
 }

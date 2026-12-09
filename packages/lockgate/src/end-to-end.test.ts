@@ -478,7 +478,7 @@ describe("lockgate, with an approval that arrives in a later request", () => {
     `;
 
     const first = await billingInANewProcess();
-    const started = await startCall(first.code, "call_1", script);
+    const started = await startCall(first.code, "call_1", { code: script });
     if (started.status !== "waiting") throw new Error("Expected a waiting call.");
     const inTheDatabase = JSON.stringify(started.waiting);
 

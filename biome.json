@@ -12,6 +12,7 @@
       "!**/*.tsbuildinfo",
       "!assets",
       "!.changeset/*.md",
+      "!.claude",
       "!docs-site/index.md"
     ]
   },
@@ -119,6 +120,16 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["examples/**", "benchmarks/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
           }
         }
       }
