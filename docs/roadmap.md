@@ -19,6 +19,7 @@ In build order. The first four items decide the shape of everything after them.
 - [ ] Event types and the journal, with a format version
 - [ ] `ToolDescriptor` with required `effects` and `effectsSource`; `defineTool` with Standard Schema
 - [ ] Bridge wire protocol
+- [ ] Host context passed per run to `invoke` and policy rules
 - [ ] `Executor` interface with capabilities, cancellation and `RunError`
 - [ ] Registry and `.d.ts` generation
 - [ ] Compiler: strip types, type-check against the generated `.d.ts`

@@ -112,7 +112,7 @@ The model never calls tools directly. It writes code, the sandbox runs it, and e
 ## Core interfaces and integration
 
 > Revised on Dec 9, 2026 after an architecture review. The reasons are in
-> [decisions 0005–0010](decisions/README.md).
+> [decisions 0005–0011](decisions/README.md).
 
 **Integration.** The app's loop does not change. It gets one tool in place of many:
 
@@ -145,6 +145,31 @@ await generateText({ model, tools: { code: aiSdkTool(code) }, prompt });
 `code` is a plain object: a name, a description, an input schema and an `execute`
 function. A framework without an adapter needs about five lines to use it.
 
+**Per-user data.** Tools are defined once. The host passes its own context with
+each run, and every `invoke` and every policy rule receives it. The model never
+sees it and cannot choose whose data it reads:
+
+```typescript
+const listMyInvoices = defineTool({
+  name: "billing.listMyInvoices",
+  description: "List the signed-in customer's invoices, newest first.",
+  effects: "read",
+  input: z.object({ limit: z.number().default(20) }),
+  invoke: ({ limit }, { context }: CallContext<Session>) =>
+    db.invoice.findMany({ where: { customerId: context.customerId }, take: limit }),
+});
+
+const ownChargesOnly: PolicyRule = {
+  name: "own-charges-only",
+  decide: (call, { context }: CallContext<Session>) =>
+    call.tool === "billing.refund" && !context.chargeIds.includes(call.input.chargeId)
+      ? { kind: "deny", reason: "This charge belongs to another customer." }
+      : undefined,
+};
+
+await code.execute({ code }, { context: session });
+```
+
 **A run has four stages.** Each stage writes events to one journal.
 
 ```text
@@ -171,11 +196,19 @@ export interface ToolDescriptor {
   invoke(input: unknown, ctx: CallContext): Promise<unknown>;
 }
 
-export interface CallContext {
+export interface CallContext<HostContext = unknown> {
   runId: string;
   callId: string;
   signal: AbortSignal;
+  context: HostContext; // what the host passed to execute(): session, tenant, user
   traceContext?: TraceContext; // the host's trace, so spans nest under it
+}
+
+// Per-run input from the host. None of it enters the sandbox or the journal.
+export interface RunOptions<HostContext = unknown> {
+  context?: HostContext;
+  signal?: AbortSignal;
+  traceContext?: TraceContext;
 }
 
 // 2. A registry that collects tools and produces the model-facing API.

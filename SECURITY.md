@@ -19,6 +19,8 @@ this project.
 - Every executor declares its isolation level, network access and snapshot
   support as data, and every run records them in its journal.
 - Every executor passes the conformance tests in `@lockgate/testkit`.
+- The host's per-run context (session, tenant, user) reaches `invoke` and the
+  policy only. It never enters the sandbox or the journal.
 
 Each executor's documentation states its threat model in plain words.
 

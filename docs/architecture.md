@@ -22,6 +22,10 @@ For the reasoning behind the design, see the [proposal](proposal.md) and the
 4. **Policy.** Named rules decide each call: allow, deny or ask. No match means deny.
 5. **Invoke.** The host runs the real tool. Secrets never enter the sandbox.
 
+The host can pass its own context with each run: the session, the tenant, the
+user. Policy rules and `invoke` receive it. It stays in the host: it does not
+enter the sandbox, the model's view or the journal.
+
 Every stage writes typed events to one **journal**. The journal is the trace,
 the audit log and the replay log. Subscribers (`onEvent`, the console reporter,
 the OpenTelemetry exporter) are views of it. Resuming a suspended run replays

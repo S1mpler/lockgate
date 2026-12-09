@@ -16,6 +16,7 @@ replaces it instead.
 | [0008](0008-standard-schema-in-json-schema-inside.md) | Standard Schema at the edge, JSON Schema inside              |
 | [0009](0009-fail-closed.md)                           | Fail closed: effects, policy rules, capabilities             |
 | [0010](0010-runtime-neutral-core.md)                  | Runtime-neutral core, one wire protocol, enforced boundaries |
+| [0011](0011-host-context.md)                          | Host context per run                                         |
 
 Template:
 
