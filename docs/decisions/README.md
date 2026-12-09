@@ -40,6 +40,7 @@ replaces it instead.
 | [0025](0025-resume-once-and-tool-output-limit.md)     | Each pause resumes once, and tool output has a limit         |
 | [0026](0026-search-mode.md)                           | Search mode: the script looks up the types it needs          |
 | [0027](0027-direct-tools.md)                          | Direct tools: one call without a script                      |
+| [0028](0028-mcp-tool-pins.md)                         | Pins for MCP tools: a changed tool does not load             |
 | [0028](0028-developer-experience.md)                  | Typed host context, policy rules, repeated resume as failure |
 
 Template:
