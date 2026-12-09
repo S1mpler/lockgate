@@ -1,5 +1,34 @@
 # @forceps/lockgate-adapter-ai-sdk
 
+## 0.2.0
+
+### Minor Changes
+
+- [#6](https://github.com/S1mpler/lockgate/pull/6) [`eb217be`](https://github.com/S1mpler/lockgate/commit/eb217be61aa04a8a0015db0f84a28dbf49877aad) Thanks [@S1mpler](https://github.com/S1mpler)! - Direct tools: `codeMode({ direct })` lets the model call the chosen tools directly, next to the code tool. `direct` is `"all"`, names of tools and namespaces, or a function. The model makes a single call directly and writes code for the rest. A direct call passes the same policy, is recorded in the same journal, can wait for a person and resume, and starts no sandbox.
+
+  Every adapter has a function that returns the code tool with the direct tools: `aiSdkTools`, `anthropicTools`, `openaiTools`, `openaiAgentsTools`, `langchainTools`. `mcpServer` lists them without a change.
+
+  Breaking for adapters of your own: `runToEnd` and `startCall` take the model's input instead of a script, so pass `{ code: script }`. `CodeTool` has `run` and `direct`. The adapter conformance suite needs `toolNames` and `callTool` from your adapter. An input without code now fails with `The input needs a "code" string.` in every adapter.
+
+- [#14](https://github.com/S1mpler/lockgate/pull/14) [`9524be1`](https://github.com/S1mpler/lockgate/commit/9524be1a1f043d412dcda2c9c9016231f4897fc1) Thanks [@S1mpler](https://github.com/S1mpler)! - Dry runs and approved plans: `code.plan({ code })` runs the reads, simulates the writes with the tool's new optional `simulate` (or gives the script `null`), and returns a `Plan` of every change the script would make. Show it to a person, then `code.execute({ code }, { approvedPlan })` makes exactly those changes, each once, without asking about each one. A call outside the plan goes through the policy as usual, and a plan never overrides a denial. `code.applyPlan(journal, answer)` answers a stored dry run, once. The journal has three new events: `tool.simulated`, `run.planned` and `plan.applied`. The OpenTelemetry listener and the CLI journal page show them.
+
+  Plan approval in adapters: every adapter takes `approvePlan` next to `approve`. Each script the model sends is dry-run first, and `approvePlan` answers its whole plan once; `approve` still answers any call outside the plan. The MCP adapter accepts `approvePlan: "ask-client"`, which shows the plan to the person at the client. `describePlan(plan)` writes a plan as text. `runToEnd` takes `{ approve, approvePlan }` as well as an `approve` function. The adapter conformance suite checks both answers.
+
+  Idempotency keys: every call gets `ctx.idempotencyKey`, which stays the same when a resumed run makes the call again. Pass it to APIs that drop repeated writes. The OpenAPI source does this for you: every operation that is not a read sends it as an `Idempotency-Key` header. Choose another header with `idempotencyHeader`, or turn it off with `idempotencyHeader: false`.
+
+  Breaking for code that builds a `CallContext` by hand, such as tests: set `idempotencyKey`. A `CodeTool` of your own needs `plan` and `applyPlan` methods.
+
+- [#9](https://github.com/S1mpler/lockgate/pull/9) [`c5bd4c5`](https://github.com/S1mpler/lockgate/commit/c5bd4c566e3401798c9c96b5116d75cb76a74667) Thanks [@S1mpler](https://github.com/S1mpler)! - Typed host context: `codeMode<Session>({ ... })` types `ctx.context` in policy rules, the `context` of `execute` and `resume`, and the `context` function of every adapter. `Policy`, `PolicyRule`, `CodeTool`, `GateTool` and `DirectTool` take the type as a parameter that defaults to `unknown`, so existing code compiles unchanged.
+
+  `defineTool` returns a `DefinedTool` that keeps the types of its input, output and host context, so tests can call `invoke` with type checking. It is still a `ToolDescriptor`, and the input is still validated when it runs.
+
+  Breaking: resuming a pause that was already resumed returns a failed run, recorded in the journal, instead of throwing. A journal that cannot be resumed at all, such as one of an unknown format version, still rejects.
+
+### Patch Changes
+
+- Updated dependencies [[`327046a`](https://github.com/S1mpler/lockgate/commit/327046ade8f43058647572572e38e7e60d77b3ca), [`eb217be`](https://github.com/S1mpler/lockgate/commit/eb217be61aa04a8a0015db0f84a28dbf49877aad), [`9524be1`](https://github.com/S1mpler/lockgate/commit/9524be1a1f043d412dcda2c9c9016231f4897fc1), [`c5bd4c5`](https://github.com/S1mpler/lockgate/commit/c5bd4c566e3401798c9c96b5116d75cb76a74667), [`f74bf1f`](https://github.com/S1mpler/lockgate/commit/f74bf1f17725df106e7fda5316afde313326af4a), [`c3ce9a3`](https://github.com/S1mpler/lockgate/commit/c3ce9a3574baad9b5c3b9280977d3525cbc5dc8d), [`71683df`](https://github.com/S1mpler/lockgate/commit/71683df8378d111acf5f7eb06240330eccbb7f42), [`f3dc5a8`](https://github.com/S1mpler/lockgate/commit/f3dc5a872eef918df0b47a4411e60b0e96d21d85), [`c5bd4c5`](https://github.com/S1mpler/lockgate/commit/c5bd4c566e3401798c9c96b5116d75cb76a74667)]:
+  - @forceps/lockgate-core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

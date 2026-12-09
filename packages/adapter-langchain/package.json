@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-adapter-langchain",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Use the lockgate code tool with LangChain.js and LangGraph.",
   "license": "Apache-2.0",
   "repository": {
