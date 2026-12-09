@@ -1,4 +1,4 @@
-# 0030. Dry runs, approved plans and idempotency keys
+# 0031. Dry runs, approved plans and idempotency keys
 
 Status: accepted
 Date: 2026-12-09

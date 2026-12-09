@@ -44,6 +44,9 @@ In build order. The first four items decide the shape of everything after them.
 
 - [x] `search` + `execute` mode (v0.3): `codeMode({ api: "search" })`. See
       [decision 0026](decisions/0026-search-mode.md).
+- [x] `source-openapi` (v0.3): one tool per operation of an OpenAPI 3 document,
+      served over HTTP with OAuth by `mcpHttpHandler`, with `requireScopes` in the
+      policy. See [decision 0030](decisions/0030-serve-an-api-over-mcp.md).
 - [x] Direct tools: `codeMode({ direct })` lets the model make one call without a script.
       See [decision 0027](decisions/0027-direct-tools.md).
 - [x] Published benchmarks (v0.4): [benchmarks.md](benchmarks.md), from `benchmarks/`.
@@ -53,7 +56,7 @@ In build order. The first four items decide the shape of everything after them.
 - [x] Dry runs and approved plans: `code.plan` simulates the writes, and
       `execute(..., { approvedPlan })` makes exactly those changes without asking
       about each. Every call gets an idempotency key. See
-      [decision 0030](decisions/0030-dry-runs-and-idempotency.md).
+      [decision 0031](decisions/0031-dry-runs-and-idempotency.md).
 - [x] OpenTelemetry exporter (v0.4): `@forceps/lockgate-otel`, a listener that turns runs into traces.
 - [x] Command line: `@forceps/lockgate-cli` shows the prompt and typings, runs a script
       without a model, and prints or renders a stored journal.

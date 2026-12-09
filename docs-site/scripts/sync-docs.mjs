@@ -19,6 +19,7 @@ const documentedPackages = [
   "compiler",
   "executor-quickjs",
   "source-mcp",
+  "source-openapi",
   "adapter-ai-sdk",
   "adapter-mcp",
   "adapter-anthropic",
