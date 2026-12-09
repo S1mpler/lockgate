@@ -7,7 +7,7 @@ import {
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import type { ToolExecutionOptions } from "ai";
 import { describe, expect, it } from "vitest";
-import { type AiSdkToolOptions, aiSdkTool } from "./ai-sdk-tool.js";
+import { type AiSdkToolOptions, aiSdkTools } from "./ai-sdk-tool.js";
 
 const toolCall = {
   toolCallId: "tool-call-1",
@@ -41,11 +41,11 @@ async function runWith(options: AiSdkToolOptions) {
     executor: fakeExecutor(),
     policy: defaultPolicy(),
   });
-  const output = await aiSdkTool(code, options).execute?.({ code: SCRIPT }, toolCall);
+  const output = await aiSdkTools(code, options).code?.execute?.({ code: SCRIPT }, toolCall);
   return { output, invoked };
 }
 
-describe("aiSdkTool with a real run that needs approval", () => {
+describe("aiSdkTools with a real run that needs approval", () => {
   it("runs the write after the host approves it, and the read only once", async () => {
     const asked: unknown[] = [];
 

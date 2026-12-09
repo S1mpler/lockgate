@@ -32,7 +32,8 @@ interface ToolFor<Definition, Call, Output> {
 type ResponsesCall = { call_id: string; arguments: string };
 type ChatToolCall = { id: string; function: { arguments: string } };
 
-export interface OpenAITool {
+/** One tool for both APIs. `openaiTools` puts the tools together. */
+interface OpenAITool {
   /** For the Responses API: `function_call` items in, `function_call_output` items out. */
   readonly responses: ToolFor<FunctionTool, ResponsesCall, ResponseInputItem.FunctionCallOutput>;
   /** For the Chat Completions API: tool calls in, `tool` messages out. */
@@ -45,19 +46,6 @@ function responseItem(callId: string, output: string): ResponseInputItem.Functio
 
 function toolMessage(callId: string, content: string): ChatCompletionToolMessageParam {
   return { role: "tool", tool_call_id: callId, content };
-}
-
-/**
- * The lockgate code tool for the OpenAI SDK. A failed run never throws:
- * the model receives text that starts with "Error:", with the line and the code around it.
- *
- * @deprecated Use `openaiTools`. It has the same operations for the code tool and the direct tools together.
- */
-export function openaiTool<HostContext = unknown>(
-  code: CodeTool<HostContext>,
-  options: OpenAIToolOptions<HostContext> = {},
-): OpenAITool {
-  return toolFor(code, options);
 }
 
 /** The same operations for a set of tools. `handle` and `start` find the tool by the name in the call. */
@@ -85,8 +73,10 @@ export interface OpenAITools {
 }
 
 /**
- * The code tool together with every tool the model may call directly (`direct` of `codeMode`),
- * for the Responses and the Chat Completions API.
+ * The lockgate code tool for the OpenAI SDK, together with every tool the model may call directly
+ * (`direct` of `codeMode`), for the Responses and the Chat Completions API.
+ * A failed run never throws: the model receives text that starts with "Error:",
+ * with the line and the code around it.
  */
 export function openaiTools<HostContext = unknown>(
   code: CodeTool<HostContext>,

@@ -1,12 +1,19 @@
 import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import type { ToolMessage } from "@langchain/core/messages";
 import { describe } from "vitest";
-import { langchainTool, langchainTools } from "./langchain-tool.js";
+import { langchainTools } from "./langchain-tool.js";
+
+/** The code tool is the first of the tools an adapter returns. */
+function codeToolOf<Tool>(tools: Tool[]): Tool {
+  const [codeTool] = tools;
+  if (codeTool === undefined) throw new Error("The adapter returned no tools.");
+  return codeTool;
+}
 
 describe("called by a model, with a tool call", () => {
   describeAdapterConformance((code, options) => {
-    const tool = langchainTool(code, options);
     const tools = langchainTools(code, options);
+    const tool = codeToolOf(tools);
     return {
       toolNames: tools.map((each) => each.name),
       async callTool(name, input) {
@@ -37,8 +44,8 @@ describe("called by a model, with a tool call", () => {
 
 describe("called directly, with the input", () => {
   describeAdapterConformance((code, options) => {
-    const tool = langchainTool(code, options);
     const tools = langchainTools(code, options);
+    const tool = codeToolOf(tools);
     return {
       toolNames: tools.map((each) => each.name),
       async callTool(name, input) {

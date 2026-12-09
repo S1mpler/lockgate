@@ -6,7 +6,7 @@ import {
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { describe, expect, it } from "vitest";
-import { type LangChainToolOptions, langchainTool } from "./langchain-tool.js";
+import { type LangChainToolOptions, langchainTools } from "./langchain-tool.js";
 
 async function crm(options?: LangChainToolOptions) {
   const contexts: unknown[] = [];
@@ -26,7 +26,7 @@ async function crm(options?: LangChainToolOptions) {
     executor: fakeExecutor(),
     policy: defaultPolicy(),
   });
-  return { code, tool: langchainTool(code, options), contexts };
+  return { code, tool: codeToolOf(langchainTools(code, options)), contexts };
 }
 
 const FIND = { code: "return await codemode.crm.find({});" };
@@ -37,7 +37,14 @@ const toolCall = (args: Record<string, unknown>) => ({
   args,
 });
 
-describe("langchainTool", () => {
+/** The code tool is the first of the tools an adapter returns. */
+function codeToolOf<Tool>(tools: Tool[]): Tool {
+  const [codeTool] = tools;
+  if (codeTool === undefined) throw new Error("The adapter returned no tools.");
+  return codeTool;
+}
+
+describe("langchainTools", () => {
   it("is named after the code tool", async () => {
     const { code, tool } = await crm();
 

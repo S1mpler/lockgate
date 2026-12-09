@@ -1,5 +1,5 @@
 export type { AiSdkToolOptions } from "./ai-sdk-tool.js";
-export { aiSdkTool, aiSdkTools } from "./ai-sdk-tool.js";
+export { aiSdkTools } from "./ai-sdk-tool.js";
 export type {
   AiSdkResumeStep,
   AiSdkWaitingTool,

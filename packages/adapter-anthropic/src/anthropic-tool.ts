@@ -52,7 +52,8 @@ interface HandleOptions {
   signal?: AbortSignal;
 }
 
-export interface AnthropicTool {
+/** One tool in both forms. `anthropicTools` puts the tools together. */
+interface AnthropicTool {
   /** Goes into `tools` of `client.messages.create` when you write the loop yourself. */
   readonly definition: Anthropic.Tool;
   /**
@@ -95,18 +96,9 @@ export interface AnthropicTools {
   resume(waiting: WaitingCall, answer: Answer, options?: HandleOptions): Promise<AnthropicStep>;
 }
 
-/** The lockgate code tool for the Anthropic SDK, for a loop of your own or for the SDK's tool runner. *
- * @deprecated Use `anthropicTools`. It has the same operations for the code tool and the direct tools together.
- */
-export function anthropicTool<HostContext = unknown>(
-  code: CodeTool<HostContext>,
-  options: AnthropicToolOptions<HostContext> = {},
-): AnthropicTool {
-  return toolFor(code, options);
-}
-
 /**
- * The code tool together with every tool the model may call directly (`direct` of `codeMode`).
+ * The lockgate code tool for the Anthropic SDK, for a loop of your own or for the SDK's tool runner,
+ * together with every tool the model may call directly (`direct` of `codeMode`).
  * `handle` and `start` find the tool by the name in the `tool_use` block.
  */
 export function anthropicTools<HostContext = unknown>(

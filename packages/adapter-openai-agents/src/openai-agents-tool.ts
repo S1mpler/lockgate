@@ -39,27 +39,10 @@ type StrictParameters = {
 };
 
 /**
- * The lockgate code tool as a function tool for an agent of the OpenAI Agents SDK.
+ * The lockgate code tool as a function tool for an agent of the OpenAI Agents SDK, first in the
+ * array, together with every tool the model may call directly (`direct` of `codeMode`).
  * A failed run never throws: the model receives text that starts with "Error:",
  * with the line and the code around it. The SDK would replace a thrown error with a fixed sentence.
- *
- * @deprecated Use `openaiAgentsTools`. It returns the code tool and the direct tools as the array an agent takes.
- */
-export function openaiAgentsTool<Context = unknown, HostContext = unknown>(
-  code: CodeTool<HostContext>,
-  options: OpenAIAgentsToolOptions<Context, HostContext> = {},
-): FunctionTool<Context, StrictParameters, string> {
-  return tool<StrictParameters, Context, string>({
-    name: code.name,
-    description: code.description,
-    parameters: code.inputSchema as StrictParameters,
-    strict: true,
-    execute: executeThrough(code, options),
-  });
-}
-
-/**
- * The code tool together with every tool the model may call directly (`direct` of `codeMode`).
  * The direct tools are not strict, because the schemas of a host's tools need not fit strict mode.
  */
 export function openaiAgentsTools<Context = unknown, HostContext = unknown>(
@@ -75,7 +58,14 @@ export function openaiAgentsTools<Context = unknown, HostContext = unknown>(
       execute: executeThrough(directTool, options),
     }),
   );
-  return [openaiAgentsTool(code, options), ...direct];
+  const codeTool = tool<StrictParameters, Context, string>({
+    name: code.name,
+    description: code.description,
+    parameters: code.inputSchema as StrictParameters,
+    strict: true,
+    execute: executeThrough(code, options),
+  });
+  return [codeTool, ...direct];
 }
 
 /** The JSON schema form the Agents SDK takes for a function tool that is not strict. */

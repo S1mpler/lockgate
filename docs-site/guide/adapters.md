@@ -131,12 +131,6 @@ With `approve: "ask-client"`, the person at the client approves calls through
 MCP elicitation. With `approvePlan: "ask-client"`, they approve the whole plan of
 a script at once. [More](/packages/adapter-mcp)
 
-## One tool only
-
-`aiSdkTool`, `anthropicTool`, `openaiTool`, `openaiAgentsTool` and
-`langchainTool` return the code tool alone. They are deprecated: the functions
-above do the same and also carry the direct tools.
-
 ## Runnable examples
 
 Every adapter has a runnable example that gives a model the same billing API.

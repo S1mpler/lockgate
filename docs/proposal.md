@@ -125,7 +125,7 @@ The model never calls tools directly. It writes code, the sandbox runs it, and e
 
 ```typescript
 import { codeMode, createRegistry, defaultPolicy, defineTool } from "@forceps/lockgate";
-import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
+import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
 import { mcp } from "@forceps/lockgate/mcp";
 import { quickjs } from "@forceps/lockgate/quickjs";
 
@@ -146,7 +146,7 @@ const code = codeMode({
   onEvent: (event) => logger.debug(event),
 });
 
-await generateText({ model, tools: { code: aiSdkTool(code) }, prompt });
+await generateText({ model, tools: aiSdkTools(code), prompt });
 ```
 
 `code` is a plain object: a name, a description, an input schema and an `execute`

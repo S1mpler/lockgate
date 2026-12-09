@@ -40,8 +40,9 @@ still stood between that code tool and an agent that works:
 - **The plural function is the adapter's function.** `aiSdkTools`,
   `anthropicTools`, `openaiTools`, `openaiAgentsTools` and `langchainTools`
   return the code tool and the direct tools, so they fit with and without
-  `direct`. The singular functions are deprecated, not removed: hosts on 0.2 and
-  the example apps on the published package keep working. They go before 1.0.
+  `direct`. The singular functions are removed, with the types `AnthropicTool`
+  and `OpenAITool` of what they returned. Two functions that do the same are
+  cheapest to merge before 1.0.
 - **`close()` on the code tool, the registry and a tool source.** A `ToolSource`
   may have `close`. The registry closes every source that was added, once, and
   throws the first failure after it tried them all. `code.close()` calls it. The
@@ -49,6 +50,13 @@ still stood between that code tool and an agent that works:
 
 ## Consequences
 
+- Breaking for every host that calls a singular adapter function. It changes
+  `tools: { code: aiSdkTool(code) }` to `tools: aiSdkTools(code)`, a one-tool
+  array to the array the plural function returns, and for the Anthropic and
+  OpenAI SDKs `definition` to `definitions`, with the tool's name in each call
+  it hands to `handle` and `start`.
+- The three example apps install the published package, so they keep the
+  singular functions until they move to the release with this change.
 - `CodeTool` and `ToolRegistry` each have one more required method, `close`. A
   hand-written one must add it.
 - `code.close()` closes the sources of the registry it was given. Two code
