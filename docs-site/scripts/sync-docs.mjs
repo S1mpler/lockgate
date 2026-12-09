@@ -47,6 +47,7 @@ async function pagesToCopy() {
       `project/decisions/${file === "README.md" ? "index.md" : file}`,
     );
   }
+  pages.set("examples/README.md", "examples/index.md");
   pages.set("SECURITY.md", "project/security.md");
   pages.set("CONTRIBUTING.md", "project/contributing.md");
 
@@ -148,7 +149,7 @@ async function exists(path) {
 }
 
 async function clean() {
-  for (const folder of ["packages", "project", "api"]) {
+  for (const folder of ["packages", "project", "examples", "api"]) {
     await rm(join(site, folder), { recursive: true, force: true });
   }
 }

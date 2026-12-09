@@ -120,6 +120,32 @@ await server.connect(new StdioServerTransport());
 With `approve: "ask-client"`, the person at the client approves calls through
 MCP elicitation. [More](/packages/adapter-mcp)
 
+## With direct tools
+
+When `codeMode` gets [`direct`](/guide/direct-tools), use the plural function of
+your adapter. It returns the code tool and every direct tool, with the same
+options:
+
+| Single code tool         | Code tool and direct tools |
+| ------------------------ | -------------------------- |
+| `aiSdkTool(code)`        | `aiSdkTools(code)`         |
+| `anthropicTool(code)`    | `anthropicTools(code)`     |
+| `openaiTool(code)`       | `openaiTools(code)`        |
+| `openaiAgentsTool(code)` | `openaiAgentsTools(code)`  |
+| `langchainTool(code)`    | `langchainTools(code)`     |
+| `mcpServer(code)`        | `mcpServer(code)`          |
+
+```ts
+const tools = anthropicTools(code, { approve });
+
+await client.beta.messages.toolRunner({ model, max_tokens, tools: tools.runnables, messages });
+```
+
+## Runnable examples
+
+Every adapter has a runnable example that gives a model the same billing API.
+See [Runnable examples](/examples/).
+
 ## Another framework
 
 Write an adapter of your own on top of `code.execute` and `code.resume`, or

@@ -55,11 +55,19 @@ const guide: DefaultTheme.SidebarItem[] = [
     ],
   },
   {
+    text: "Large APIs",
+    items: [
+      { text: "Search mode", link: "/guide/search-mode" },
+      { text: "Direct tools", link: "/guide/direct-tools" },
+    ],
+  },
+  {
     text: "Integrations",
     items: [
       { text: "Agent frameworks", link: "/guide/adapters" },
       { text: "MCP servers as tools", link: "/guide/mcp" },
       { text: "Testing", link: "/guide/testing" },
+      { text: "Runnable examples", link: "/examples/" },
     ],
   },
   { text: "Packages", collapsed: true, items: packages },
@@ -72,6 +80,7 @@ const project: DefaultTheme.SidebarItem[] = [
       { text: "Proposal", link: "/project/proposal" },
       { text: "Architecture", link: "/project/architecture" },
       { text: "Roadmap", link: "/project/roadmap" },
+      { text: "Benchmarks", link: "/project/benchmarks" },
       { text: "Security", link: "/project/security" },
       { text: "Contributing", link: "/project/contributing" },
       { text: "Brand", link: "/project/brand" },
@@ -122,7 +131,7 @@ export default defineConfig({
     siteTitle: false,
 
     nav: [
-      { text: "Guide", link: "/guide/introduction", activeMatch: "^/(guide|packages)/" },
+      { text: "Guide", link: "/guide/introduction", activeMatch: "^/(guide|packages|examples)/" },
       { text: "API", link: "/api/", activeMatch: "^/api/" },
       { text: "Project", link: "/project/architecture", activeMatch: "^/project/" },
       {
@@ -137,6 +146,7 @@ export default defineConfig({
 
     sidebar: {
       "/guide/": guide,
+      "/examples/": guide,
       "/packages/": guide,
       "/project/": project,
       "/api/": [{ text: "API reference", link: "/api/", items: apiSidebar() }],

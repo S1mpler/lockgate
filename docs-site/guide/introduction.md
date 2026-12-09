@@ -48,9 +48,17 @@ The model receives one value: the list of names.
 
 ## When it helps
 
-For tasks that need many calls or much data, lockgate saves most of the input
-tokens and several model turns. A single lookup costs a little more, because the
-code tool's prompt is larger than one tool definition.
+For tasks that need many calls or much data, lockgate needs 93% to 96% fewer
+input tokens and two model turns instead of three or four in
+[the benchmarks](/project/benchmarks). A single lookup costs a little more,
+because the code tool's prompt is larger than one tool definition.
+
+Two options cover the rest:
+
+- **[Search mode](/guide/search-mode)** keeps the prompt small when you have
+  hundreds of tools.
+- **[Direct tools](/guide/direct-tools)** let the model make a single call
+  without writing a script.
 
 ## What it is not
 

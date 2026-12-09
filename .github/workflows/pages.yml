@@ -10,6 +10,7 @@ on:
       - packages/*/src/**
       - packages/*/README.md
       - packages/*/package.json
+      - examples/README.md
       - assets/brand/**
       - SECURITY.md
       - CONTRIBUTING.md
@@ -20,6 +21,7 @@ on:
       - docs-site/**
       - docs/**
       - packages/*/README.md
+      - examples/README.md
       - .github/workflows/pages.yml
   workflow_dispatch:
 

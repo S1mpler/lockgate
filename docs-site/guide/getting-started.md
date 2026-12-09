@@ -130,3 +130,6 @@ the journal.
 - [Tools and the registry](/guide/tools): effects, examples, host context.
 - [Policies and approvals](/guide/policies): pause a run for a human.
 - [MCP servers as tools](/guide/mcp): load the tools of any MCP server.
+- [Search mode](/guide/search-mode) and [direct tools](/guide/direct-tools): for
+  large APIs and single calls.
+- [Runnable examples](/examples/): one per adapter, on the same billing API.

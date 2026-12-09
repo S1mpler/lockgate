@@ -63,6 +63,10 @@ Every `CodeResult` carries its `journal`. Adapters hand every finished run to
 aiSdkTool(code, { onRun: (run) => auditLog.write(run.journal) });
 ```
 
+A [direct call](/guide/direct-tools) has a journal of the same format, with the
+executor `direct`. A call of `searchTools` in [search mode](/guide/search-mode)
+appears as a tool call like any other.
+
 The journal is plain JSON with a `formatVersion`. lockgate refuses to resume a
 journal with an unknown version.
 
