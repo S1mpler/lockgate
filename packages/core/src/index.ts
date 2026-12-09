@@ -12,6 +12,7 @@ export type {
   DirectTool,
   GateTool,
   PendingCall,
+  PlanOptions,
   RunOptions,
 } from "./code-mode/code-mode.js";
 export { codeMode, DEFAULT_LIMITS } from "./code-mode/code-mode.js";
@@ -51,6 +52,8 @@ export type { Journal, RunError, RunEvent, RunEventBody } from "./journal/events
 export { JOURNAL_FORMAT_VERSION } from "./journal/events.js";
 export type { EventListener } from "./journal/recorder.js";
 export type { JSONSchema, JSONSchemaObject, Json } from "./json.js";
+export type { Plan, PlannedChange, PlanResult } from "./plan/plan.js";
+export { APPROVED_PLAN } from "./plan/plan.js";
 export type { PolicyQuestion } from "./policy/check-policy.js";
 export { checkPolicy } from "./policy/check-policy.js";
 export type { DefaultPolicyOptions } from "./policy/default-policy.js";

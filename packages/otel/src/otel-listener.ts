@@ -113,6 +113,18 @@ export function otelListener(options: OtelListenerOptions = {}): EventListener {
         return endCall(event, event.callId);
       case "tool.failed":
         return endCall(event, event.callId, event.message);
+      case "tool.simulated":
+        calls.get(callKey(event, event.callId))?.setAttributes({
+          "lockgate.simulated": true,
+          ...valueAttribute("lockgate.output", event.output),
+        });
+        return endCall(event, event.callId);
+      case "plan.applied":
+        runs.get(event.runId)?.setAttributes({
+          "lockgate.plan.run_id": event.planRunId,
+          "lockgate.plan.changes": event.changes,
+        });
+        return;
       case "sandbox.log":
         runs.get(event.runId)?.addEvent(`console.${event.level}`, { message: event.message });
         return;
@@ -121,6 +133,12 @@ export function otelListener(options: OtelListenerOptions = {}): EventListener {
       case "run.completed":
         runs.get(event.runId)?.setAttributes(valueAttribute("lockgate.value", event.value));
         return endRun(event, "completed");
+      case "run.planned":
+        runs.get(event.runId)?.setAttributes({
+          "lockgate.planned_changes": event.changes.length,
+          ...valueAttribute("lockgate.value", event.value),
+        });
+        return endRun(event, "planned");
       case "run.failed":
         return endRun(event, "failed", event.error.message);
     }

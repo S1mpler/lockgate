@@ -23,6 +23,14 @@ export interface ToolDefinition<
     input: InferOutput<Input>,
     ctx: CallContext<HostContext>,
   ): InferInput<Output> | Promise<InferInput<Output>>;
+  /**
+   * What `invoke` would return, without making the change. A dry run (`code.plan`) calls it
+   * for a tool that writes, so the script can go on. Without it, the script gets `null`.
+   */
+  simulate?(
+    input: InferOutput<Input>,
+    ctx: CallContext<HostContext>,
+  ): InferInput<Output> | Promise<InferInput<Output>>;
 }
 
 /**
@@ -61,6 +69,12 @@ export function defineTool<
       const validated = await validate(definition.input, input);
       return definition.invoke(validated, ctx);
     },
+    ...(definition.simulate && {
+      async simulate(input: unknown, ctx: CallContext<HostContext>) {
+        const validated = await validate(definition.input, input);
+        return definition.simulate?.(validated, ctx);
+      },
+    }),
   };
 }
 

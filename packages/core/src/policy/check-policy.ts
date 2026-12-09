@@ -35,6 +35,7 @@ export function checkPolicy<HostContext = unknown>(
     {
       runId: "policy-check",
       callId,
+      idempotencyKey: `policy-check/${callId}`,
       signal: new AbortController().signal,
       context: question.context as HostContext,
     },

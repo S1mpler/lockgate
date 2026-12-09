@@ -153,3 +153,53 @@ be resumed only once; with several processes, pass `codeMode({ resumes })`
 backed by a shared store. Build `context` again at `resume` and check there that
 the person who answers may do so.
 :::
+
+## Dry runs and approved plans
+
+A script that changes many records would ask about each change. Instead, dry-run
+it first, show the person the whole plan, and approve it once:
+
+```ts
+const dryRun = await code.plan({ code: script }, { context: session });
+
+if (dryRun.status === "planned") {
+  // dryRun.plan.changes: every write the script would make, with its input
+  // and what the policy said about it. Nothing was written.
+  const yes = await askTheUser(dryRun.plan.changes);
+  if (yes) {
+    await code.execute({ code: script }, { context: session, approvedPlan: dryRun.plan });
+  }
+}
+```
+
+In a dry run, reads run for real and writes are simulated. A tool gives a
+preview of its result with `simulate`; without it, the script gets `null`. A
+denied call fails as in a real run and is not in the plan. A read that the
+policy would ask about fails the dry run, because a dry run asks nobody.
+
+A run with `approvedPlan` makes each planned change once without asking. The
+approval is for the exact call: the same tool with the same input. Anything
+else, such as a write whose input changed because the data changed since the
+dry run, goes through the policy as usual and may still ask. A plan never turns
+a denial into an allow. Pass `approvedPlan` again to `resume`.
+
+::: warning Keep the plan on your server
+A plan is plain JSON. Whoever can change it can change what is approved. Show
+the person the plan you keep, and pass that same plan to `execute`.
+:::
+
+## Idempotency keys
+
+Every call gets `ctx.idempotencyKey`, the run id and the call id. It stays the
+same when a resumed run makes the call again, for example when the process
+stopped after the call and before the journal was saved. Pass it to an API that
+drops repeated writes:
+
+```ts
+defineTool({
+  name: "billing.charge",
+  effects: "write",
+  // ...
+  invoke: (input, ctx) => stripe.charges.create(input, { idempotencyKey: ctx.idempotencyKey }),
+});
+```

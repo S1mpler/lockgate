@@ -6,6 +6,7 @@ import type { CallContext, ToolDescriptor } from "./descriptor.js";
 const ctx: CallContext<{ customerId: string }> = {
   runId: "run",
   callId: "call-1",
+  idempotencyKey: "run/call-1",
   signal: new AbortController().signal,
   context: { customerId: "c-7" },
 };

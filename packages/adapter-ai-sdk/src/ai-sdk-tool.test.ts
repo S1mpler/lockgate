@@ -56,6 +56,9 @@ function codeToolReturning(...results: CodeResult[]): Scripted {
         scripted.runOptions.push(options);
         return next();
       },
+      plan() {
+        throw new Error("The adapter does not dry-run scripts.");
+      },
     },
   };
   const next = () => {

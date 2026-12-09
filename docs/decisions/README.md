@@ -41,6 +41,7 @@ replaces it instead.
 | [0026](0026-search-mode.md)                           | Search mode: the script looks up the types it needs          |
 | [0027](0027-direct-tools.md)                          | Direct tools: one call without a script                      |
 | [0028](0028-developer-experience.md)                  | Typed host context, policy rules, repeated resume as failure |
+| [0029](0029-dry-runs-and-idempotency.md)              | Dry runs, approved plans and idempotency keys                |
 
 Template:
 

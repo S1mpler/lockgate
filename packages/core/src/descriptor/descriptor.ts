@@ -23,6 +23,11 @@ export interface ToolDescriptor {
   examples?: ToolExample[];
   /** Runs in the host, never in the sandbox. */
   invoke(input: unknown, ctx: CallContext): Promise<unknown>;
+  /**
+   * What the tool would return, without making its change. A dry run calls it instead of
+   * `invoke` for a tool that writes. Without it, a dry run gives the script `null`.
+   */
+  simulate?(input: unknown, ctx: CallContext): Promise<unknown>;
 }
 
 export interface ToolSource {
@@ -42,4 +47,10 @@ export interface CallContext<HostContext = unknown> {
   /** What the host passed to `execute`: session, tenant, user. Never enters the sandbox or the journal. */
   context: HostContext;
   traceContext?: TraceContext;
+  /**
+   * The same for this call every time it is made, also when a resumed run makes it again.
+   * Pass it to an API that deduplicates writes, such as an `Idempotency-Key` header,
+   * so a retried run does not make the same change twice.
+   */
+  idempotencyKey: string;
 }

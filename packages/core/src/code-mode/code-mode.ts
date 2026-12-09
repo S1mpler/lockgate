@@ -11,6 +11,7 @@ import {
 } from "../journal/recorder.js";
 import type { JSONSchema, Json } from "../json.js";
 import { toJson } from "../json.js";
+import { type Plan, PlanApprovals, type PlannedChange, type PlanResult } from "../plan/plan.js";
 import type { Answer, Policy } from "../policy/policy.js";
 import type { ToolRegistry } from "../registry/registry.js";
 import { API_NAME } from "../typegen/typings.js";
@@ -22,6 +23,7 @@ import { type Replay, replayOf } from "./replay.js";
 import { PROCESS_RESUME_LEDGER, type ResumeLedger } from "./resume-ledger.js";
 import { runProgram, runScript } from "./run-script.js";
 import { withSearchTool } from "./search-tools.js";
+import type { BridgeMode } from "./tool-bridge.js";
 
 /**
  * `HostContext` is what the host passes to each run as `context`: the user, the tenant, the session.
@@ -65,7 +67,16 @@ export interface RunOptions<HostContext = unknown> {
   context?: HostContext;
   signal?: AbortSignal;
   traceContext?: TraceContext;
+  /**
+   * A plan from `code.plan` that a person approved. Each change in it runs once without asking,
+   * when the policy would ask. A call that is not in the plan is decided by the policy as usual,
+   * and a denial stays a denial. Pass it again to `resume`.
+   */
+  approvedPlan?: Plan;
 }
+
+/** Per-run input for a dry run. */
+export type PlanOptions<HostContext = unknown> = Omit<RunOptions<HostContext>, "approvedPlan">;
 
 /** A tool call that waits for a human, with the question the policy asks about it. */
 export interface PendingCall extends ToolCall {
@@ -109,6 +120,12 @@ export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
   /** The tools the model may also call directly. Empty unless `codeMode` got `direct`. */
   readonly direct: readonly DirectTool<HostContext>[];
   execute(input: { code: string }, options?: RunOptions<HostContext>): Promise<CodeResult>;
+  /**
+   * Dry-runs a script: reads run, writes are simulated with the tool's `simulate`, and the
+   * writes are collected as a plan. Show the plan to a person, then `execute` the same script
+   * with `approvedPlan` to make exactly those changes without asking about each one.
+   */
+  plan(input: { code: string }, options?: PlanOptions<HostContext>): Promise<PlanResult>;
 }
 
 export const DEFAULT_LIMITS: RunLimits = {
@@ -161,14 +178,31 @@ export function codeMode<HostContext = unknown>(
     },
 
     execute({ code: script }, runOptions = {}) {
-      const recorder = newRecorder();
-      recorder.record({
-        type: "run.started",
+      const recorder = startScript(script);
+      const { approvedPlan } = runOptions;
+      if (approvedPlan !== undefined) {
+        recorder.record({
+          type: "plan.applied",
+          planRunId: approvedPlan.runId,
+          changes: approvedPlan.changes.length,
+        });
+      }
+      const mode = runMode(runOptions);
+      return runScript({ ...stages, code: script, recorder, replay: undefined, runOptions, mode });
+    },
+
+    async plan({ code: script }, runOptions = {}) {
+      const recorder = startScript(script);
+      const mode = { kind: "dry-run" } as const;
+      const result = await runScript({
+        ...stages,
         code: script,
-        executor: executor.name,
-        capabilities: executor.capabilities,
+        recorder,
+        replay: undefined,
+        runOptions,
+        mode,
       });
-      return runScript({ ...stages, code: script, recorder, replay: undefined, runOptions });
+      return planResultOf(result);
     },
 
     async resume(journal, answer, runOptions = {}) {
@@ -180,6 +214,17 @@ export function codeMode<HostContext = unknown>(
     },
   };
   return code;
+
+  function startScript(script: string): Recorder {
+    const recorder = newRecorder();
+    recorder.record({
+      type: "run.started",
+      code: script,
+      executor: executor.name,
+      capabilities: executor.capabilities,
+    });
+    return recorder;
+  }
 
   function directTool(tool: ToolDescriptor): DirectTool<HostContext> {
     return {
@@ -217,6 +262,7 @@ export function codeMode<HostContext = unknown>(
         recorder,
         replay,
         runOptions,
+        mode: runMode(runOptions),
         tooLarge: (size, limit) => tooLargeForDirectCall(request.tool, size, limit, NAME),
       },
       NO_PROGRAM,
@@ -232,8 +278,45 @@ export function codeMode<HostContext = unknown>(
       : undefined;
     return directRequest
       ? callDirectly(directRequest, recorder, replay, runOptions)
-      : runScript({ ...stages, code: replay.code, recorder, replay, runOptions });
+      : runScript({
+          ...stages,
+          code: replay.code,
+          recorder,
+          replay,
+          runOptions,
+          mode: runMode(runOptions),
+        });
   }
+}
+
+function runMode(runOptions: RunOptions<unknown>): BridgeMode {
+  const { approvedPlan } = runOptions;
+  return { kind: "run", approvals: approvedPlan && new PlanApprovals(approvedPlan) };
+}
+
+function planResultOf(result: CodeResult): PlanResult {
+  switch (result.status) {
+    case "failed":
+      return result;
+    case "suspended":
+      return {
+        status: "failed",
+        error: { message: "The dry run stopped for a person, and a dry run asks nobody." },
+        journal: result.journal,
+      };
+    case "completed":
+      return {
+        status: "planned",
+        value: result.value,
+        plan: { runId: result.journal.runId, changes: plannedChangesOf(result.journal) },
+        journal: result.journal,
+      };
+  }
+}
+
+function plannedChangesOf(journal: Journal): PlannedChange[] {
+  const planned = journal.events.findLast((event) => event.type === "run.planned");
+  return planned?.changes ?? [];
 }
 
 const NAME = "code";

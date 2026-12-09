@@ -7,6 +7,7 @@ import { decide } from "./policy.js";
 const ctx: CallContext = {
   runId: "run",
   callId: "call-1",
+  idempotencyKey: "run/call-1",
   signal: new AbortController().signal,
   context: undefined,
 };

@@ -41,11 +41,12 @@ ${rows.join("\n")}
 `;
 }
 
-type Outcome = "completed" | "failed" | "suspended" | "running";
+type Outcome = "completed" | "planned" | "failed" | "suspended" | "running";
 
 function outcomeOf(journal: Journal): Outcome {
   const last = journal.events.at(-1)?.type;
   if (last === "run.completed") return "completed";
+  if (last === "run.planned") return "planned";
   if (last === "run.failed") return "failed";
   if (last === "run.suspended") return "suspended";
   return "running";
@@ -64,6 +65,7 @@ function kindOf(event: RunEvent): "tool" | "policy" | "error" | "log" | "run" {
   switch (event.type) {
     case "tool.requested":
     case "tool.completed":
+    case "tool.simulated":
       return "tool";
     case "policy.decided":
       return event.decision.kind === "allow" ? "policy" : "error";
@@ -104,12 +106,18 @@ function summaryOf(event: RunEvent, toolOf: (callId: string) => string): string 
       return `${toolOf(event.callId)} in ${event.durationMs} ms`;
     case "tool.failed":
       return `${toolOf(event.callId)} in ${event.durationMs} ms: ${event.message}`;
+    case "tool.simulated":
+      return `${toolOf(event.callId)} simulated, not run`;
+    case "plan.applied":
+      return `applies plan ${event.planRunId}: ${event.changes} approved change(s)`;
     case "sandbox.log":
       return `console.${event.level}: ${event.message}`;
     case "run.suspended":
       return `${toolOf(event.callId)} waits for a human`;
     case "run.completed":
       return JSON.stringify(event.value);
+    case "run.planned":
+      return `${event.changes.length} planned change(s): ${event.changes.map((change) => change.tool).join(", ")}`;
     case "run.failed":
       return event.error.line === undefined
         ? event.error.message
@@ -143,7 +151,7 @@ body { font: 14px/1.5 system-ui, sans-serif; max-width: 960px; margin: 2rem auto
 h1 { font-size: 1.25rem; margin: 0; } h2 { font-size: 1rem; margin: 2rem 0 .5rem; }
 code, pre, .time, .type { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 .status { margin: .25rem 0 0; color: var(--muted); }
-.status-completed { color: var(--ok); } .status-failed { color: var(--bad); } .status-suspended { color: var(--wait); }
+.status-completed, .status-planned { color: var(--ok); } .status-failed { color: var(--bad); } .status-suspended { color: var(--wait); }
 pre { margin: 0; padding: .75rem; border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
 .script .line { display: block; } .script .number { display: inline-block; width: 2.5em; color: var(--muted); user-select: none; }
 .timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
