@@ -34,6 +34,7 @@
         <nav class="nav-links" id="site-menu" aria-label="Main">
           <a href="#why">Why</a>
           <a href="#features">Features</a>
+          <a href="#scale">Large APIs</a>
           <a href="#run">How it runs</a>
           <a href="#install">Integrate</a>
           <a href="docs/">Docs</a>
@@ -187,7 +188,7 @@
               <p class="compare-label">With lockgate</p>
               <p class="compare-count">1 <span>tool call passes through the model</span></p>
               <ol class="flow">
-                <li><span class="who">Model</span><span class="what">writes one script, calls <code>code</code></span></li>
+                <li><span class="who">Model</span><span class="what">writes one script for 60 customers, calls <code>code</code></span></li>
                 <li class="flow-sandbox">
                   <span class="who">Sandbox</span>
                   <span class="what">runs <code>crm.listCustomers</code> and <code>billing.listInvoices</code> &times; 40, checking each call against the policy</span>
@@ -305,6 +306,81 @@
         </div>
       </section>
 
+      <section class="section" id="scale">
+        <div class="container">
+          <div class="section-head reveal">
+            <h2>158 tools. A prompt of 2,000 tokens.</h2>
+            <p>
+              Search mode keeps a large API out of the prompt. Direct tools skip the script when one
+              call is enough.
+            </p>
+          </div>
+
+          <div class="scale reveal">
+            <article class="compare-card scale-card">
+              <div class="card-copy">
+                <p class="compare-label">api: "search"</p>
+                <h3>The model looks up what it needs.</h3>
+                <p>
+                  The prompt shows only the namespaces and <code>searchTools</code>. The model searches,
+                  reads the types that match, then writes its script. The type check still sees every
+                  tool.
+                </p>
+              </div>
+<pre class="scale-code"><code><span class="k">return await</span> codemode.<span class="f">searchTools</span>({ query: <span class="s">"overdue invoices"</span> });</code></pre>
+            </article>
+
+            <article class="compare-card scale-card">
+              <div class="card-copy">
+                <p class="compare-label">direct: ["billing"]</p>
+                <h3>One call, or a script. The model picks.</h3>
+                <p>
+                  The tools you choose sit next to the code tool. A direct call passes the same policy,
+                  lands in the same journal, and starts no sandbox.
+                </p>
+              </div>
+              <ol class="flow">
+                <li><span class="who">Lookup</span><span class="what">calls <code>billing_listInvoices</code></span></li>
+                <li class="flow-sandbox"><span class="who">Batch</span><span class="what">writes one script, calls <code>code</code></span></li>
+              </ol>
+            </article>
+
+            <figure class="compare-card scale-bench">
+              <figcaption>
+                <p class="compare-label">Benchmark &middot; 158 tools</p>
+                <h3>Remind every customer with overdue invoices</h3>
+                <p class="bench-note">Input tokens over all model turns. Lower is better.</p>
+              </figcaption>
+              <ul class="bench" aria-label="Input tokens by mode">
+                <li class="bench-row" style="--share: 100%">
+                  <span class="bench-mode">Classic tool calling</span>
+                  <span class="bench-bar bench-bar-heavy"></span>
+                  <span class="bench-value">65,877 <small>4 turns</small></span>
+                </li>
+                <li class="bench-row" style="--share: 49.8%">
+                  <span class="bench-mode">lockgate, full API</span>
+                  <span class="bench-bar bench-bar-mid"></span>
+                  <span class="bench-value">32,820 <small>2 turns</small></span>
+                </li>
+                <li class="bench-row" style="--share: 3.1%">
+                  <span class="bench-mode">lockgate, search mode</span>
+                  <span class="bench-bar"></span>
+                  <span class="bench-value">2,064 <small>3 turns</small></span>
+                </li>
+                <li class="bench-row" style="--share: 2.9%">
+                  <span class="bench-mode">search + direct billing tools</span>
+                  <span class="bench-bar"></span>
+                  <span class="bench-value">1,902 <small>2 turns</small></span>
+                </li>
+              </ul>
+              <a class="text-link" href="docs/project/benchmarks"
+                >All tasks and the method <span aria-hidden="true">&rarr;</span></a
+              >
+            </figure>
+          </div>
+        </div>
+      </section>
+
       <section class="section" id="run">
         <div class="container split">
           <div class="split-pin">
@@ -391,6 +467,7 @@
 <pre><code><span class="k">import</span> { codeMode, createRegistry, defaultPolicy, defineTool } <span class="k">from</span> <span class="s">"@forceps/lockgate"</span>;
 <span class="k">import</span> { mcp } <span class="k">from</span> <span class="s">"@forceps/lockgate/mcp"</span>;
 <span class="k">import</span> { quickjs } <span class="k">from</span> <span class="s">"@forceps/lockgate/quickjs"</span>;
+<span class="k">import</span> { z } <span class="k">from</span> <span class="s">"zod"</span>;
 
 <span class="k">const</span> getCustomer = <span class="f">defineTool</span>({
   name: <span class="s">"crm.getCustomer"</span>,
@@ -423,17 +500,22 @@
               </div>
               <div class="tab-panel" role="tabpanel" id="panel-ai-sdk" aria-labelledby="tab-ai-sdk">
 <pre><code><span class="k">import</span> { aiSdkTool } <span class="k">from</span> <span class="s">"@forceps/lockgate/ai-sdk"</span>;
+<span class="k">import</span> { <span class="f">generateText</span>, <span class="f">stepCountIs</span> } <span class="k">from</span> <span class="s">"ai"</span>;
+<span class="k">import</span> { code } <span class="k">from</span> <span class="s">"./code-tool"</span>;
 
 <span class="k">await</span> <span class="f">generateText</span>({
-  model,
+  model: <span class="s">"anthropic/claude-sonnet-5-5"</span>,
   prompt,
   tools: { code: <span class="f">aiSdkTool</span>(code) },
   stopWhen: <span class="f">stepCountIs</span>(<span class="n">10</span>),
 });</code></pre>
               </div>
               <div class="tab-panel" role="tabpanel" id="panel-anthropic" aria-labelledby="tab-anthropic" hidden>
-<pre><code><span class="k">import</span> { anthropicTool } <span class="k">from</span> <span class="s">"@forceps/lockgate/anthropic"</span>;
+<pre><code><span class="k">import</span> Anthropic <span class="k">from</span> <span class="s">"@anthropic-ai/sdk"</span>;
+<span class="k">import</span> { anthropicTool } <span class="k">from</span> <span class="s">"@forceps/lockgate/anthropic"</span>;
+<span class="k">import</span> { code } <span class="k">from</span> <span class="s">"./code-tool"</span>;
 
+<span class="k">const</span> client = <span class="k">new</span> <span class="f">Anthropic</span>();
 <span class="k">await</span> client.beta.messages.<span class="f">toolRunner</span>({
   model: <span class="s">"claude-opus-5-5"</span>,
   max_tokens: <span class="n">16000</span>,
@@ -443,16 +525,21 @@
               </div>
               <div class="tab-panel" role="tabpanel" id="panel-openai" aria-labelledby="tab-openai" hidden>
 <pre><code><span class="k">import</span> { openaiTool } <span class="k">from</span> <span class="s">"@forceps/lockgate/openai"</span>;
+<span class="k">import</span> OpenAI <span class="k">from</span> <span class="s">"openai"</span>;
+<span class="k">import</span> { code } <span class="k">from</span> <span class="s">"./code-tool"</span>;
 
+<span class="k">const</span> client = <span class="k">new</span> <span class="f">OpenAI</span>();
 <span class="k">const</span> tool = <span class="f">openaiTool</span>(code);
 <span class="k">const</span> response = <span class="k">await</span> client.responses.<span class="f">create</span>({
-  model, input, tools: [tool.responses.definition],
+  model: <span class="s">"gpt-5"</span>, input, tools: [tool.responses.definition],
 });
 <span class="k">const</span> calls = response.output.<span class="f">filter</span>((item) =&gt; item.type === <span class="s">"function_call"</span>);
 input = <span class="k">await</span> Promise.<span class="f">all</span>(calls.<span class="f">map</span>((call) =&gt; tool.responses.<span class="f">handle</span>(call)));</code></pre>
               </div>
               <div class="tab-panel" role="tabpanel" id="panel-agents" aria-labelledby="tab-agents" hidden>
 <pre><code><span class="k">import</span> { openaiAgentsTool } <span class="k">from</span> <span class="s">"@forceps/lockgate/openai-agents"</span>;
+<span class="k">import</span> { <span class="f">Agent</span>, <span class="f">run</span> } <span class="k">from</span> <span class="s">"@openai/agents"</span>;
+<span class="k">import</span> { code } <span class="k">from</span> <span class="s">"./code-tool"</span>;
 
 <span class="k">const</span> agent = <span class="k">new</span> <span class="f">Agent</span>({
   name: <span class="s">"Billing"</span>,
@@ -462,15 +549,19 @@ input = <span class="k">await</span> Promise.<span class="f">all</span>(calls.<s
               </div>
               <div class="tab-panel" role="tabpanel" id="panel-langchain" aria-labelledby="tab-langchain" hidden>
 <pre><code><span class="k">import</span> { langchainTool } <span class="k">from</span> <span class="s">"@forceps/lockgate/langchain"</span>;
+<span class="k">import</span> { <span class="f">createAgent</span> } <span class="k">from</span> <span class="s">"langchain"</span>;
+<span class="k">import</span> { code } <span class="k">from</span> <span class="s">"./code-tool"</span>;
 
 <span class="k">const</span> agent = <span class="f">createAgent</span>({ model, tools: [<span class="f">langchainTool</span>(code)] });
 <span class="k">await</span> agent.<span class="f">invoke</span>({ messages });</code></pre>
               </div>
               <div class="tab-panel" role="tabpanel" id="panel-mcp" aria-labelledby="tab-mcp" hidden>
 <pre><code><span class="k">import</span> { mcpServer } <span class="k">from</span> <span class="s">"@forceps/lockgate/mcp-server"</span>;
+<span class="k">import</span> { <span class="f">StdioServerTransport</span> } <span class="k">from</span> <span class="s">"@modelcontextprotocol/sdk/server/stdio.js"</span>;
+<span class="k">import</span> { code } <span class="k">from</span> <span class="s">"./code-tool"</span>;
 
 <span class="c">// Serve the code tool to Claude Code, Cursor or any MCP client.</span>
-<span class="k">await</span> <span class="f">mcpServer</span>(code).<span class="f">connect</span>(transport);</code></pre>
+<span class="k">await</span> <span class="f">mcpServer</span>(code).<span class="f">connect</span>(<span class="k">new</span> <span class="f">StdioServerTransport</span>());</code></pre>
               </div>
             </div>
           </div>
@@ -533,9 +624,11 @@ input = <span class="k">await</span> Promise.<span class="f">all</span>(calls.<s
           <div>
             <p class="footer-title">Docs</p>
             <a href="docs/guide/getting-started">Get started</a>
+            <a href="docs/examples/">Examples</a>
             <a href="docs/api/">API reference</a>
             <a href="docs/project/proposal">Proposal</a>
             <a href="docs/project/architecture">Architecture</a>
+            <a href="docs/project/benchmarks">Benchmarks</a>
             <a href="docs/project/decisions/">Decisions</a>
           </div>
           <div>

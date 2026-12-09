@@ -45,4 +45,12 @@ features:
     title: A journal of every run
     details: Code, tool calls, policy decisions and results are events you can log, audit and replay.
     link: /guide/events
+  - icon: "⌕"
+    title: Large APIs, small prompt
+    details: Search mode shows only the namespaces and a search function. With 158 tools a task costs about 2,000 input tokens.
+    link: /guide/search-mode
+  - icon: "→"
+    title: One call or a script
+    details: Direct tools sit next to the code tool. The model makes one call for a lookup and writes code for the rest.
+    link: /guide/direct-tools
 ---
