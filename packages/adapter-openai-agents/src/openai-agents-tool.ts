@@ -2,6 +2,7 @@ import {
   type Approve,
   type CodeTool,
   type FinishedRun,
+  type GateTool,
   type RunError,
   runToEnd,
 } from "@forceps/lockgate-core";
@@ -44,23 +45,52 @@ export function openaiAgentsTool<Context = unknown>(
     description: code.description,
     parameters: code.inputSchema as StrictParameters,
     strict: true,
-    async execute(input, runContext, details) {
-      const script = scriptIn(input);
-      if (script === undefined) return failure('The arguments need a "code" string.');
-      const hostContext = options.context ? options.context(runContext) : runContext?.context;
-      const run = await runToEnd(code, script, options.approve, {
-        ...(details?.signal && { signal: details.signal }),
-        ...(hostContext !== undefined && { context: hostContext }),
-      });
-      options.onRun?.(run);
-      return run.status === "completed" ? JSON.stringify(run.value) : failure(explain(run.error));
-    },
+    execute: executeThrough(code, options),
   });
 }
 
-function scriptIn(input: unknown): string | undefined {
-  const code = (input as { code?: unknown } | null)?.code;
-  return typeof code === "string" ? code : undefined;
+/**
+ * The code tool together with every tool the model may call directly (`direct` of `codeMode`).
+ * The direct tools are not strict, because the schemas of a host's tools need not fit strict mode.
+ */
+export function openaiAgentsTools<Context = unknown>(
+  code: CodeTool,
+  options: OpenAIAgentsToolOptions<Context> = {},
+): Array<FunctionTool<Context, StrictParameters | LooseParameters, string>> {
+  const direct = code.direct.map((directTool) =>
+    tool<LooseParameters, Context, string>({
+      name: directTool.name,
+      description: directTool.description,
+      parameters: directTool.inputSchema as LooseParameters,
+      strict: false,
+      execute: executeThrough(directTool, options),
+    }),
+  );
+  return [openaiAgentsTool(code, options), ...direct];
+}
+
+/** The JSON schema form the Agents SDK takes for a function tool that is not strict. */
+type LooseParameters = {
+  type: "object";
+  properties: Record<string, never>;
+  required: string[];
+  additionalProperties: true;
+};
+
+function executeThrough<Context>(gateTool: GateTool, options: OpenAIAgentsToolOptions<Context>) {
+  return async (
+    input: unknown,
+    runContext?: RunContext<Context>,
+    details?: { signal?: AbortSignal },
+  ): Promise<string> => {
+    const hostContext = options.context ? options.context(runContext) : runContext?.context;
+    const run = await runToEnd(gateTool, input, options.approve, {
+      ...(details?.signal && { signal: details.signal }),
+      ...(hostContext !== undefined && { context: hostContext }),
+    });
+    options.onRun?.(run);
+    return run.status === "completed" ? JSON.stringify(run.value) : failure(explain(run.error));
+  };
 }
 
 function failure(message: string): string {

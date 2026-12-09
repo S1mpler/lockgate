@@ -79,6 +79,46 @@ const code = codeMode({
 await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: stepCountIs(10) });
 ```
 
+Every adapter has a runnable example in [`examples/`](examples).
+
+## Does it save tokens?
+
+For tasks that need many calls or much data, yes: 93% to 96% fewer input tokens
+and two model turns instead of three or four in [the benchmarks](docs/benchmarks.md). A single lookup
+costs more, because the code tool's prompt is larger than one tool definition.
+[Direct tools](#one-call-or-a-script) let the model make that lookup without a script.
+
+## Large APIs
+
+With hundreds of tools, every type in the prompt costs tens of thousands of
+tokens on every turn. Search mode shows only the namespaces and a `searchTools`
+function; the model looks up the types it needs first:
+
+```ts
+const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy(), api: "search" });
+```
+
+## One call or a script
+
+A script pays off for several calls or much data. For one small call it is
+overhead. With `direct`, the model can also call the tools you choose directly,
+and it picks per task: a direct call for one lookup, code for the rest.
+
+```ts
+const code = codeMode({
+  registry,
+  executor: quickjs(),
+  policy: defaultPolicy(),
+  direct: ["billing"],
+});
+
+const tools = aiSdkTools(code); // code, billing_listInvoices, billing_sendReminder, ...
+```
+
+A direct call passes the same policy and is recorded in the same journal. It
+starts no sandbox, because no code runs. Together with search mode, the tools an
+agent uses most need no search turn. See [decision 0027](docs/decisions/0027-direct-tools.md).
+
 ## Packages
 
 | Package                                                                     | Version                                                                                                                                                      | Purpose                                                                                                |

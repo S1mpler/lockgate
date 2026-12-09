@@ -76,7 +76,7 @@ export function aiSdkWaitingTool(
       inputSchema: jsonSchema<{ code: string }>(code.inputSchema as JSONSchema7),
       async execute(input, call): Promise<Json | WaitingOutput> {
         const runOptions = runOptionsFor(call.toolCallId, call.abortSignal);
-        const step = await startCall(code, call.toolCallId, input.code, runOptions);
+        const step = await startCall(code, call.toolCallId, input, runOptions);
         if (step.status === "waiting") return { lockgateWaiting: step.waiting };
         options.onRun?.(step.run);
         if (step.run.status === "failed") throw new Error(explain(step.run.error));

@@ -53,7 +53,7 @@ describe("a call that waits for a human across requests", () => {
   it("stops at the first tool call that needs an answer and says which one", async () => {
     const { code, invoked } = await crmInANewProcess();
 
-    const waiting = waitingIn(await startCall(code, "call_7", SCRIPT));
+    const waiting = waitingIn(await startCall(code, "call_7", { code: SCRIPT }));
 
     expect(waiting.callId).toBe("call_7");
     expect(waiting.pending).toMatchObject({
@@ -68,14 +68,16 @@ describe("a call that waits for a human across requests", () => {
   it("finishes at once when nothing needs an answer", async () => {
     const { code } = await crmInANewProcess();
 
-    const step = await startCall(code, "call_7", "return await codemode.crm.find({});");
+    const step = await startCall(code, "call_7", { code: "return await codemode.crm.find({});" });
 
     expect(step).toMatchObject({ status: "done", run: { status: "completed", value: "crm.find" } });
   });
 
   it("resumes from storage in another process, one answer per request, without repeating tools", async () => {
     const first = await crmInANewProcess();
-    const afterStart = storedAndLoaded(waitingIn(await startCall(first.code, "call_7", SCRIPT)));
+    const afterStart = storedAndLoaded(
+      waitingIn(await startCall(first.code, "call_7", { code: SCRIPT })),
+    );
 
     const second = await crmInANewProcess();
     const afterFirstAnswer = storedAndLoaded(
@@ -103,7 +105,7 @@ describe("a call that waits for a human across requests", () => {
       try { await codemode.crm.archive({ id: "a" }); } catch (error) { return "refused: " + error.message; }
     `;
 
-    const waiting = waitingIn(await startCall(code, "call_7", script));
+    const waiting = waitingIn(await startCall(code, "call_7", { code: script }));
     const done = await resumeCall(code, waiting, { kind: "deny", reason: "Not this one." });
 
     expect(done).toMatchObject({

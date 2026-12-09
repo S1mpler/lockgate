@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/*.tsbuildinfo", "!assets", "!.changeset/*.md"]
+    "includes": ["**", "!**/dist", "!**/*.tsbuildinfo", "!assets", "!.changeset/*.md", "!.claude"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -112,6 +112,16 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["examples/**", "benchmarks/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
           }
         }
       }

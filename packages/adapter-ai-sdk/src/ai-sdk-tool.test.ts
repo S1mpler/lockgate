@@ -44,6 +44,8 @@ function codeToolReturning(...results: CodeResult[]): Scripted {
         required: ["code"],
       },
       typings: "declare const codemode: {};",
+      direct: [],
+      run: (input, options) => scripted.code.execute(input as { code: string }, options),
       async execute({ code }, options = {}) {
         scripted.scripts.push(code);
         scripted.runOptions.push(options);

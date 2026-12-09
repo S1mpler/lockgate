@@ -23,6 +23,13 @@ export interface AdapterUnderTest {
    * It may reject when `signal` aborts, if the framework does.
    */
   call(script: string, options?: { signal?: AbortSignal }): Promise<ModelReceives>;
+  /**
+   * The names of the tools your adapter gives the framework for the code tool
+   * together with its direct tools, the code tool first.
+   */
+  toolNames: string[];
+  /** Sends one call of the model to one of those tools, by name, and reports what the model receives. */
+  callTool(name: string, input: unknown): Promise<ModelReceives>;
   /** Releases what `connect` opened: a client, a server. */
   close?(): void | Promise<void>;
 }
@@ -141,6 +148,57 @@ export function describeAdapterConformance(connect: ConnectAdapter): void {
         value: expect.stringMatching(/^not archived: /),
       });
       expect(invoked).toEqual(["crm.find"]);
+    });
+  });
+
+  describe("the tools the model may call directly", () => {
+    it("are offered next to the code tool, by the names the model calls them", async () => {
+      const { adapter } = await adapterFor();
+
+      expect(adapter.toolNames).toEqual(["code", "crm_find", "crm_archive"]);
+    });
+
+    it("give the model the tool's result, and the host its run", async () => {
+      const runs: FinishedRun[] = [];
+      const { adapter, invoked, contexts } = await adapterFor({
+        context: () => ({ userId: "user_7" }),
+        onRun: (run) => runs.push(run),
+      });
+
+      const received = await adapter.callTool("crm_find", { id: "acme" });
+
+      expect(received).toEqual({ kind: "value", value: "crm.find done" });
+      expect(invoked).toEqual(["crm.find"]);
+      expect(contexts).toEqual([{ userId: "user_7" }]);
+      expect(runs.map((run) => run.status)).toEqual(["completed"]);
+    });
+
+    it("ask the host's approve like a call in a script, and run once when allowed", async () => {
+      const asked: Pick<ToolCall, "tool" | "input">[] = [];
+      const { adapter, invoked } = await adapterFor({
+        approve: ({ tool, input }) => {
+          asked.push({ tool, input });
+          return { kind: "allow" };
+        },
+      });
+
+      const received = await adapter.callTool("crm_archive", { id: "acme" });
+
+      expect(asked).toEqual([{ tool: "crm.archive", input: { id: "acme" } }]);
+      expect(received).toEqual({ kind: "value", value: "crm.archive done" });
+      expect(invoked).toEqual(["crm.archive"]);
+    });
+
+    it("are denied when they need a person and the host gave no approve", async () => {
+      const { adapter, invoked } = await adapterFor();
+
+      const received = await adapter.callTool("crm_archive", { id: "acme" });
+
+      expect(received).toMatchObject({
+        kind: "error",
+        message: expect.stringContaining("nobody to ask"),
+      });
+      expect(invoked).toEqual([]);
     });
   });
 

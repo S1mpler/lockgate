@@ -36,7 +36,7 @@ async function crm() {
 
 describe("runToEnd", () => {
   it("asks about each call that needs approval and returns the finished run", async () => {
-    const run = await runToEnd(await crm(), SCRIPT, (pending) =>
+    const run = await runToEnd(await crm(), { code: SCRIPT }, (pending) =>
       (pending.input as { id: string }).id === "a"
         ? { kind: "allow" }
         : { kind: "deny", reason: "Not b." },
@@ -49,7 +49,7 @@ describe("runToEnd", () => {
   });
 
   it("denies every such call when the host has nobody to ask", async () => {
-    const run = await runToEnd(await crm(), SCRIPT);
+    const run = await runToEnd(await crm(), { code: SCRIPT });
 
     expect(run).toMatchObject({
       status: "completed",

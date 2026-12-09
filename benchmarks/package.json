@@ -1,0 +1,14 @@
+{
+  "name": "lockgate-benchmarks",
+  "private": true,
+  "type": "module",
+  "description": "Counts the tokens and model turns a task costs with classic tool calling and with lockgate. Run `pnpm build` first.",
+  "scripts": {
+    "bench": "node run.ts"
+  },
+  "dependencies": {
+    "@forceps/lockgate": "workspace:*",
+    "js-tiktoken": "^1.0.21",
+    "zod": "^4.6.7"
+  }
+}
