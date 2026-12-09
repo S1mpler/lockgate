@@ -17,7 +17,12 @@ The CLI loads a module of yours that exports the code tool, as `default` or as
 export default codeMode({ registry, executor: quickjs(), policy });
 ```
 
-TypeScript modules need Node 23.6 or later, or a loader such as `tsx`.
+TypeScript modules need a Node that loads them, 23.6 or later, or a loader:
+`NODE_OPTIONS="--import tsx" npx lockgate …`. The CLI says so when it cannot
+import your module.
+
+After `typings` and `run`, the CLI closes the code tool, so a connection to an
+MCP server does not keep the process open.
 
 ## Start from a module that runs
 
@@ -25,9 +30,33 @@ TypeScript modules need Node 23.6 or later, or a loader such as `tsx`.
 npx lockgate init
 ```
 
-Writes `lockgate.config.ts` with one tool and a code tool, and prints the
-commands to try it. Give a file name to write somewhere else. A file that is
-already there is left as it is.
+Writes `lockgate.config.ts` with two tools, one that reads and one that writes,
+and a code tool, and prints the commands to try it. Give a file name to write
+somewhere else. A file that is already there is left as it is.
+
+```sh
+npx lockgate init --adapter ai-sdk
+```
+
+With `--adapter`, it also writes `lockgate.agent.ts` next to the tools: an agent
+that gives the code tool to a model through that adapter, asks you at the
+terminal before a write and prints each run. The adapters are `ai-sdk`,
+`anthropic`, `openai`, `openai-agents`, `langchain` and `mcp-server`. When the
+tools are already there, it keeps them and adds the agent.
+
+## An `approve` for the terminal
+
+`terminalApprove()` is the `approve` the `run` command uses, for an agent you
+run at a terminal during development:
+
+```ts
+import { terminalApprove } from "@forceps/lockgate-cli";
+
+aiSdkTools(code, { approve: terminalApprove() });
+```
+
+It asks one question at a time, with the tool, its input and the rule that
+asked. Without a terminal, the answer is no. `@forceps/lockgate` exports it too.
 
 ## See what the model sees
 

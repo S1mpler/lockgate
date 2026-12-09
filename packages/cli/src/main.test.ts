@@ -98,6 +98,133 @@ describe("lockgate init", () => {
   });
 });
 
+describe("lockgate init --adapter", () => {
+  it("writes the tools and an agent that imports them, and says what to install and run", async () => {
+    const { io, out, files } = await terminal();
+
+    expect(await main(["init", "--adapter", "ai-sdk"], io)).toBe(0);
+
+    expect([...files.keys()]).toEqual(["lockgate.config.ts", "lockgate.agent.ts"]);
+    expect(files.get("lockgate.agent.ts")).toContain(
+      'import createCodeTool from "./lockgate.config.ts";',
+    );
+    expect(files.get("lockgate.agent.ts")).toContain("approve: terminalApprove()");
+    const text = out.join("\n");
+    expect(text).toContain("npm install @forceps/lockgate zod ai");
+    expect(text).toContain("It needs AI_GATEWAY_API_KEY:\n  node lockgate.agent.ts");
+  });
+
+  it("puts the agent next to the tools", async () => {
+    const { io, files } = await terminal();
+
+    await main(["init", "agent/tools.ts", "--adapter", "anthropic"], io);
+
+    expect([...files.keys()]).toEqual(["agent/tools.ts", "agent/lockgate.agent.ts"]);
+    expect(files.get("agent/lockgate.agent.ts")).toContain('from "./tools.ts";');
+  });
+
+  it("keeps the tools that are already there and adds the agent", async () => {
+    const { io, out, files } = await terminal();
+    files.set("lockgate.config.ts", "mine");
+
+    expect(await main(["init", "--adapter", "openai"], io)).toBe(0);
+
+    expect(files.get("lockgate.config.ts")).toBe("mine");
+    expect(files.has("lockgate.agent.ts")).toBe(true);
+    expect(out.join("\n")).toContain("lockgate.config.ts was already there and is unchanged.");
+  });
+
+  it("leaves an agent that is already there as it is", async () => {
+    const { io, err, files } = await terminal();
+    files.set("lockgate.agent.ts", "mine");
+
+    expect(await main(["init", "--adapter", "openai"], io)).toBe(2);
+
+    expect([...files.entries()]).toEqual([["lockgate.agent.ts", "mine"]]);
+    expect(err.join("\n")).toContain("lockgate.agent.ts is already there.");
+  });
+
+  it("names the adapters when it does not know the one given", async () => {
+    const { io, err, files } = await terminal();
+
+    expect(await main(["init", "--adapter", "vercel"], io)).toBe(2);
+
+    expect(files.size).toBe(0);
+    expect(err.join("\n")).toContain(
+      'No adapter "vercel". Give one of: ai-sdk, anthropic, openai, openai-agents, langchain, mcp-server.',
+    );
+  });
+
+  it("tells an MCP server's author to add it to a client, since it calls no model", async () => {
+    const { io, out } = await terminal();
+
+    await main(["init", "--adapter", "mcp-server"], io);
+
+    expect(out.join("\n")).toContain("Then add the server to an MCP client.");
+  });
+});
+
+describe("a module this Node cannot import", () => {
+  it("says how to load TypeScript instead of failing with Node's error", async () => {
+    const { io, err } = await terminal();
+    io.importModule = async () => {
+      throw Object.assign(new TypeError('Unknown file extension ".ts"'), {
+        code: "ERR_UNKNOWN_FILE_EXTENSION",
+      });
+    };
+
+    expect(await main(["typings", "lockgate.config.ts"], io)).toBe(2);
+    expect(err.join("\n")).toContain(
+      "This Node cannot import lockgate.config.ts: it does not load TypeScript. Use Node 23.6 or later, or a loader:",
+    );
+  });
+
+  it("passes on every other failure of the module", async () => {
+    const { io } = await terminal();
+    io.importModule = async () => {
+      throw new Error("the module threw");
+    };
+
+    await expect(main(["typings", "lockgate.config.ts"], io)).rejects.toThrow("the module threw");
+  });
+});
+
+describe("closing the code tool", () => {
+  async function hostWithASource() {
+    const closed: string[] = [];
+    const code = codeMode({
+      registry: await createRegistry([
+        {
+          name: "crm",
+          load: async () => [],
+          close: async () => {
+            closed.push("crm");
+          },
+        },
+      ]),
+      executor: fakeExecutor(),
+      policy: defaultPolicy(),
+    });
+    return { closed, ...(await terminal({ exports: { default: code } })) };
+  }
+
+  it("closes the tool sources after typings", async () => {
+    const { io, closed } = await hostWithASource();
+
+    await main(["typings", "host.ts"], io);
+
+    expect(closed).toEqual(["crm"]);
+  });
+
+  it("closes the tool sources after a run, also one that fails", async () => {
+    const { io, closed } = await hostWithASource();
+
+    expect(await main(["run", "host.ts", "--code", "throw new Error('no');"], io)).toBe(1);
+
+    expect(closed).toEqual(["crm"]);
+  });
+});
+
 describe("lockgate typings", () => {
   it("prints the prompt, the typings and their size", async () => {
     const { io, out } = await terminal();

@@ -8,7 +8,7 @@ import type {
 } from "@forceps/lockgate-core";
 import type { ToolExecutionOptions } from "ai";
 import { describe, expect, it } from "vitest";
-import { type AiSdkToolOptions, aiSdkTool } from "./ai-sdk-tool.js";
+import { type AiSdkToolOptions, aiSdkTools } from "./ai-sdk-tool.js";
 
 const journal: Journal = { formatVersion: 1, runId: "run-1", events: [] };
 
@@ -47,6 +47,7 @@ function codeToolReturning(...results: CodeResult[]): Scripted {
       typings: "declare const codemode: {};",
       direct: [],
       untypedTools: [],
+      close: async () => {},
       run: (input, options) => scripted.code.execute(input as { code: string }, options),
       async execute({ code }, options = {}) {
         scripted.scripts.push(code);
@@ -80,19 +81,19 @@ const toolCall = {
 } as unknown as ToolExecutionOptions<unknown>;
 
 function call(code: CodeTool, options?: AiSdkToolOptions, script = "return 1;") {
-  const execute = aiSdkTool(code, options).execute;
+  const execute = aiSdkTools(code, options).code?.execute;
   if (execute === undefined) throw new Error("The tool has no execute function.");
   return execute({ code: script }, toolCall);
 }
 
-describe("aiSdkTool", () => {
+describe("aiSdkTools", () => {
   it("shows the model lockgate's prompt and input schema", () => {
     const { code } = codeToolReturning();
 
-    const tool = aiSdkTool(code);
+    const tool = aiSdkTools(code).code;
 
-    expect(tool.description).toBe("Run code against the tools.");
-    expect(tool.inputSchema).toMatchObject({ jsonSchema: code.inputSchema });
+    expect(tool?.description).toBe("Run code against the tools.");
+    expect(tool?.inputSchema).toMatchObject({ jsonSchema: code.inputSchema });
   });
 
   it("returns the script's value", async () => {
@@ -163,9 +164,9 @@ describe("aiSdkTool", () => {
       { status: "completed", value: null, journal },
     );
     const { signal } = new AbortController();
-    const execute = aiSdkTool(scripted.code, {
+    const execute = aiSdkTools(scripted.code, {
       context: (sdkCall) => ({ user: "ada", toolCallId: sdkCall.toolCallId }),
-    }).execute;
+    }).code?.execute;
 
     await execute?.({ code: "return null;" }, { ...toolCall, abortSignal: signal });
 

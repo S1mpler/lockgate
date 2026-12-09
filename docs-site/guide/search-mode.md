@@ -8,12 +8,7 @@ Search mode keeps the prompt small. It shows only the namespaces, how many
 tools each has, and one function to look up the rest.
 
 ```ts
-const code = codeMode({
-  registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
-  api: "search",
-});
+const code = await codeTool({ tools, api: "search" });
 ```
 
 ## How a run goes

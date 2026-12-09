@@ -19,10 +19,11 @@ export async function typingsCommand(io: CliIo, modulePath: string): Promise<num
       ...untypedOutputs(code.untypedTools ?? []),
     ].join("\n"),
   );
+  await code.close?.();
   return EXIT.ok;
 }
 
-/** `untypedTools` is missing on a code tool made by an older core. */
+/** `untypedTools` is missing on a code tool made by an older core, and so is `close`. */
 function untypedOutputs(tools: readonly string[]): string[] {
   if (tools.length === 0) return [];
   return [

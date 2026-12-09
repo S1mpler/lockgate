@@ -1,10 +1,10 @@
 # MCP servers as tools
 
-`mcp()` loads the tools of an MCP server into the registry. The model then calls
+`mcp()` loads the tools of an MCP server. The model then calls
 them as typed functions inside one script, instead of one tool call each.
 
 ```ts
-import { createRegistry } from "@forceps/lockgate";
+import { codeTool } from "@forceps/lockgate";
 import { mcp } from "@forceps/lockgate/mcp";
 
 const crm = mcp("https://crm.example.com/mcp", {
@@ -12,8 +12,8 @@ const crm = mcp("https://crm.example.com/mcp", {
   effects: { "list-customers": "read", "get-customer": "read" },
 });
 
-const registry = await createRegistry([crm]);
-// on shutdown: await crm.close();
+const code = await codeTool({ tools: [crm] });
+// on shutdown: await code.close();
 ```
 
 The token stays in your process. The script never sees it.

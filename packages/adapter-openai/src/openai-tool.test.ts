@@ -6,7 +6,7 @@ import {
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { describe, expect, it } from "vitest";
-import { openaiTool } from "./openai-tool.js";
+import { openaiTools } from "./openai-tool.js";
 import type { OpenAIToolOptions } from "./run-call.js";
 
 const ARCHIVE_OR_EXPLAIN = `
@@ -37,31 +37,34 @@ async function crm(options?: OpenAIToolOptions) {
     executor: fakeExecutor(),
     policy: defaultPolicy(),
   });
-  return { code, tool: openaiTool(code, options), invoked, contexts };
+  return { code, tools: openaiTools(code, options), invoked, contexts };
 }
 
 const responsesCall = (code: string) => ({
   call_id: "call_1",
+  name: "code",
   arguments: JSON.stringify({ code }),
 });
 
-describe("openaiTool for the Responses API", () => {
+describe("openaiTools for the Responses API", () => {
   it("defines a function tool with lockgate's prompt and input schema", async () => {
-    const { code, tool } = await crm();
+    const { code, tools } = await crm();
 
-    expect(tool.responses.definition).toEqual({
-      type: "function",
-      name: "code",
-      description: code.description,
-      parameters: code.inputSchema,
-      strict: false,
-    });
+    expect(tools.responses.definitions).toEqual([
+      {
+        type: "function",
+        name: "code",
+        description: code.description,
+        parameters: code.inputSchema,
+        strict: false,
+      },
+    ]);
   });
 
   it("returns the script's value as the output of the same call", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    const output = await tool.responses.handle(
+    const output = await tools.responses.handle(
       responsesCall("return { found: await codemode.crm.find({}) };"),
     );
 
@@ -73,9 +76,9 @@ describe("openaiTool for the Responses API", () => {
   });
 
   it("returns a failed run as text that starts with Error and shows the line", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    const { output } = await tool.responses.handle(
+    const { output } = await tools.responses.handle(
       responsesCall("const a = 1;\nreturn missing + a;"),
     );
 
@@ -88,50 +91,54 @@ describe("openaiTool for the Responses API", () => {
     ["JSON without code", "{}", 'Error: The input needs a "code" string.'],
     ["JSON null", "null", 'Error: The input needs a "code" string.'],
   ])("returns an error for arguments that are %s", async (_name, args, error) => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    const { output } = await tool.responses.handle({ call_id: "call_1", arguments: args });
+    const { output } = await tools.responses.handle({
+      call_id: "call_1",
+      name: "code",
+      arguments: args,
+    });
 
     expect(output).toBe(error);
   });
 
   it("denies a call that needs approval when the host has nobody to ask", async () => {
-    const { tool, invoked } = await crm();
+    const { tools, invoked } = await crm();
 
-    const { output } = await tool.responses.handle(responsesCall(ARCHIVE_OR_EXPLAIN));
+    const { output } = await tools.responses.handle(responsesCall(ARCHIVE_OR_EXPLAIN));
 
     expect(output).toContain("nobody to ask");
     expect(invoked).toEqual([]);
   });
 
   it("runs the call after the host approves it", async () => {
-    const { tool } = await crm({ approve: () => ({ kind: "allow" }) });
+    const { tools } = await crm({ approve: () => ({ kind: "allow" }) });
 
-    const { output } = await tool.responses.handle(responsesCall(ARCHIVE_OR_EXPLAIN));
+    const { output } = await tools.responses.handle(responsesCall(ARCHIVE_OR_EXPLAIN));
 
     expect(output).toBe('"crm.archive done"');
   });
 
   it("gives the host's context to the tools and every finished run to onRun", async () => {
     const statuses: string[] = [];
-    const { tool, contexts } = await crm({
+    const { tools, contexts } = await crm({
       context: (call) => ({ callId: call.id }),
       onRun: (run) => statuses.push(run.status),
     });
 
-    await tool.responses.handle(responsesCall("return await codemode.crm.find({});"));
-    await tool.responses.handle(responsesCall("throw new Error('boom');"));
+    await tools.responses.handle(responsesCall("return await codemode.crm.find({});"));
+    await tools.responses.handle(responsesCall("throw new Error('boom');"));
 
     expect(contexts).toEqual([{ callId: "call_1" }]);
     expect(statuses).toEqual(["completed", "failed"]);
   });
 
   it("fails the run when the host aborts", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
     const controller = new AbortController();
     controller.abort();
 
-    const { output } = await tool.responses.handle(responsesCall("await new Promise(() => {});"), {
+    const { output } = await tools.responses.handle(responsesCall("await new Promise(() => {});"), {
       signal: controller.signal,
     });
 
@@ -139,7 +146,7 @@ describe("openaiTool for the Responses API", () => {
   });
 });
 
-describe("openaiTool for the Chat Completions API", () => {
+describe("openaiTools for the Chat Completions API", () => {
   const toolCall = (code: string) => ({
     id: "call_9",
     type: "function" as const,
@@ -147,42 +154,44 @@ describe("openaiTool for the Chat Completions API", () => {
   });
 
   it("defines a function tool with lockgate's prompt and input schema", async () => {
-    const { code, tool } = await crm();
+    const { code, tools } = await crm();
 
-    expect(tool.chat.definition).toEqual({
-      type: "function",
-      function: { name: "code", description: code.description, parameters: code.inputSchema },
-    });
+    expect(tools.chat.definitions).toEqual([
+      {
+        type: "function",
+        function: { name: "code", description: code.description, parameters: code.inputSchema },
+      },
+    ]);
   });
 
   it("returns the script's value as a tool message for the same call", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    const message = await tool.chat.handle(toolCall("return await codemode.crm.find({});"));
+    const message = await tools.chat.handle(toolCall("return await codemode.crm.find({});"));
 
     expect(message).toEqual({ role: "tool", tool_call_id: "call_9", content: '"crm.find done"' });
   });
 
   it("returns a failed run as text that starts with Error", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    const message = await tool.chat.handle(toolCall("throw new Error('boom');"));
+    const message = await tools.chat.handle(toolCall("throw new Error('boom');"));
 
     expect(message.content).toMatch(/^Error: .*boom/);
   });
 });
 
-describe("openaiTool, with approval in a later request", () => {
+describe("openaiTools, with approval in a later request", () => {
   const stored = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
   it("stops a Responses call at the tool that needs a person, then finishes in another process", async () => {
     const first = await crm();
-    const step = await first.tool.responses.start(responsesCall(ARCHIVE_OR_EXPLAIN));
+    const step = await first.tools.responses.start(responsesCall(ARCHIVE_OR_EXPLAIN));
     if (step.status !== "waiting") throw new Error("Expected a waiting call.");
     expect(step.waiting).toMatchObject({ callId: "call_1", pending: { tool: "crm.archive" } });
 
     const second = await crm();
-    const done = await second.tool.responses.resume(stored(step.waiting), { kind: "allow" });
+    const done = await second.tools.responses.resume(stored(step.waiting), { kind: "allow" });
 
     expect(done).toEqual({
       status: "done",
@@ -192,15 +201,15 @@ describe("openaiTool, with approval in a later request", () => {
   });
 
   it("does the same for a Chat Completions tool call", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
     const toolCall = {
       id: "call_9",
-      function: { arguments: JSON.stringify({ code: ARCHIVE_OR_EXPLAIN }) },
+      function: { name: "code", arguments: JSON.stringify({ code: ARCHIVE_OR_EXPLAIN }) },
     };
 
-    const step = await tool.chat.start(toolCall);
+    const step = await tools.chat.start(toolCall);
     if (step.status !== "waiting") throw new Error("Expected a waiting call.");
-    const done = await tool.chat.resume(stored(step.waiting), {
+    const done = await tools.chat.resume(stored(step.waiting), {
       kind: "deny",
       reason: "Not today.",
     });
@@ -216,13 +225,15 @@ describe("openaiTool, with approval in a later request", () => {
   });
 
   it("finishes at once when nothing needs a person, and reports bad arguments", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    expect(await tool.responses.start(responsesCall("return 1;"))).toMatchObject({
+    expect(await tools.responses.start(responsesCall("return 1;"))).toMatchObject({
       status: "done",
       output: { output: "1" },
     });
-    expect(await tool.responses.start({ call_id: "call_1", arguments: "{" })).toMatchObject({
+    expect(
+      await tools.responses.start({ call_id: "call_1", name: "code", arguments: "{" }),
+    ).toMatchObject({
       status: "done",
       output: { output: expect.stringMatching(/^Error: /) },
     });

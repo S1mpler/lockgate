@@ -29,20 +29,11 @@ export interface AiSdkToolOptions<HostContext = unknown> {
 }
 
 /**
- * The lockgate code tool as a Vercel AI SDK tool.
+ * The lockgate code tool as a Vercel AI SDK tool, under its name `code`, together with every tool
+ * the model may call directly (`direct` of `codeMode`), keyed by the names the model calls them by.
+ * Give it as `tools`, or spread it into them.
  * A completed run returns the script's value. A failed run throws,
  * so the model receives the error with its line and can fix the script.
- */
-export function aiSdkTool<HostContext = unknown>(
-  code: CodeTool<HostContext>,
-  options: AiSdkToolOptions<HostContext> = {},
-): Tool<{ code: string }, Json> {
-  return toolFor<{ code: string }, HostContext>(code, options);
-}
-
-/**
- * The code tool together with every tool the model may call directly (`direct` of `codeMode`),
- * keyed by the names the model calls them by. Spread it into `tools`.
  */
 export function aiSdkTools<HostContext = unknown>(
   code: CodeTool<HostContext>,

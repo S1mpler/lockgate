@@ -12,7 +12,7 @@ const crm = mcp("https://crm.example.com/mcp", {
 });
 
 const registry = await createRegistry([crm]);
-// later: await crm.close();
+// later: await crm.close(), or close() of the registry or the code tool
 ```
 
 The token stays in your process. The script never sees it.

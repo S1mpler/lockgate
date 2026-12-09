@@ -3,12 +3,12 @@
 The lockgate code tool for the [OpenAI SDK](https://github.com/openai/openai-node).
 
 ```ts
-import { openaiTool } from "@forceps/lockgate-adapter-openai";
+import { openaiTools } from "@forceps/lockgate-adapter-openai";
 
-const codeTool = openaiTool(code);
+const tools = openaiTools(code);
 ```
 
-`code` is what `codeMode()` returns. `codeTool` serves both of OpenAI's APIs.
+`code` is what `codeMode()` returns. `tools` serves both of OpenAI's APIs. With [`direct`](https://s1mpler.github.io/lockgate/docs/guide/direct-tools), the tools the model may call directly come with it.
 The package needs `openai` version 7. It only uses the SDK's types, so it adds no
 code of the SDK to your bundle.
 
@@ -21,7 +21,7 @@ let previousResponseId: string | undefined;
 while (true) {
   const response = await client.responses.create({
     model,
-    tools: [codeTool.responses.definition],
+    tools: tools.responses.definitions,
     input,
     ...(previousResponseId && { previous_response_id: previousResponseId }),
   });
@@ -29,7 +29,7 @@ while (true) {
   const calls = response.output.filter((item) => item.type === "function_call");
   if (calls.length === 0) break;
 
-  input = await Promise.all(calls.map((call) => codeTool.responses.handle(call)));
+  input = await Promise.all(calls.map((call) => tools.responses.handle(call)));
   previousResponseId = response.id;
 }
 ```
@@ -41,14 +41,14 @@ while (true) {
 ```ts
 const completion = await client.chat.completions.create({
   model,
-  tools: [codeTool.chat.definition],
+  tools: tools.chat.definitions,
   messages,
 });
 
 const message = completion.choices[0].message;
 messages.push(message);
 for (const toolCall of message.tool_calls ?? []) {
-  if (toolCall.type === "function") messages.push(await codeTool.chat.handle(toolCall));
+  if (toolCall.type === "function") messages.push(await tools.chat.handle(toolCall));
 }
 ```
 
@@ -68,7 +68,7 @@ for (const toolCall of message.tool_calls ?? []) {
 ## Approvals, host context and run logs
 
 ```ts
-openaiTool(code, {
+openaiTools(code, {
   approve: async (pending) =>
     (await askTheUser(pending)) ? { kind: "allow" } : { kind: "deny", reason: "The user said no." },
   context: () => ({ userId: session.userId }),
@@ -88,7 +88,7 @@ person often answers in a later request. Use `start` and `resume` for that.
 Both `responses` and `chat` have them:
 
 ```ts
-const step = await codeTool.responses.start(call);
+const step = await tools.responses.start(call);
 if (step.status === "waiting") {
   await db.save(step.waiting); // plain JSON
   return showToThePerson(step.waiting.pending); // the tool, its input, its effect
@@ -99,7 +99,7 @@ input.push(step.output);
 In the request that brings the answer:
 
 ```ts
-const step = await codeTool.responses.resume(await db.take(id), { kind: "allow" });
+const step = await tools.responses.resume(await db.take(id), { kind: "allow" });
 ```
 
 `resume` returns the output for the API, or `waiting` again when the script

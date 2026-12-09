@@ -654,3 +654,29 @@ describe("untypedTools", () => {
     expect(code.untypedTools).toEqual(["crm.find"]);
   });
 });
+
+describe("close", () => {
+  it("closes the sources of the registry, in search mode too", async () => {
+    for (const api of ["full", "search"] as const) {
+      let closed = 0;
+      const code = codeMode({
+        registry: await createRegistry([
+          {
+            name: "crm",
+            load: async () => [],
+            close: async () => {
+              closed += 1;
+            },
+          },
+        ]),
+        executor: unsafeInProcessExecutor(),
+        policy: defaultPolicy(),
+        api,
+      });
+
+      await code.close();
+
+      expect(closed).toBe(1);
+    }
+  });
+});

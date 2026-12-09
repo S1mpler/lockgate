@@ -9,8 +9,10 @@ network, no file system and no host objects. The only way out is a
 ```ts
 import { quickjs } from "@forceps/lockgate/quickjs";
 
-const code = codeMode({ registry, executor: quickjs(), policy });
+const code = await codeTool({ tools, executor: quickjs() });
 ```
+
+It is the default of `codeTool`, so you can leave `executor` out.
 
 It runs [QuickJS](https://bellard.org/quickjs/) compiled to WebAssembly in your
 process. A run starts in about 2 ms. Every run gets its own WebAssembly
@@ -35,12 +37,7 @@ a worker. Read the full [threat model](/packages/executor-quickjs#threat-model).
 Every run has limits. Pass the ones you want to change:
 
 ```ts
-codeMode({
-  registry,
-  executor: quickjs(),
-  policy,
-  limits: { timeoutMs: 10_000, maxToolCalls: 20 },
-});
+codeTool({ tools, limits: { timeoutMs: 10_000, maxToolCalls: 20 } });
 ```
 
 | Limit                | Default | What it stops                                     |
@@ -71,9 +68,8 @@ explicitly:
 
 ```ts
 import { plainJavaScript } from "@forceps/lockgate";
-import { typescript } from "@forceps/lockgate/compiler";
 
-codeMode({ registry, executor, policy, compiler: typescript() }); // or plainJavaScript()
+codeTool({ tools, compiler: plainJavaScript() }); // the default is typescript()
 ```
 
 ## Your own executor

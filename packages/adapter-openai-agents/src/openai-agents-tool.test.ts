@@ -7,7 +7,7 @@ import {
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { RunContext } from "@openai/agents";
 import { describe, expect, it } from "vitest";
-import { type OpenAIAgentsToolOptions, openaiAgentsTool } from "./openai-agents-tool.js";
+import { type OpenAIAgentsToolOptions, openaiAgentsTools } from "./openai-agents-tool.js";
 
 interface Session {
   userId: string;
@@ -31,12 +31,19 @@ async function crm(options?: OpenAIAgentsToolOptions<Session>) {
     executor: fakeExecutor(),
     policy: defaultPolicy(),
   });
-  return { code, tool: openaiAgentsTool(code, options), contexts };
+  return { code, tool: codeToolOf(openaiAgentsTools(code, options)), contexts };
 }
 
 const FIND = JSON.stringify({ code: "return await codemode.crm.find({});" });
 
-describe("openaiAgentsTool", () => {
+/** The code tool is the first of the tools an adapter returns. */
+function codeToolOf<Tool>(tools: Tool[]): Tool {
+  const [codeTool] = tools;
+  if (codeTool === undefined) throw new Error("The adapter returned no tools.");
+  return codeTool;
+}
+
+describe("openaiAgentsTools", () => {
   it("is a strict function tool named after the code tool, with no approval step of the SDK", async () => {
     const { code, tool } = await crm();
 

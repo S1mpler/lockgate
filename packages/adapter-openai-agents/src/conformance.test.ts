@@ -1,10 +1,17 @@
 import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import { RunContext } from "@openai/agents";
-import { openaiAgentsTool, openaiAgentsTools } from "./openai-agents-tool.js";
+import { openaiAgentsTools } from "./openai-agents-tool.js";
+
+/** The code tool is the first of the tools an adapter returns. */
+function codeToolOf<Tool>(tools: Tool[]): Tool {
+  const [codeTool] = tools;
+  if (codeTool === undefined) throw new Error("The adapter returned no tools.");
+  return codeTool;
+}
 
 describeAdapterConformance((code, options) => {
-  const tool = openaiAgentsTool(code, options);
   const tools = openaiAgentsTools(code, options);
+  const tool = codeToolOf(tools);
   return {
     toolNames: tools.map((each) => each.name),
     async callTool(name, input) {

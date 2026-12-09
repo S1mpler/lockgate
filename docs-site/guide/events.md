@@ -9,10 +9,8 @@ policy decision, console output and the result. The events of one run form its
 `onEvent` receives every event of every run as it happens:
 
 ```ts
-const code = codeMode({
-  registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
+const code = await codeTool({
+  tools,
   onEvent: (event) => telemetry.record(event),
 });
 ```
@@ -65,7 +63,7 @@ Every `CodeResult` carries its `journal`. Adapters hand every finished run to
 `onRun`:
 
 ```ts
-aiSdkTool(code, { onRun: (run) => auditLog.write(run.journal) });
+aiSdkTools(code, { onRun: (run) => auditLog.write(run.journal) });
 ```
 
 A [direct call](/guide/direct-tools) has a journal of the same format, with the
@@ -95,7 +93,7 @@ rule. Pass it as `onEvent`:
 ```ts
 import { otelListener } from "@forceps/lockgate-otel";
 
-codeMode({ registry, executor, policy, onEvent: otelListener() });
+codeTool({ tools, onEvent: otelListener() });
 ```
 
 ## What the journal never holds

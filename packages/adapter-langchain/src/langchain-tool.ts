@@ -33,18 +33,11 @@ export interface LangChainToolOptions<HostContext = unknown> {
 }
 
 /**
- * The lockgate code tool as a LangChain tool, for an agent, a LangGraph tool node or a loop of your own.
+ * The lockgate code tool as a LangChain tool, first in the array, together with every tool the model
+ * may call directly (`direct` of `codeMode`). For an agent, a LangGraph tool node or a loop of your own.
  * A failed run never throws: the model receives text that starts with "Error:", with the line
  * and the code around it. When LangChain calls the tool with a tool call, the message has status "error".
  */
-export function langchainTool<HostContext = unknown>(
-  code: CodeTool<HostContext>,
-  options: LangChainToolOptions<HostContext> = {},
-): DynamicStructuredTool {
-  return toolFor(code, options);
-}
-
-/** The code tool together with every tool the model may call directly (`direct` of `codeMode`). */
 export function langchainTools<HostContext = unknown>(
   code: CodeTool<HostContext>,
   options: LangChainToolOptions<HostContext> = {},

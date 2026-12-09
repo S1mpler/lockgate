@@ -1,10 +1,10 @@
 import { describeAdapterConformance } from "@forceps/lockgate-testkit";
 import { asSchema, type ToolExecutionOptions } from "ai";
-import { aiSdkTool, aiSdkTools } from "./ai-sdk-tool.js";
+import { aiSdkTools } from "./ai-sdk-tool.js";
 
 describeAdapterConformance(async (code, options) => {
-  const tool = aiSdkTool(code, options);
   const tools = aiSdkTools(code, options);
+  const tool = tools.code;
   return {
     toolNames: Object.keys(tools),
     async callTool(name, input) {
@@ -19,12 +19,12 @@ describeAdapterConformance(async (code, options) => {
         return { kind: "error", message: (error as Error).message };
       }
     },
-    description: typeof tool.description === "string" ? tool.description : "",
-    inputSchema: await asSchema(tool.inputSchema).jsonSchema,
+    description: typeof tool?.description === "string" ? tool.description : "",
+    inputSchema: await asSchema(tool?.inputSchema).jsonSchema,
     async call(script, { signal } = {}) {
       const call = { toolCallId: "tool-call-1", messages: [], abortSignal: signal };
       try {
-        const value = await tool.execute?.(
+        const value = await tool?.execute?.(
           { code: script },
           call as unknown as ToolExecutionOptions<unknown>,
         );

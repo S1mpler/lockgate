@@ -12,7 +12,8 @@ call is denied when:
   rule, or end the policy with `...defaultPolicy()`.
 - **The policy asked and nobody answered.** A rule answered `ask`, and the
   adapter has no `approve` function, so the answer is no. Pass `approve`, or
-  use the adapter's `start` and `resume` to answer in a later request. See
+  use the adapter's `start` and `resume` to answer in a later request. During
+  development, `approve: terminalApprove()` asks you at the terminal. See
   [Approvals](/guide/policies#approvals).
 - **The tools came from an MCP server.** Every MCP tool counts as a `write`
   until you declare its effect, so the default policy asks before each one.
@@ -55,7 +56,7 @@ tool returns more than `maxToolOutputBytes` (1 MB). Ask the model to return only
 what it needs, or raise the limit:
 
 ```ts
-codeMode({ registry, executor, policy, limits: { maxOutputBytes: 256 * 1024 } });
+codeTool({ tools, limits: { maxOutputBytes: 256 * 1024 } });
 ```
 
 A [direct call](/guide/direct-tools) that returns too much tells the model to
@@ -69,13 +70,32 @@ This protects you from running an approved payment twice when a request is
 retried.
 
 With several processes, the default ledger only knows its own process. Pass
-`codeMode({ resumes })` with a ledger backed by a shared store.
+`resumes` to `codeTool`, with a ledger backed by a shared store.
 
 ## The run hits the time limit
 
 The default limit is 30 seconds for the whole run, tool calls included. A slow
 tool counts against it. Raise `limits.timeoutMs`, or make the tool faster. The
 QuickJS sandbox has no timers, so a script cannot wait with `setTimeout`.
+
+## The process does not exit
+
+A tool source can hold a connection open, as `mcp()` does. Close the sources
+when you are done:
+
+```ts
+await code.close();
+```
+
+## The CLI cannot import my module
+
+`lockgate typings` and `lockgate run` import your module. A TypeScript module
+needs a Node that loads TypeScript, 23.6 or later, or a loader:
+
+```sh
+npm install --save-dev tsx
+NODE_OPTIONS="--import tsx" npx lockgate typings lockgate.config.ts
+```
 
 ## I want to try a script without a model
 
@@ -86,4 +106,4 @@ npx lockgate run lockgate.config.ts --code 'return await codemode.crm.find({ id:
 It runs on your executor, against your tools and policy, asks you at the
 terminal when the policy asks, and prints every step. The `lockgate` command
 comes with `@forceps/lockgate`. With no module yet, `npx lockgate init` writes
-one that runs. See [the CLI](/packages/cli).
+one that runs, and `--adapter` adds an agent for your framework. See [the CLI](/packages/cli).

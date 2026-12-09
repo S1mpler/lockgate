@@ -6,7 +6,7 @@ import {
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { describe, expect, it } from "vitest";
-import { type AnthropicToolOptions, anthropicTool } from "./anthropic-tool.js";
+import { type AnthropicToolOptions, anthropicTools } from "./anthropic-tool.js";
 
 const ARCHIVE_OR_EXPLAIN = `
   try {
@@ -36,26 +36,24 @@ async function crm(options?: AnthropicToolOptions) {
     executor: fakeExecutor(),
     policy: defaultPolicy(),
   });
-  return { code, tool: anthropicTool(code, options), invoked, contexts };
+  return { code, tools: anthropicTools(code, options), invoked, contexts };
 }
 
-const toolUse = (code: unknown) => ({ id: "toolu_1", input: { code } });
+const toolUse = (code: unknown) => ({ id: "toolu_1", name: "code", input: { code } });
 
-describe("anthropicTool, in a loop of your own", () => {
+describe("anthropicTools, in a loop of your own", () => {
   it("defines the tool with lockgate's prompt and input schema", async () => {
-    const { code, tool } = await crm();
+    const { code, tools } = await crm();
 
-    expect(tool.definition).toEqual({
-      name: "code",
-      description: code.description,
-      input_schema: code.inputSchema,
-    });
+    expect(tools.definitions).toEqual([
+      { name: "code", description: code.description, input_schema: code.inputSchema },
+    ]);
   });
 
   it("returns the script's value as a tool_result for the same tool_use", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    const result = await tool.handle(toolUse("return { found: await codemode.crm.find({}) };"));
+    const result = await tools.handle(toolUse("return { found: await codemode.crm.find({}) };"));
 
     expect(result).toEqual({
       type: "tool_result",
@@ -65,9 +63,9 @@ describe("anthropicTool, in a loop of your own", () => {
   });
 
   it("returns a failed run as an error result with the line and the code", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    const result = await tool.handle(toolUse("const a = 1;\nreturn missing + a;"));
+    const result = await tools.handle(toolUse("const a = 1;\nreturn missing + a;"));
 
     expect(result).toMatchObject({ tool_use_id: "toolu_1", is_error: true });
     expect(result.content).toContain("missing is not defined");
@@ -75,18 +73,18 @@ describe("anthropicTool, in a loop of your own", () => {
   });
 
   it("returns an error result for an input without code", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    expect(await tool.handle(toolUse(undefined))).toMatchObject({
+    expect(await tools.handle(toolUse(undefined))).toMatchObject({
       is_error: true,
       content: 'The input needs a "code" string.',
     });
   });
 
   it("denies a call that needs approval when the host has nobody to ask", async () => {
-    const { tool, invoked } = await crm();
+    const { tools, invoked } = await crm();
 
-    const result = await tool.handle(toolUse(ARCHIVE_OR_EXPLAIN));
+    const result = await tools.handle(toolUse(ARCHIVE_OR_EXPLAIN));
 
     expect(result.content).toContain("nobody to ask");
     expect(invoked).toEqual([]);
@@ -94,14 +92,14 @@ describe("anthropicTool, in a loop of your own", () => {
 
   it("runs the call after the host approves it", async () => {
     const asked: string[] = [];
-    const { tool } = await crm({
+    const { tools } = await crm({
       approve: (pending) => {
         asked.push(pending.tool);
         return { kind: "allow" };
       },
     });
 
-    const result = await tool.handle(toolUse(ARCHIVE_OR_EXPLAIN));
+    const result = await tools.handle(toolUse(ARCHIVE_OR_EXPLAIN));
 
     expect(asked).toEqual(["crm.archive"]);
     expect(result.content).toBe('"crm.archive done"');
@@ -109,24 +107,24 @@ describe("anthropicTool, in a loop of your own", () => {
 
   it("gives the host's context to the tools and every finished run to onRun", async () => {
     const statuses: string[] = [];
-    const { tool, contexts } = await crm({
+    const { tools, contexts } = await crm({
       context: (use) => ({ toolUseId: use.id }),
       onRun: (run) => statuses.push(run.status),
     });
 
-    await tool.handle(toolUse("return await codemode.crm.find({});"));
-    await tool.handle(toolUse("throw new Error('boom');"));
+    await tools.handle(toolUse("return await codemode.crm.find({});"));
+    await tools.handle(toolUse("throw new Error('boom');"));
 
     expect(contexts).toEqual([{ toolUseId: "toolu_1" }]);
     expect(statuses).toEqual(["completed", "failed"]);
   });
 
   it("fails the run when the host aborts", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
     const controller = new AbortController();
     controller.abort();
 
-    const result = await tool.handle(toolUse("await new Promise(() => {});"), {
+    const result = await tools.handle(toolUse("await new Promise(() => {});"), {
       signal: controller.signal,
     });
 
@@ -134,20 +132,20 @@ describe("anthropicTool, in a loop of your own", () => {
   });
 });
 
-describe("anthropicTool, with approval in a later request", () => {
+describe("anthropicTools, with approval in a later request", () => {
   const stored = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
   it("stops at the call that needs a person, then finishes in another process", async () => {
     const first = await crm({
       approve: () => ({ kind: "deny", reason: "start must not call approve" }),
     });
-    const step = await first.tool.start(toolUse(ARCHIVE_OR_EXPLAIN));
+    const step = await first.tools.start(toolUse(ARCHIVE_OR_EXPLAIN));
     if (step.status !== "waiting") throw new Error("Expected a waiting call.");
     expect(step.waiting).toMatchObject({ callId: "toolu_1", pending: { tool: "crm.archive" } });
     expect(first.invoked).toEqual([]);
 
     const second = await crm({ context: (use) => use });
-    const done = await second.tool.resume(stored(step.waiting), { kind: "allow" });
+    const done = await second.tools.resume(stored(step.waiting), { kind: "allow" });
 
     expect(done).toEqual({
       status: "done",
@@ -158,24 +156,24 @@ describe("anthropicTool, with approval in a later request", () => {
   });
 
   it("finishes at once when nothing needs a person, and reports bad input", async () => {
-    const { tool } = await crm();
+    const { tools } = await crm();
 
-    expect(await tool.start(toolUse("return 1;"))).toMatchObject({
+    expect(await tools.start(toolUse("return 1;"))).toMatchObject({
       status: "done",
       result: { content: "1" },
     });
-    expect(await tool.start(toolUse(undefined))).toMatchObject({
+    expect(await tools.start(toolUse(undefined))).toMatchObject({
       status: "done",
       result: { is_error: true },
     });
   });
 
   it("hands a denied call back to the script", async () => {
-    const { tool, invoked } = await crm();
-    const step = await tool.start(toolUse(ARCHIVE_OR_EXPLAIN));
+    const { tools, invoked } = await crm();
+    const step = await tools.start(toolUse(ARCHIVE_OR_EXPLAIN));
     if (step.status !== "waiting") throw new Error("Expected a waiting call.");
 
-    const done = await tool.resume(step.waiting, { kind: "deny", reason: "Not today." });
+    const done = await tools.resume(step.waiting, { kind: "deny", reason: "Not today." });
 
     expect(done).toMatchObject({
       status: "done",

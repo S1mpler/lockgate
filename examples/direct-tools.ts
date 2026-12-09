@@ -1,21 +1,18 @@
 // Direct tools with a large API: the model calls the billing tools directly for one lookup,
 // writes code on them without a search, and searches only for the rest. Needs ANTHROPIC_API_KEY.
 import Anthropic from "@anthropic-ai/sdk";
-import { codeMode, consoleReporter, createRegistry, defaultPolicy } from "@forceps/lockgate";
+import { codeTool, consoleReporter, terminalApprove } from "@forceps/lockgate";
 import { anthropicTools } from "@forceps/lockgate/anthropic";
-import { quickjs } from "@forceps/lockgate/quickjs";
-import { approveInTerminal, QUESTION } from "./shared/billing.ts";
+import { QUESTION } from "./shared/billing.ts";
 import { largeApi } from "./shared/large-api.ts";
 
-const code = codeMode({
-  registry: await createRegistry(largeApi()),
-  executor: quickjs(),
-  policy: defaultPolicy(),
+const code = await codeTool({
+  tools: largeApi(),
   onEvent: consoleReporter(),
   api: "search",
   direct: ["billing"],
 });
-const tools = anthropicTools(code, { approve: approveInTerminal });
+const tools = anthropicTools(code, { approve: terminalApprove() });
 
 console.log(`The model gets: ${tools.definitions.map((tool) => tool.name).join(", ")}.\n`);
 

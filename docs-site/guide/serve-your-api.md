@@ -15,10 +15,9 @@ Three pieces do it:
 
 ```ts
 import { createServer } from "node:http";
-import { codeMode, createRegistry, defaultPolicy, requireScopes } from "@forceps/lockgate";
+import { codeTool, defaultPolicy, requireScopes } from "@forceps/lockgate";
 import { mcpHttpHandler } from "@forceps/lockgate/mcp-server";
 import { openapi } from "@forceps/lockgate/openapi";
-import { quickjs } from "@forceps/lockgate/quickjs";
 
 interface Caller {
   token: string;
@@ -30,9 +29,8 @@ const api = openapi<Caller>("https://api.example.com/openapi.json", {
   headers: ({ context }) => ({ authorization: `Bearer ${context.token}` }),
 });
 
-const code = codeMode<Caller>({
-  registry: await createRegistry([api]),
-  executor: quickjs(),
+const code = await codeTool<Caller>({
+  tools: [api],
   api: "search",
   policy: [
     requireScopes(

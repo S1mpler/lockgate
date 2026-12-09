@@ -4,17 +4,18 @@ The lockgate code tool as a [Vercel AI SDK](https://ai-sdk.dev) tool.
 
 ```ts
 import { generateText, stepCountIs } from "ai";
-import { aiSdkTool } from "@forceps/lockgate-adapter-ai-sdk";
+import { aiSdkTools } from "@forceps/lockgate-adapter-ai-sdk";
 
 const result = await generateText({
   model,
   prompt: "Which customers have overdue invoices?",
-  tools: { code: aiSdkTool(code) },
+  tools: aiSdkTools(code),
   stopWhen: stepCountIs(10),
 });
 ```
 
-`code` is what `codeMode()` returns. The tool works with `generateText`,
+`code` is what `codeMode()` returns. `aiSdkTools` returns the code tool under its
+name, `code`, ready for `tools`. With [`direct`](https://s1mpler.github.io/lockgate/docs/guide/direct-tools), the tools the model may call directly come with it. The tool works with `generateText`,
 `streamText` and agents. It needs `ai` version 7.
 
 ## What the model receives
@@ -30,7 +31,7 @@ When lockgate's policy answers `ask` for a tool call, the run pauses. Give the
 adapter an `approve` function to answer:
 
 ```ts
-aiSdkTool(code, {
+aiSdkTools(code, {
   approve: async (pending) => {
     const yes = await askTheUser(`Run ${pending.tool}?`, pending.input);
     return yes ? { kind: "allow" } : { kind: "deny", reason: "The user said no." };
@@ -96,7 +97,7 @@ Pass the user or tenant of the request to your tools and policy rules. It never
 enters the sandbox.
 
 ```ts
-aiSdkTool(code, { context: () => ({ userId: session.userId }) });
+aiSdkTools(code, { context: () => ({ userId: session.userId }) });
 ```
 
 ## Run logs
@@ -105,7 +106,7 @@ aiSdkTool(code, { context: () => ({ userId: session.userId }) });
 each policy decision and the result.
 
 ```ts
-aiSdkTool(code, { onRun: (run) => auditLog.write(run.journal) });
+aiSdkTools(code, { onRun: (run) => auditLog.write(run.journal) });
 ```
 
 ## The tools you already have

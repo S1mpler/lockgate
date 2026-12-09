@@ -168,6 +168,11 @@ export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
     answer: Answer,
     options?: PlanOptions<HostContext>,
   ): Promise<CodeResult>;
+  /**
+   * Closes every source of the registry, such as the connections to MCP servers.
+   * Call it when the host is done with the code tool, so the process can exit.
+   */
+  close(): Promise<void>;
 }
 
 export const DEFAULT_LIMITS: RunLimits = {
@@ -286,6 +291,8 @@ export function codeMode<HostContext = unknown>(
       }
       return continueRun(journal, replay, runOptions);
     },
+
+    close: () => options.registry.close(),
   };
   return code;
 

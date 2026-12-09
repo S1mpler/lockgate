@@ -3,19 +3,20 @@
 The lockgate code tool for the [OpenAI Agents SDK](https://github.com/openai/openai-agents-js).
 
 ```ts
-import { openaiAgentsTool } from "@forceps/lockgate-adapter-openai-agents";
+import { openaiAgentsTools } from "@forceps/lockgate-adapter-openai-agents";
 import { Agent, run } from "@openai/agents";
 
 const agent = new Agent({
   name: "Billing",
   instructions: "Answer questions about invoices.",
-  tools: [openaiAgentsTool(code)],
+  tools: openaiAgentsTools(code),
 });
 
 const result = await run(agent, "Which customers have overdue invoices?");
 ```
 
-`code` is what `codeMode()` returns. The package needs `@openai/agents` from
+`code` is what `codeMode()` returns. `openaiAgentsTools` returns the code tool in
+an array. With [`direct`](https://s1mpler.github.io/lockgate/docs/guide/direct-tools), the tools the model may call directly come with it. The package needs `@openai/agents` from
 version 0.23.
 
 ## What the model receives
@@ -40,7 +41,7 @@ await run(agent, question, { context: { userId: session.userId } });
 To send something else, derive it from the run context:
 
 ```ts
-openaiAgentsTool(code, {
+openaiAgentsTools(code, {
   context: (runContext) => ({ tenantId: runContext?.context.tenantId }),
 });
 ```
@@ -48,7 +49,7 @@ openaiAgentsTool(code, {
 ## Approvals and run logs
 
 ```ts
-openaiAgentsTool(code, {
+openaiAgentsTools(code, {
   approve: async (pending) =>
     (await askTheUser(pending)) ? { kind: "allow" } : { kind: "deny", reason: "The user said no." },
   onRun: (run) => auditLog.write(run.journal),

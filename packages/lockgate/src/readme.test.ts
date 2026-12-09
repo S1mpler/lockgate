@@ -5,13 +5,12 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { generateText, stepCountIs } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { aiSdkTool } from "./ai-sdk.js";
-import { codeMode, createRegistry, defaultPolicy, defineTool } from "./index.js";
+import { aiSdkTools } from "./ai-sdk.js";
+import { codeTool, defineTool } from "./index.js";
 import { mcp } from "./mcp.js";
-import { quickjs } from "./quickjs.js";
+import { importingSources, typeErrorsOf } from "./test-support/type-errors.js";
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const README = readFileSync(join(PACKAGE_DIR, "../../README.md"), "utf8");
@@ -26,41 +25,11 @@ function usageExample(): string {
 
 /** What the README takes from the reader's own application. */
 const HOST_APPLICATION = `
-import { z } from "zod";
-import { generateText, stepCountIs, type LanguageModel } from "ai";
+import type { LanguageModel } from "ai";
 declare const fleet: { get(imo: string): Promise<{ name: string }> };
 declare const model: LanguageModel;
 declare const prompt: string;
 `;
-
-function typeErrorsOf(source: string): string[] {
-  const config = ts.getParsedCommandLineOfConfigFile(
-    join(PACKAGE_DIR, "tsconfig.json"),
-    {},
-    { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
-  );
-  if (config === undefined) throw new Error("Cannot read the package's tsconfig.json.");
-  const file = join(PACKAGE_DIR, "src", "readme-example.ts");
-  const options = {
-    ...config.options,
-    noEmit: true,
-    composite: false,
-    declaration: false,
-    declarationMap: false,
-  };
-  const host = ts.createCompilerHost(options);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, version) =>
-    name === file ? ts.createSourceFile(name, source, version, true) : getSourceFile(name, version);
-  const fileExists = host.fileExists.bind(host);
-  host.fileExists = (name) => name === file || fileExists(name);
-
-  const program = ts.createProgram({ rootNames: [file], options, host });
-  const sourceFile = program.getSourceFile(file);
-  return ts
-    .getPreEmitDiagnostics(program, sourceFile)
-    .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
-}
 
 /** A CRM served over MCP whose tool, like most, declares no output schema. */
 async function crmServer() {
@@ -113,12 +82,11 @@ function modelWriting(script: string) {
 
 describe("the README's usage example", () => {
   it("type-checks against the packages", { timeout: 60_000 }, () => {
-    const example = usageExample().replace(
-      /"@forceps\/lockgate(?:\/([\w-]+))?"/g,
-      (_, entry: string | undefined) => `"./${entry ?? "index"}.js"`,
-    );
+    const example = importingSources(usageExample());
 
-    expect(typeErrorsOf(`${HOST_APPLICATION}\n${example}\nexport {};`)).toEqual([]);
+    expect(
+      typeErrorsOf({ "readme-example.ts": `${HOST_APPLICATION}\n${example}\nexport {};` }),
+    ).toEqual([]);
   });
 
   it("runs a natural script against an MCP tool without an output schema", async () => {
@@ -130,11 +98,7 @@ describe("the README's usage example", () => {
       invoke: async ({ imo }) => ({ imo, name: "Aurora" }),
     });
     const crm = await crmServer();
-    const code = codeMode({
-      registry: await createRegistry([crm, getVessel]),
-      executor: quickjs(),
-      policy: defaultPolicy(),
-    });
+    const code = await codeTool({ tools: [crm, getVessel] });
     const { model, toolResults } = modelWriting(`
       const customer = await codemode.crm.getCustomer({ id: "c-1" });
       const vessel = await codemode.fleet.getVessel({ imo: "9321483" });
@@ -144,10 +108,10 @@ describe("the README's usage example", () => {
     const result = await generateText({
       model,
       prompt: "Who is customer c-1, and which vessel is 9321483?",
-      tools: { code: aiSdkTool(code) },
+      tools: aiSdkTools(code),
       stopWhen: stepCountIs(10),
     });
-    await crm.close();
+    await code.close();
 
     expect(result.text).toBe("Done.");
     expect(JSON.stringify(toolResults)).toContain('"value":{"customer":"Ada","vessel":"Aurora"}');

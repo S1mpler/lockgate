@@ -19,8 +19,8 @@ import OpenAI from "openai";
 import type { ResponseInput } from "openai/resources/responses/responses";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { aiSdkTool } from "./ai-sdk.js";
-import { anthropicTool } from "./anthropic.js";
+import { aiSdkTools } from "./ai-sdk.js";
+import { anthropicTools } from "./anthropic.js";
 import {
   type CodeResult,
   codeMode,
@@ -30,11 +30,11 @@ import {
   startCall,
   type ToolDescriptor,
 } from "./index.js";
-import { langchainTool } from "./langchain.js";
+import { langchainTools } from "./langchain.js";
 import { mcp } from "./mcp.js";
 import { mcpServer } from "./mcp-server.js";
-import { openaiTool } from "./openai.js";
-import { openaiAgentsTool } from "./openai-agents.js";
+import { openaiTools } from "./openai.js";
+import { openaiAgentsTools } from "./openai-agents.js";
 import { quickjs } from "./quickjs.js";
 
 const INVOICES = [
@@ -253,7 +253,7 @@ describe("lockgate as a tool in the Vercel AI SDK", () => {
     const result = await generateText({
       model,
       prompt: "What are Acme's invoice amounts?",
-      tools: { code: aiSdkTool(await billing()) },
+      tools: aiSdkTools(await billing()),
       stopWhen: stepCountIs(5),
     });
 
@@ -335,12 +335,12 @@ describe("lockgate in the Anthropic SDK's tool runner", () => {
       `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amont);`,
       `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amount);`,
     );
-    const code = anthropicTool(await billing());
+    const tools = anthropicTools(await billing());
 
     const final = await client.beta.messages.toolRunner({
       model: "claude-opus-5-5",
       max_tokens: 16000,
-      tools: [code.runnable],
+      tools: tools.runnables,
       messages: [{ role: "user", content: "What are Acme's invoice amounts?" }],
     });
 
@@ -416,19 +416,19 @@ describe("lockgate in a loop on OpenAI's Responses API", () => {
       `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amont);`,
       `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amount);`,
     );
-    const code = openaiTool(await billing());
+    const tools = openaiTools(await billing());
     let input: ResponseInput = [{ role: "user", content: "What are Acme's invoice amounts?" }];
     let previousResponseId: string | undefined;
     let answer = "";
     while (answer === "") {
       const response = await client.responses.create({
         model: "test-model",
-        tools: [code.responses.definition],
+        tools: tools.responses.definitions,
         input,
         ...(previousResponseId && { previous_response_id: previousResponseId }),
       });
       const calls = response.output.filter((item) => item.type === "function_call");
-      input = await Promise.all(calls.map((call) => code.responses.handle(call)));
+      input = await Promise.all(calls.map((call) => tools.responses.handle(call)));
       previousResponseId = response.id;
       answer = response.output_text;
     }
@@ -544,7 +544,7 @@ describe("lockgate as a tool of an OpenAI Agents SDK agent", () => {
     const agent = new Agent({
       name: "Billing",
       model,
-      tools: [openaiAgentsTool(await billing())],
+      tools: openaiAgentsTools(await billing()),
     });
 
     const result = await run(agent, "What are Acme's invoice amounts?");
@@ -572,7 +572,7 @@ describe("lockgate as a tool of a LangChain agent", () => {
         ),
       )
       .respond(new AIMessage("Done."));
-    const agent = createAgent({ model, tools: [langchainTool(await billing())] });
+    const agent = createAgent({ model, tools: langchainTools(await billing()) });
 
     const result = await agent.invoke({
       messages: [{ role: "user", content: "What are Acme's invoice amounts?" }],
