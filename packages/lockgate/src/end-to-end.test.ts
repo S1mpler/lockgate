@@ -2,6 +2,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import {
+  Agent,
+  type Model,
+  type ModelRequest,
+  run,
+  setTracingDisabled,
+  Usage,
+} from "@openai/agents";
 import { generateText, stepCountIs } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import OpenAI from "openai";
@@ -22,6 +30,7 @@ import {
 import { mcp } from "./mcp.js";
 import { mcpServer } from "./mcp-server.js";
 import { openaiTool } from "./openai.js";
+import { openaiAgentsTool } from "./openai-agents.js";
 import { quickjs } from "./quickjs.js";
 
 const INVOICES = [
@@ -481,5 +490,64 @@ describe("lockgate, with an approval that arrives in a later request", () => {
       run: { status: "completed", value: "voided" },
     });
     expect([first.voided, second.voided]).toEqual([[], [{ amount: 7000 }]]);
+  });
+});
+
+describe("lockgate as a tool of an OpenAI Agents SDK agent", () => {
+  setTracingDisabled(true);
+
+  /** A model that writes the given scripts, one per turn, and then answers in text. */
+  function modelWriting(...scripts: string[]) {
+    const requests: ModelRequest[] = [];
+    const model: Model = {
+      async getResponse(request) {
+        requests.push(structuredClone(request));
+        const script = scripts.shift();
+        return {
+          usage: new Usage(),
+          output:
+            script === undefined
+              ? [
+                  {
+                    type: "message",
+                    role: "assistant",
+                    status: "completed",
+                    content: [{ type: "output_text", text: "Done." }],
+                  },
+                ]
+              : [
+                  {
+                    type: "function_call",
+                    callId: `call_${requests.length}`,
+                    name: "code",
+                    arguments: JSON.stringify({ code: script }),
+                  },
+                ],
+        };
+      },
+      getStreamedResponse() {
+        throw new Error("This test does not stream.");
+      },
+    };
+    return { model, requests };
+  }
+
+  it("lets the agent fix a type error and then returns the script's value", async () => {
+    const { model, requests } = modelWriting(
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amont);`,
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amount);`,
+    );
+    const agent = new Agent({
+      name: "Billing",
+      model,
+      tools: [openaiAgentsTool(await billing())],
+    });
+
+    const result = await run(agent, "What are Acme's invoice amounts?");
+
+    expect(result.finalOutput).toBe("Done.");
+    expect(JSON.stringify(requests[0]?.tools)).toContain("codemode");
+    expect(JSON.stringify(requests[1]?.input)).toContain("Property 'amont' does not exist");
+    expect(JSON.stringify(requests[2]?.input)).toContain("[7000,5000]");
   });
 });
