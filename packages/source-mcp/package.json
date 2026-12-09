@@ -1,6 +1,6 @@
 {
   "name": "@lockgate/source-mcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Load tools from MCP servers into a lockgate registry.",
   "license": "Apache-2.0",
   "repository": {
