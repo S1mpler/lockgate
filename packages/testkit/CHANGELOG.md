@@ -1,5 +1,12 @@
 # @forceps/lockgate-testkit
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [[`5f7ee67`](https://github.com/S1mpler/lockgate/commit/5f7ee6783f6b0cb466b9fae9cade0ec534cab57c), [`8170a4c`](https://github.com/S1mpler/lockgate/commit/8170a4cb409e31f955867b3fbae57c0d6ba43abe)]:
+  - @forceps/lockgate-core@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

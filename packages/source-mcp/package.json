@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-source-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Load tools from MCP servers into a lockgate registry.",
   "license": "Apache-2.0",
   "repository": {

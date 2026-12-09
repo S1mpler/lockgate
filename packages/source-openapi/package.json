@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-source-openapi",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Turn an OpenAPI 3 description of an HTTP API into lockgate tools.",
   "license": "Apache-2.0",
   "repository": {

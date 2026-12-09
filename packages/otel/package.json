@@ -1,6 +1,6 @@
 {
   "name": "@forceps/lockgate-otel",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Send every lockgate run to OpenTelemetry as a trace: the run, its tool calls and the policy's decisions.",
   "license": "Apache-2.0",
   "repository": {
