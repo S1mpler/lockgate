@@ -282,3 +282,7 @@ defineTool({
   invoke: (input, ctx) => stripe.charges.create(input, { idempotencyKey: ctx.idempotencyKey }),
 });
 ```
+
+Tools from the OpenAPI source send it as an `Idempotency-Key` header on every
+operation that is not a read. See `idempotencyHeader` in
+[its README](https://github.com/S1mpler/lockgate/blob/main/packages/source-openapi/README.md#repeated-writes).

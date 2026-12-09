@@ -88,6 +88,14 @@ openapi<{ token: string }>(spec, {
 });
 ```
 
+## Repeated writes
+
+Every operation that is not a read sends the call's idempotency key as an
+`Idempotency-Key` header. The key stays the same when a resumed run makes the
+call again, so an API that drops repeated writes, as many payment APIs do, makes
+the change once. Name another header with `idempotencyHeader`, or turn it off
+with `idempotencyHeader: false`. A header of the same name in `headers` wins.
+
 ## Large APIs
 
 An API with hundreds of operations is too large for one prompt. Use search
@@ -107,13 +115,14 @@ and [the example](../../examples/openapi-mcp-server.ts).
 
 ## Options
 
-| Option      | Default              | What it does                                              |
-| ----------- | -------------------- | --------------------------------------------------------- |
-| `namespace` | the document's title | Where the operations are in the script's API              |
-| `baseUrl`   | the first server     | Where requests go                                         |
-| `headers`   | none                 | Headers for every request, or a function of the call      |
-| `effects`   | none                 | Effects by `operationId` or `"METHOD /path"`              |
-| `trustSpec` | `true`               | Take effects from `x-lockgate-effects` and the method     |
-| `include`   | every operation      | Which operations become tools                             |
-| `fetch`     | the global `fetch`   | For a proxy, retries or tests                             |
-| `onWarning` | `console.warn`       | Receives operations left out and unknown names in effects |
+| Option              | Default              | What it does                                              |
+| ------------------- | -------------------- | --------------------------------------------------------- |
+| `namespace`         | the document's title | Where the operations are in the script's API              |
+| `baseUrl`           | the first server     | Where requests go                                         |
+| `headers`           | none                 | Headers for every request, or a function of the call      |
+| `idempotencyHeader` | `"Idempotency-Key"`  | The header of the call's idempotency key on writes        |
+| `effects`           | none                 | Effects by `operationId` or `"METHOD /path"`              |
+| `trustSpec`         | `true`               | Take effects from `x-lockgate-effects` and the method     |
+| `include`           | every operation      | Which operations become tools                             |
+| `fetch`             | the global `fetch`   | For a proxy, retries or tests                             |
+| `onWarning`         | `console.warn`       | Receives operations left out and unknown names in effects |

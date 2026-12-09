@@ -244,6 +244,26 @@ describe("openapi()", () => {
     ]);
   });
 
+  it("sends the call's idempotency key on writes, unless the host sets the header or turns it off", async () => {
+    const load = async (options: OpenApiOptions<undefined>) => {
+      const api = fakeApi();
+      const tools = await openapi(petStore, { fetch: api.fetch, ...options }).load();
+      const call = (name: string, input: object) =>
+        tools.find((tool) => tool.name === name)?.invoke(input, callContext(undefined));
+      await call("petStore.createPet", { body: { name: "Rex" } });
+      await call("petStore.listPets", {});
+      return api.requests.map((request) => request.headers["idempotency-key"]);
+    };
+
+    expect(await load({})).toEqual(["run/call-1", undefined]);
+    expect(await load({ headers: { "IDEMPOTENCY-KEY": "host-key" } })).toEqual([
+      "host-key",
+      "host-key",
+    ]);
+    expect(await load({ idempotencyHeader: false })).toEqual([undefined, undefined]);
+    expect(await load({ idempotencyHeader: "X-Request-Id" })).toEqual([undefined, undefined]);
+  });
+
   it("encodes path parameters and refuses a call without one", async () => {
     const api = fakeApi();
     const tools = await openapi(petStore, {
