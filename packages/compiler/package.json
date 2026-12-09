@@ -25,6 +25,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@lockgate/core": "workspace:*"
+    "@lockgate/core": "workspace:*",
+    "ts-blank-space": "^0.10.1",
+    "typescript": "~6.0.3"
   }
 }
