@@ -24,14 +24,14 @@ export interface ToolUse {
   input: unknown;
 }
 
-export interface AnthropicToolOptions {
+export interface AnthropicToolOptions<HostContext = unknown> {
   /**
    * Answers a tool call that the policy sent to a human. The run waits for the answer.
    * Without it, every such call is denied. `start` and `resume` do not use it.
    */
   approve?: Approve;
   /** The host context for a run: the user, the tenant. It reaches your tools and never the sandbox. */
-  context?: (toolUse: ToolUse) => unknown;
+  context?: (toolUse: ToolUse) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
   onRun?: (run: FinishedRun) => void;
 }
@@ -89,7 +89,10 @@ export interface AnthropicTools {
 }
 
 /** The lockgate code tool for the Anthropic SDK, for a loop of your own or for the SDK's tool runner. */
-export function anthropicTool(code: CodeTool, options: AnthropicToolOptions = {}): AnthropicTool {
+export function anthropicTool<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: AnthropicToolOptions<HostContext> = {},
+): AnthropicTool {
   return toolFor(code, options);
 }
 
@@ -97,7 +100,10 @@ export function anthropicTool(code: CodeTool, options: AnthropicToolOptions = {}
  * The code tool together with every tool the model may call directly (`direct` of `codeMode`).
  * `handle` and `start` find the tool by the name in the `tool_use` block.
  */
-export function anthropicTools(code: CodeTool, options: AnthropicToolOptions = {}): AnthropicTools {
+export function anthropicTools<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: AnthropicToolOptions<HostContext> = {},
+): AnthropicTools {
   const tools = new Map(
     [code, ...code.direct].map((gateTool) => [gateTool.name, toolFor(gateTool, options)]),
   );
@@ -121,10 +127,13 @@ export function anthropicTools(code: CodeTool, options: AnthropicToolOptions = {
   };
 }
 
-function toolFor(code: GateTool, options: AnthropicToolOptions): AnthropicTool {
+function toolFor<HostContext>(
+  code: GateTool<HostContext>,
+  options: AnthropicToolOptions<HostContext>,
+): AnthropicTool {
   const inputSchema = code.inputSchema as Anthropic.Tool.InputSchema;
 
-  function runOptionsFor(toolUse: ToolUse, signal?: AbortSignal | null): RunOptions {
+  function runOptionsFor(toolUse: ToolUse, signal?: AbortSignal | null): RunOptions<HostContext> {
     return {
       ...(signal && { signal }),
       ...(options.context && { context: options.context(toolUse) }),

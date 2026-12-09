@@ -10,7 +10,7 @@ import { ToolMessage } from "@langchain/core/messages";
 import { DynamicStructuredTool, type ToolRunnableConfig } from "@langchain/core/tools";
 import type { JsonSchema7Type } from "@langchain/core/utils/json_schema";
 
-export interface LangChainToolOptions {
+export interface LangChainToolOptions<HostContext = unknown> {
   /**
    * Answers a tool call that the policy sent to a human. The run waits for the answer.
    * Without it, every such call is denied.
@@ -20,7 +20,7 @@ export interface LangChainToolOptions {
    * The host context for a run: the user, the tenant. It reaches your tools and never the sandbox.
    * Without it, the host context is the `context` of the LangChain or LangGraph run.
    */
-  context?: (config: ToolRunnableConfig) => unknown;
+  context?: (config: ToolRunnableConfig) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
   onRun?: (run: FinishedRun) => void;
 }
@@ -30,28 +30,33 @@ export interface LangChainToolOptions {
  * A failed run never throws: the model receives text that starts with "Error:", with the line
  * and the code around it. When LangChain calls the tool with a tool call, the message has status "error".
  */
-export function langchainTool(
-  code: CodeTool,
-  options: LangChainToolOptions = {},
+export function langchainTool<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: LangChainToolOptions<HostContext> = {},
 ): DynamicStructuredTool {
   return toolFor(code, options);
 }
 
 /** The code tool together with every tool the model may call directly (`direct` of `codeMode`). */
-export function langchainTools(
-  code: CodeTool,
-  options: LangChainToolOptions = {},
+export function langchainTools<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: LangChainToolOptions<HostContext> = {},
 ): DynamicStructuredTool[] {
   return [code, ...code.direct].map((gateTool) => toolFor(gateTool, options));
 }
 
-function toolFor(code: GateTool, options: LangChainToolOptions): DynamicStructuredTool {
+function toolFor<HostContext>(
+  code: GateTool<HostContext>,
+  options: LangChainToolOptions<HostContext>,
+): DynamicStructuredTool {
   return new DynamicStructuredTool({
     name: code.name,
     description: code.description,
     schema: code.inputSchema as JsonSchema7Type,
     async func(input: unknown, _runManager, config: ToolRunnableConfig = {}) {
-      const hostContext = options.context ? options.context(config) : config.context;
+      const hostContext = options.context
+        ? options.context(config)
+        : (config.context as HostContext | undefined);
       const run = await runToEnd(code, input, options.approve, {
         ...(config.signal && { signal: config.signal }),
         ...(hostContext !== undefined && { context: hostContext }),

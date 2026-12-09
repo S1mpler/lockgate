@@ -8,6 +8,8 @@ import {
 export * from "@forceps/lockgate-core";
 
 /** `codeMode` from `@forceps/lockgate-core`, with TypeScript as the default language. */
-export function codeMode(options: CodeModeOptions): CodeTool {
+export function codeMode<HostContext = unknown>(
+  options: CodeModeOptions<HostContext>,
+): CodeTool<HostContext> {
   return codeModeWithoutDefaults({ compiler: typescript(), ...options });
 }

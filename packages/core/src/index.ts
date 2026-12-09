@@ -26,7 +26,7 @@ export type { CallStep, WaitingCall } from "./code-mode/waiting-call.js";
 export { inputOf, resumeCall, scriptOf, startCall } from "./code-mode/waiting-call.js";
 export type { CompileResult, Compiler, Diagnostic } from "./compiler/compiler.js";
 export { plainJavaScript } from "./compiler/compiler.js";
-export type { ToolDefinition } from "./descriptor/define-tool.js";
+export type { DefinedTool, ToolDefinition } from "./descriptor/define-tool.js";
 export { defineTool } from "./descriptor/define-tool.js";
 export type {
   CallContext,

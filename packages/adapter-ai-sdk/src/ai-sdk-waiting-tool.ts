@@ -11,9 +11,9 @@ import {
 } from "@forceps/lockgate-core";
 import { type JSONSchema7, jsonSchema, type ModelMessage, type Tool, tool } from "ai";
 
-export interface AiSdkWaitingToolOptions {
+export interface AiSdkWaitingToolOptions<HostContext = unknown> {
   /** The host context for a run: the user, the tenant. It reaches your tools and never the sandbox. */
-  context?: (call: { toolCallId: string }) => unknown;
+  context?: (call: { toolCallId: string }) => HostContext;
   /** Receives every finished run with its journal, for logs and audits. */
   onRun?: (run: FinishedRun) => void;
 }
@@ -59,11 +59,14 @@ const WAITING_TEXT = "This call waits for a person's approval. It has not finish
  * The lockgate code tool as a Vercel AI SDK tool, for approvals that arrive in a later request.
  * The model never sees the stored run: while a call waits, its result is a short text.
  */
-export function aiSdkWaitingTool(
-  code: CodeTool,
-  options: AiSdkWaitingToolOptions = {},
+export function aiSdkWaitingTool<HostContext = unknown>(
+  code: CodeTool<HostContext>,
+  options: AiSdkWaitingToolOptions<HostContext> = {},
 ): AiSdkWaitingTool {
-  function runOptionsFor(toolCallId: string, signal: AbortSignal | undefined): RunOptions {
+  function runOptionsFor(
+    toolCallId: string,
+    signal: AbortSignal | undefined,
+  ): RunOptions<HostContext> {
     return {
       ...(signal && { signal }),
       ...(options.context && { context: options.context({ toolCallId }) }),

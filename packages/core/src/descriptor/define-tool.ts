@@ -25,12 +25,27 @@ export interface ToolDefinition<
   ): InferInput<Output> | Promise<InferInput<Output>>;
 }
 
+/**
+ * A tool made by `defineTool`. It goes into a registry like any `ToolDescriptor`,
+ * and keeps the types of its schemas, so a test can call `invoke` with type checking.
+ * The input is still validated against the schema when it runs.
+ */
+export interface DefinedTool<
+  Input extends StandardSchema,
+  Output extends StandardSchema = StandardSchema<unknown>,
+  HostContext = unknown,
+> extends ToolDescriptor {
+  invoke(input: InferInput<Input>, ctx: CallContext<HostContext>): Promise<InferInput<Output>>;
+}
+
 /** Defines a tool in code. The schema can come from any Standard Schema library. */
 export function defineTool<
   Input extends StandardSchema,
   Output extends StandardSchema = StandardSchema<unknown>,
   HostContext = unknown,
->(definition: ToolDefinition<Input, Output, HostContext>): ToolDescriptor {
+>(
+  definition: ToolDefinition<Input, Output, HostContext>,
+): DefinedTool<Input, Output, HostContext> {
   assertValidToolName(definition.name);
 
   return {
@@ -44,9 +59,9 @@ export function defineTool<
       outputSource: "declared" as const,
     }),
     ...(definition.examples && { examples: definition.examples }),
-    async invoke(input, ctx) {
+    async invoke(input: unknown, ctx: CallContext<HostContext>) {
       const validated = await validate(definition.input, input);
-      return definition.invoke(validated, ctx as CallContext<HostContext>);
+      return definition.invoke(validated, ctx);
     },
   };
 }

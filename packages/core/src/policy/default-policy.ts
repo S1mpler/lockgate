@@ -6,7 +6,9 @@ export interface DefaultPolicyOptions {
 }
 
 /** Reads run, writes wait for a human, destructive tools are refused. */
-export function defaultPolicy(options: DefaultPolicyOptions = {}): Policy {
+export function defaultPolicy<HostContext = unknown>(
+  options: DefaultPolicyOptions = {},
+): Policy<HostContext> {
   const approvable = new Set(options.askBeforeDestructive ?? []);
 
   return [
