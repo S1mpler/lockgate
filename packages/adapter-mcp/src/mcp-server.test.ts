@@ -148,7 +148,7 @@ describe("mcpServer", () => {
 
     expect(user.asked).toEqual([
       expect.stringMatching(
-        /^Allow crm\.archive \(write\) with this input\?\n\{\n {2}"id": "acme"/,
+        /^Allow crm\.archive to make changes\?\ncrm\.archive \(write\) with this input:\n\{\n {2}"id": "acme"/,
       ),
     ]);
     expect(result.text).toBe('"crm.archive done"');

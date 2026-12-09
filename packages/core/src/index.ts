@@ -9,6 +9,7 @@ export type {
   CodeModeOptions,
   CodeResult,
   CodeTool,
+  PendingCall,
   RunOptions,
 } from "./code-mode/code-mode.js";
 export { codeMode, DEFAULT_LIMITS } from "./code-mode/code-mode.js";

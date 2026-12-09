@@ -1,7 +1,6 @@
-import type { ToolCall } from "../bridge/protocol.js";
 import type { Journal } from "../journal/events.js";
 import type { Answer } from "../policy/policy.js";
-import type { CodeResult, CodeTool, RunOptions } from "./code-mode.js";
+import type { CodeResult, CodeTool, PendingCall, RunOptions } from "./code-mode.js";
 import type { FinishedRun } from "./run-to-end.js";
 
 /**
@@ -15,7 +14,7 @@ export interface WaitingCall {
   /** The framework's id of the model's call to the code tool, so the result can answer it. */
   callId: string;
   /** The tool call inside the script that needs an answer. */
-  pending: ToolCall;
+  pending: PendingCall;
   journal: Journal;
 }
 

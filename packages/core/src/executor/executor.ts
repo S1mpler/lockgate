@@ -12,6 +12,8 @@ export interface RunLimits {
   memoryMb: number;
   maxToolCalls: number;
   maxOutputBytes: number;
+  /** Bytes of console output events the journal keeps from one run. Core drops what comes after. */
+  maxLogBytes: number;
 }
 
 export interface SandboxLog {

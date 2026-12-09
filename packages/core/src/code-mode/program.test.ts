@@ -15,8 +15,10 @@ describe("buildProgram", () => {
   it("exposes each tool as a function that calls the bridge with the tool's name", () => {
     const program = buildProgram("", ["crm.list", "ping"]);
 
-    expect(program).toContain('"crm":{"list":(input) => __lockgate_call__("crm.list", input)}');
-    expect(program).toContain('"ping":(input) => __lockgate_call__("ping", input)');
+    expect(program).toContain(
+      '"crm":{"list":(input = {}) => __lockgate_call__("crm.list", input)}',
+    );
+    expect(program).toContain('"ping":(input = {}) => __lockgate_call__("ping", input)');
   });
 
   it("survives a script that ends with a line comment", () => {

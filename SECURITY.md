@@ -10,7 +10,8 @@ this project.
   The only way out is the tool bridge.
 - Secrets stay in the host. A tool's `invoke()` runs in the host, never in the
   sandbox.
-- Every run has hard limits: time, memory, number of tool calls, output size.
+- Every run has hard limits: time, memory, number of tool calls, output size,
+  and how much console output the journal keeps.
 - `node:vm` is not a security boundary. lockgate does not ship it as an executor.
 - Every tool call passes the policy before it runs. A call that no rule matches
   is denied.

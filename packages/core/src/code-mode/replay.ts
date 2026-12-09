@@ -7,6 +7,8 @@ export interface Replay {
   code: string;
   requests: ReadonlyMap<string, BridgeRequest>;
   responses: ReadonlyMap<string, BridgeResponse>;
+  /** Ids of the answered calls, in the order their answers arrived before the pause. */
+  answerOrder: readonly string[];
   /** The call that waits for a human, and the human's answer. */
   pendingCallId: string;
   answer: Answer;
@@ -25,18 +27,23 @@ export function replayOf(journal: Journal, answer: Answer): Replay {
 
   const requests = new Map<string, BridgeRequest>();
   const responses = new Map<string, BridgeResponse>();
+  const answerOrder: string[] = [];
   for (const event of journal.events) {
     if (event.type === "tool.requested") {
       requests.set(event.callId, { tool: event.tool, input: event.input });
     }
     const response = recordedResponse(event);
-    if (response !== undefined && "callId" in event) responses.set(event.callId, response);
+    if (response !== undefined && "callId" in event) {
+      responses.set(event.callId, response);
+      answerOrder.push(event.callId);
+    }
   }
 
   return {
     code: startedCode(journal),
     requests,
     responses,
+    answerOrder,
     pendingCallId: pendingCallId(journal, responses),
     answer,
   };

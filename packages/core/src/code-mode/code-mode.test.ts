@@ -146,6 +146,23 @@ describe("a run that completes", () => {
   });
 });
 
+describe("a tool called without an input", () => {
+  it("receives an empty object", async () => {
+    const ping = vi.fn(() => "pong");
+    const code = codeMode({
+      registry: await createRegistry([tool("ping", "read", ping)]),
+      executor: unsafeInProcessExecutor(),
+      policy: defaultPolicy(),
+    });
+
+    const result = await code.execute({ code: "return await codemode.ping();" });
+
+    assertStatus(result, "completed");
+    expect(result.value).toBe("pong");
+    expect(ping).toHaveBeenCalledWith({}, expect.anything());
+  });
+});
+
 describe("the prompt", () => {
   it("shows the model the typed API and follows the registry", async () => {
     const registry = await createRegistry([tool("crm.list", "read", () => [])]);
@@ -156,7 +173,7 @@ describe("the prompt", () => {
 
     await registry.add(tool("crm.get", "read", () => null));
 
-    expect(code.typings).toContain("get(input:");
+    expect(code.typings).toContain("get(input?:");
   });
 
   it("can be replaced by the host", async () => {
@@ -301,6 +318,26 @@ describe("a run that fails", () => {
       message: "careful",
     });
   });
+
+  it("stops recording logs past the limit and says so once", async () => {
+    const executor: Executor = {
+      ...unsafeInProcessExecutor(),
+      run: async (request) => {
+        for (let line = 0; line < 1_000; line++) request.log({ level: "log", message: "spam" });
+        return { status: "completed", value: null };
+      },
+    };
+    const { code } = await billingCodeMode({ executor, limits: { maxLogBytes: 1_000 } });
+
+    const result = await code.execute({ code: "" });
+
+    const logs = result.journal.events.filter((event) => event.type === "sandbox.log");
+    expect(logs.length).toBeLessThan(15);
+    expect(logs.at(-1)).toMatchObject({
+      level: "warn",
+      message: "The script logged more than 1000 bytes. Later output was dropped.",
+    });
+  });
 });
 
 describe("a run that waits for a human", () => {
@@ -321,6 +358,8 @@ describe("a run that waits for a human", () => {
       tool: "billing.sendReminder",
       input: { customerId: "acme" },
       effects: "write",
+      prompt: "Allow billing.sendReminder to make changes?",
+      rule: "ask-before-write",
     });
     expect(sendReminder).not.toHaveBeenCalled();
     expect(eventTypes(result.journal).at(-1)).toBe("run.suspended");
@@ -414,6 +453,36 @@ describe("a run that waits for a human", () => {
     assertStatus(result, "completed");
     expect(result.value).toEqual(["slow result", "written"]);
     expect(slowRead).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers parallel calls in the order they finished before the pause", async () => {
+    const after = (ms: number) => () => new Promise((resolve) => setTimeout(resolve, ms, ms));
+    const code = codeMode({
+      registry: await createRegistry([
+        tool("slow", "read", after(30)),
+        tool("fast", "read", after(1)),
+        tool("noteSlow", "read", () => "noted"),
+        tool("noteFast", "read", () => "noted"),
+        tool("send", "write", () => "sent"),
+      ]),
+      executor: unsafeInProcessExecutor(),
+      policy: defaultPolicy(),
+    });
+    const suspended = await code.execute({
+      code: `
+        await Promise.all([
+          codemode.slow().then(() => codemode.noteSlow()),
+          codemode.fast().then(() => codemode.noteFast()),
+        ]);
+        return await codemode.send();
+      `,
+    });
+    assertStatus(suspended, "suspended");
+
+    const result = await code.resume(suspended.journal, { kind: "allow" });
+
+    assertStatus(result, "completed");
+    expect(result.value).toBe("sent");
   });
 
   it("fails loudly when the script does something else the second time", async () => {
