@@ -1,3 +1,4 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { generateText, stepCountIs } from "ai";
@@ -13,6 +14,7 @@ import {
   type ToolDescriptor,
 } from "./index.js";
 import { mcp } from "./mcp.js";
+import { mcpServer } from "./mcp-server.js";
 import { quickjs } from "./quickjs.js";
 
 const INVOICES = [
@@ -238,5 +240,30 @@ describe("lockgate as a tool in the Vercel AI SDK", () => {
     expect(result.text).toBe("Done.");
     expect(JSON.stringify(prompts[1])).toContain("Property 'amont' does not exist");
     expect(JSON.stringify(prompts[2])).toContain("[7000,5000]");
+  });
+});
+
+describe("lockgate served to an MCP client", () => {
+  it("type-checks and runs a script that an MCP client sends", async () => {
+    const client = new Client({ name: "test-client", version: "1.0.0" });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await Promise.all([mcpServer(await billing()).connect(serverSide), client.connect(clientSide)]);
+    const send = (code: string) => client.callTool({ name: "code", arguments: { code } });
+
+    const wrong = await send(
+      `return (await codemode.billing.listInvoices({ customerId: 1 })).length;`,
+    );
+    const right = await send(
+      `return (await codemode.billing.listInvoices({ customerId: "acme" })).length;`,
+    );
+    await client.close();
+
+    expect(wrong).toMatchObject({
+      isError: true,
+      content: [
+        { text: expect.stringContaining("Type 'number' is not assignable to type 'string'") },
+      ],
+    });
+    expect(right).toMatchObject({ content: [{ type: "text", text: "2" }] });
   });
 });

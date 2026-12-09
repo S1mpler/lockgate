@@ -35,6 +35,11 @@
       "lockgate-source": "./src/ai-sdk.ts",
       "types": "./dist/ai-sdk.d.ts",
       "default": "./dist/ai-sdk.js"
+    },
+    "./mcp-server": {
+      "lockgate-source": "./src/mcp-server.ts",
+      "types": "./dist/mcp-server.d.ts",
+      "default": "./dist/mcp-server.js"
     }
   },
   "files": [
@@ -46,6 +51,7 @@
   },
   "dependencies": {
     "@lockgate/adapter-ai-sdk": "workspace:*",
+    "@lockgate/adapter-mcp": "workspace:*",
     "@lockgate/compiler": "workspace:*",
     "@lockgate/core": "workspace:*",
     "@lockgate/executor-quickjs": "workspace:*",

@@ -6,10 +6,23 @@
   },
   "include": ["src"],
   "references": [
-    { "path": "../core" },
-    { "path": "../compiler" },
-    { "path": "../executor-quickjs" },
-    { "path": "../source-mcp" },
-    { "path": "../adapter-ai-sdk" }
+    {
+      "path": "../core"
+    },
+    {
+      "path": "../compiler"
+    },
+    {
+      "path": "../executor-quickjs"
+    },
+    {
+      "path": "../source-mcp"
+    },
+    {
+      "path": "../adapter-ai-sdk"
+    },
+    {
+      "path": "../adapter-mcp"
+    }
   ]
 }
