@@ -20,7 +20,10 @@ export interface SandboxLog {
 }
 
 export interface RunRequest {
+  /** Stays the same when a suspended run resumes. Executors derive the script's random seed from it. */
   runId: string;
+  /** Epoch milliseconds of the run's first start. Executors give the script this as its fixed clock. */
+  startedAt: number;
   /**
    * A complete JavaScript program. Evaluating it yields a promise of the script's result.
    * It expects one global function, named by `BRIDGE_FUNCTION_NAME`.
@@ -43,7 +46,12 @@ export type RunResult =
   | { status: "failed"; error: ScriptFailure }
   | { status: "suspended" };
 
-/** Runs model-written JavaScript in a sandbox. The sandbox is the security boundary. */
+/**
+ * Runs model-written JavaScript in a sandbox. The sandbox is the security boundary.
+ *
+ * A resumed run replays its script from the start, so a script must behave the same every time.
+ * An executor therefore freezes the clock at `startedAt` and seeds `Math.random` from `runId`.
+ */
 export interface Executor {
   readonly name: string;
   readonly capabilities: ExecutorCapabilities;

@@ -1,6 +1,6 @@
 import type { Compiler, Diagnostic } from "../compiler/compiler.js";
 import type { Executor, RunLimits, RunResult } from "../executor/executor.js";
-import type { RunError } from "../journal/events.js";
+import type { Journal, RunError } from "../journal/events.js";
 import type { Recorder } from "../journal/recorder.js";
 import { byteLength, type Json } from "../json.js";
 import type { Policy } from "../policy/policy.js";
@@ -61,6 +61,7 @@ async function runInSandbox(
   try {
     return await run.executor.run({
       runId: run.recorder.journal.runId,
+      startedAt: firstStartOf(run.recorder.journal),
       program,
       bridge: toolBridge.bridge,
       limits: run.limits,
@@ -71,6 +72,11 @@ async function runInSandbox(
     const reason = error instanceof Error ? error.message : String(error);
     return { status: "failed", error: { message: `The sandbox stopped working: ${reason}` } };
   }
+}
+
+function firstStartOf(journal: Journal): number {
+  const started = journal.events[0];
+  return started === undefined ? Date.now() : Date.parse(started.at);
 }
 
 function conclude(run: ScriptRun, toolBridge: ToolBridge, result: RunResult): CodeResult {

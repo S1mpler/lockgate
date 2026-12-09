@@ -435,6 +435,28 @@ describe("a run that waits for a human", () => {
     expect(sendReminder).not.toHaveBeenCalled();
   });
 
+  it("gives the sandbox the same run id and start time when it resumes", async () => {
+    const inner = unsafeInProcessExecutor();
+    const seen: Array<{ runId: string; startedAt: number }> = [];
+    const executor: Executor = {
+      ...inner,
+      run: (request) => {
+        seen.push({ runId: request.runId, startedAt: request.startedAt });
+        return inner.run(request);
+      },
+    };
+    const { code } = await billingCodeMode({ executor });
+    const suspended = await code.execute({
+      code: `await codemode.billing.sendReminder({ customerId: "acme" });`,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    await code.resume(suspended.journal, { kind: "allow" });
+
+    expect(seen[1]).toEqual(seen[0]);
+    expect(seen[0]?.startedAt).toBe(Date.parse(suspended.journal.events[0]?.at ?? ""));
+  });
+
   it("refuses a journal it cannot read", async () => {
     const { code } = await billingCodeMode();
     const completed = await code.execute({ code: "return 1;" });
