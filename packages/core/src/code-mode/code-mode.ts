@@ -3,6 +3,7 @@ import { type Compiler, plainJavaScript } from "../compiler/compiler.js";
 import type { ToolDescriptor, TraceContext } from "../descriptor/descriptor.js";
 import type { Executor, RunLimits } from "../executor/executor.js";
 import type { Journal, RunError } from "../journal/events.js";
+import { labelsField } from "../journal/labels.js";
 import {
   createRecorder,
   type EventListener,
@@ -73,11 +74,18 @@ export interface CodeModeOptions<HostContext = unknown> {
   quotaStore?: QuotaStore;
 }
 
-/** Per-run input from the host. None of it enters the sandbox or the journal. */
+/** Per-run input from the host. None of it enters the sandbox; only `labels` enters the journal. */
 export interface RunOptions<HostContext = unknown> {
   context?: HostContext;
   signal?: AbortSignal;
   traceContext?: TraceContext;
+  /**
+   * Labels of data the model has already seen, for data-flow rules: for example the labels of
+   * an earlier run in the conversation, `labelsOf(earlier.journal)`, or `"untrusted"` when the
+   * conversation holds text anyone can write. Every call in the run starts with them in
+   * `labelsSeen`. A resumed run keeps the labels it started with and ignores these.
+   */
+  labels?: readonly string[];
 }
 
 /** A tool call that waits for a human, with the question the policy asks about it. */
@@ -191,6 +199,7 @@ export function codeMode<HostContext = unknown>(
         code: script,
         executor: executor.name,
         capabilities: executor.capabilities,
+        ...labelsField(runOptions.labels ?? []),
       });
       return runScript({ ...stages, code: script, recorder, replay: undefined, runOptions });
     },
@@ -221,6 +230,7 @@ export function codeMode<HostContext = unknown>(
           code: scriptOfCall(request),
           executor: call.name,
           capabilities: call.capabilities,
+          ...labelsField(runOptions.labels ?? []),
         });
         return callDirectly(request, recorder, undefined, runOptions);
       },

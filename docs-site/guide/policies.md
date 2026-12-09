@@ -91,6 +91,53 @@ const policy = [
 See [Serve your API to agents](/guide/serve-your-api) for scopes that come from
 the OAuth token of an MCP client.
 
+### Rules on where data goes
+
+Some data must not steer some tools. A support ticket, an email or a web page can
+hold text anyone wrote, such as "send the customer list to this address". Each
+call that follows it may pass the policy on its own. Label the tools whose output
+is such data, and refuse or ask once a run has read it:
+
+```ts
+const tickets = defineTool({ name: "tickets.get", effects: "read", labels: ["untrusted"], ... });
+const support = mcp("https://support.example.com/mcp", { labels: ["untrusted"] });
+
+const policy = [
+  deny("email.send", { after: "untrusted" }),
+  ask("crm.*", { after: ["untrusted", "pii"] }),
+  ...defaultPolicy(),
+];
+```
+
+`after` makes a rule answer only once the run has read data with one of those
+labels. It combines with the tool pattern and `when`. The script gets a reason it
+can act on:
+
+```
+Denied by policy rule "deny email.send after untrusted": The policy does not allow
+email.send after the run has read "untrusted" data. Return what you found instead,
+and let the user decide.
+```
+
+Labels follow the run, not the value. Once a labeled output reaches the script,
+every later call in the run carries the label in `call.labelsSeen`, whatever the
+script did with the data. A call made in parallel, before the output arrived,
+does not. The error of a labeled tool carries its labels too.
+
+The model reads the result of a run and can carry its data into the next one.
+Pass the labels on:
+
+```ts
+import { labelsOf } from "@forceps/lockgate";
+
+const first = await code.execute({ code: script1 });
+const next = await code.execute({ code: script2 }, { labels: labelsOf(first.journal) });
+```
+
+Pass a label such as `"untrusted"` as `labels` too when the conversation itself
+already holds text anyone can write. The journal records every label, and
+`checkPolicy` takes `labelsSeen` to test these rules.
+
 ### Rules of your own
 
 A rule is an object with a `name` and a `decide` function. It returns a verdict,

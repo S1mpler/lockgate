@@ -19,6 +19,8 @@ export interface ToolDefinition<
   input: Input;
   output?: Output;
   examples?: Array<ToolExample & { input: InferInput<Input> }>;
+  /** What the tool's output is, for data-flow rules, such as `"untrusted"` or `"pii"`. */
+  labels?: readonly string[];
   invoke(
     input: InferOutput<Input>,
     ctx: CallContext<HostContext>,
@@ -57,6 +59,7 @@ export function defineTool<
       outputSource: "declared" as const,
     }),
     ...(definition.examples && { examples: definition.examples }),
+    ...(definition.labels && { labels: definition.labels }),
     async invoke(input: unknown, ctx: CallContext<HostContext>) {
       const validated = await validate(definition.input, input);
       return definition.invoke(validated, ctx);

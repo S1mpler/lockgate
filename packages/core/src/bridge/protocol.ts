@@ -29,4 +29,10 @@ export interface ToolCall {
   input: Json;
   effects: Effects;
   effectsSource: EffectsSource;
+  /**
+   * The labels of all data the run had read before this call, sorted: from the outputs of
+   * earlier calls and from the host's `labels` for the run. The script may have built the
+   * input from any of it, so a rule can treat the input as carrying every one of these labels.
+   */
+  labelsSeen: readonly string[];
 }
