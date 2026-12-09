@@ -52,10 +52,23 @@ Releases run from `main`, in [.github/workflows/release.yml](.github/workflows/r
 
 Nobody publishes from their own machine, and the repository holds no npm token.
 Each package on npm names this repository and `release.yml` as its trusted
-publisher, so only that workflow can publish. A new package needs one manual
-first publish and then `npm trust github <name> --file release.yml --repo
-S1mpler/lockgate --allow-publish`. The workflow also needs the repository
-setting that lets GitHub Actions create pull requests.
+publisher, so only that workflow can publish. The workflow also needs the
+repository setting that lets GitHub Actions create pull requests.
+
+Trusted publishing cannot create a package on npm. A new package needs one
+manual first publish, from `main`, before its first release:
+
+```sh
+pnpm build
+cd packages/<folder> && pnpm publish --access public --no-git-checks
+npm trust github <name> --file release.yml --repo S1mpler/lockgate --allow-publish
+```
+
+Do this before you merge the release pull request that first includes the
+package. If a package is still missing from npm, `pnpm release` stops before it
+publishes anything and prints these commands for each missing package. Fix it,
+then re-run the release workflow.
+
 Checks do not run on the release pull request, because GitHub does not start
 workflows for pull requests that a workflow opened. The release workflow runs
 `pnpm check` itself before it publishes.
