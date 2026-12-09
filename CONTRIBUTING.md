@@ -61,8 +61,11 @@ manual first publish, from `main`, before its first release:
 ```sh
 pnpm build
 cd packages/<folder> && pnpm publish --access public --no-git-checks
-npm trust github <name> --file release.yml --repo S1mpler/lockgate --allow-publish
+npx npm@12 trust github <name> --file release.yml --repo S1mpler/lockgate --allow-publish
 ```
+
+Older npm versions, such as 11.3, have no `npm trust` command, so the last line
+runs it through npm 12 whatever npm you have. npm asks you to sign in and approve each step with 2FA.
 
 Do this before you merge the release pull request that first includes the
 package. If a package is still missing from npm, `pnpm release` stops before it

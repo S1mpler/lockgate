@@ -38,7 +38,7 @@ function instructionsFor(missing) {
   const list = missing.map(({ name, folder }) => `  ${name} (packages/${folder})`);
   const commands = missing.flatMap(({ name, folder }) => [
     `  (cd packages/${folder} && pnpm publish --access public --no-git-checks)`,
-    `  npm trust github ${name} --file release.yml --repo S1mpler/lockgate --allow-publish`,
+    `  npx npm@12 trust github ${name} --file release.yml --repo S1mpler/lockgate --allow-publish`,
   ]);
   return [
     "These packages are not on npm yet, so trusted publishing cannot publish them:",
