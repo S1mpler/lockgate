@@ -78,10 +78,11 @@ Work that all adapters share:
 
 - **Done: the suspend-and-resume loop is in core** as `runToEnd`. Both adapters
   use it.
-- **Approval across requests.** Today `approve` must answer while the tool call
-  waits. A web application needs to stop, store the journal, show a person the
-  pending call, and resume in a later request. Each adapter should map this to
-  its framework's own approval flow where one exists.
+- **Done: approval across requests.** `startCall` and `resumeCall` in core stop
+  a run at the tool call that needs a person, and continue it in a later
+  request from a `WaitingCall`, which is plain JSON. The Anthropic, OpenAI and
+  AI SDK adapters expose it. The MCP adapter asks the person at the client
+  instead. See [decision 0020](decisions/0020-approval-across-requests.md).
 - **An adapter conformance suite in `testkit`**, like the one for executors, that
   checks the five points above.
 

@@ -32,6 +32,7 @@ replaces it instead.
 | [0017](0017-mcp-adapter.md)                           | The MCP adapter and approval through the client              |
 | [0018](0018-anthropic-adapter.md)                     | The Anthropic adapter: one tool, two ways to run it          |
 | [0019](0019-openai-adapter.md)                        | The OpenAI adapter: two APIs, errors as text                 |
+| [0020](0020-approval-across-requests.md)              | Approval across requests: a waiting call is plain JSON       |
 
 Template:
 
