@@ -1,0 +1,72 @@
+import type { BridgeRequest, BridgeResponse } from "../bridge/protocol.js";
+import { JOURNAL_FORMAT_VERSION, type Journal, type RunEvent } from "../journal/events.js";
+import type { Answer, Decision } from "../policy/policy.js";
+
+/** What an earlier part of a run already did, read from its journal. */
+export interface Replay {
+  code: string;
+  requests: ReadonlyMap<string, BridgeRequest>;
+  responses: ReadonlyMap<string, BridgeResponse>;
+  /** The call that waits for a human, and the human's answer. */
+  pendingCallId: string;
+  answer: Answer;
+}
+
+export function denialMessage(decision: Decision & { kind: "deny" }): string {
+  return `Denied by policy rule "${decision.rule}": ${decision.reason}`;
+}
+
+export function replayOf(journal: Journal, answer: Answer): Replay {
+  if (journal.formatVersion !== JOURNAL_FORMAT_VERSION) {
+    throw new Error(
+      `Cannot resume a journal of format version ${journal.formatVersion}. This version reads ${JOURNAL_FORMAT_VERSION}.`,
+    );
+  }
+
+  const requests = new Map<string, BridgeRequest>();
+  const responses = new Map<string, BridgeResponse>();
+  for (const event of journal.events) {
+    if (event.type === "tool.requested") {
+      requests.set(event.callId, { tool: event.tool, input: event.input });
+    }
+    const response = recordedResponse(event);
+    if (response !== undefined && "callId" in event) responses.set(event.callId, response);
+  }
+
+  return {
+    code: startedCode(journal),
+    requests,
+    responses,
+    pendingCallId: pendingCallId(journal, responses),
+    answer,
+  };
+}
+
+function recordedResponse(event: RunEvent): BridgeResponse | undefined {
+  switch (event.type) {
+    case "tool.completed":
+      return { status: "ok", output: event.output };
+    case "tool.failed":
+      return { status: "error", message: event.message };
+    case "policy.decided":
+      return event.decision.kind === "deny"
+        ? { status: "error", message: denialMessage(event.decision) }
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+function startedCode(journal: Journal): string {
+  const started = journal.events.find((event) => event.type === "run.started");
+  if (started === undefined) throw new Error("The journal has no run.started event.");
+  return started.code;
+}
+
+function pendingCallId(journal: Journal, responses: ReadonlyMap<string, BridgeResponse>): string {
+  const suspended = journal.events.findLast((event) => event.type === "run.suspended");
+  if (suspended === undefined || responses.has(suspended.callId)) {
+    throw new Error("The journal has no tool call that waits for an answer.");
+  }
+  return suspended.callId;
+}

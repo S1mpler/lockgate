@@ -1,1 +1,50 @@
-export {};
+export type {
+  Bridge,
+  BridgeRequest,
+  BridgeResponse,
+  ToolCall,
+} from "./bridge/protocol.js";
+export { BRIDGE_FUNCTION_NAME } from "./bridge/protocol.js";
+export type {
+  CodeModeOptions,
+  CodeResult,
+  CodeTool,
+  RunOptions,
+} from "./code-mode/code-mode.js";
+export { codeMode, DEFAULT_LIMITS } from "./code-mode/code-mode.js";
+export type { ApiDescription } from "./code-mode/describe.js";
+export { describeCodeTool } from "./code-mode/describe.js";
+export type { CompileResult, Compiler, Diagnostic } from "./compiler/compiler.js";
+export { plainJavaScript } from "./compiler/compiler.js";
+export type { ToolDefinition } from "./descriptor/define-tool.js";
+export { defineTool } from "./descriptor/define-tool.js";
+export type {
+  CallContext,
+  Effects,
+  EffectsSource,
+  ToolDescriptor,
+  ToolExample,
+  ToolSource,
+  TraceContext,
+} from "./descriptor/descriptor.js";
+export type { StandardSchema } from "./descriptor/standard-schema.js";
+export type {
+  Executor,
+  ExecutorCapabilities,
+  RunLimits,
+  RunRequest,
+  RunResult,
+  SandboxLog,
+  ScriptFailure,
+} from "./executor/executor.js";
+export type { Journal, RunError, RunEvent, RunEventBody } from "./journal/events.js";
+export { JOURNAL_FORMAT_VERSION } from "./journal/events.js";
+export type { EventListener } from "./journal/recorder.js";
+export type { JSONSchema, JSONSchemaObject, Json } from "./json.js";
+export type { DefaultPolicyOptions } from "./policy/default-policy.js";
+export { defaultPolicy } from "./policy/default-policy.js";
+export type { Answer, Decision, Policy, PolicyRule, Verdict } from "./policy/policy.js";
+export { HOST_ANSWER, NO_MATCHING_RULE } from "./policy/policy.js";
+export type { ToolRegistry } from "./registry/registry.js";
+export { createRegistry } from "./registry/registry.js";
+export { API_NAME } from "./typegen/typings.js";

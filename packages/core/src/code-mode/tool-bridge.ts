@@ -1,0 +1,165 @@
+import type { Bridge, BridgeRequest, BridgeResponse, ToolCall } from "../bridge/protocol.js";
+import type { CallContext, ToolDescriptor, TraceContext } from "../descriptor/descriptor.js";
+import type { Recorder } from "../journal/recorder.js";
+import { toJson } from "../json.js";
+import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
+import type { ToolRegistry } from "../registry/registry.js";
+import { denialMessage, type Replay } from "./replay.js";
+
+export interface ToolBridgeOptions {
+  registry: ToolRegistry;
+  policy: Policy;
+  recorder: Recorder;
+  maxToolCalls: number;
+  signal: AbortSignal;
+  context: unknown;
+  traceContext: TraceContext | undefined;
+  replay: Replay | undefined;
+}
+
+const SUSPEND: BridgeResponse = { status: "suspend" };
+
+/**
+ * The host side of the sandbox boundary for one run.
+ * Every tool call passes here: it is recorded, decided by the policy and only then invoked.
+ * On a resumed run, calls the journal already answered get the recorded answer and do not run again.
+ */
+export class ToolBridge {
+  /** The call that waits for a human, when the run stopped for one. */
+  suspendedCall: ToolCall | undefined;
+  /** Set when a resumed script asks for something other than what the journal recorded. */
+  divergence: string | undefined;
+
+  private callCount = 0;
+  private readonly inFlight = new Set<Promise<BridgeResponse>>();
+
+  constructor(private readonly options: ToolBridgeOptions) {}
+
+  readonly bridge: Bridge = (request) => {
+    const response = this.respond(request);
+    this.inFlight.add(response);
+    return response.finally(() => this.inFlight.delete(response));
+  };
+
+  /** Resolves when no tool call is still running in the host. */
+  async settled(): Promise<void> {
+    await Promise.allSettled([...this.inFlight]);
+  }
+
+  private get isStopping(): boolean {
+    return this.suspendedCall !== undefined || this.divergence !== undefined;
+  }
+
+  private async respond(rawRequest: BridgeRequest): Promise<BridgeResponse> {
+    if (this.isStopping) return SUSPEND;
+
+    const request = { tool: rawRequest.tool, input: toJson(rawRequest.input) };
+    const callNumber = ++this.callCount;
+    const callId = `call-${callNumber}`;
+    const { replay, recorder } = this.options;
+
+    const recorded = replay?.requests.get(callId);
+    if (recorded === undefined) {
+      recorder.record({ type: "tool.requested", callId, ...request });
+    } else if (!isSameRequest(recorded, request)) {
+      this.divergence = `Call ${callId} was ${describe(recorded)} before the pause and is ${describe(request)} now.`;
+      return SUSPEND;
+    }
+
+    return replay?.responses.get(callId) ?? this.handle(callId, callNumber, request);
+  }
+
+  private async handle(
+    callId: string,
+    callNumber: number,
+    request: BridgeRequest,
+  ): Promise<BridgeResponse> {
+    const tool = this.options.registry.get(request.tool);
+    if (tool === undefined) return this.fail(callId, `Unknown tool "${request.tool}".`);
+    if (callNumber > this.options.maxToolCalls) {
+      return this.fail(
+        callId,
+        `The script made more than ${this.options.maxToolCalls} tool calls.`,
+      );
+    }
+
+    const call: ToolCall = {
+      callId,
+      ...request,
+      effects: tool.effects,
+      effectsSource: tool.effectsSource,
+    };
+    const ctx = this.callContext(callId);
+    const decision = await this.decisionFor(call, ctx);
+
+    if (decision.kind === "ask") return this.suspendFor(call, decision);
+    this.options.recorder.record({ type: "policy.decided", callId, decision });
+    if (decision.kind === "deny") return { status: "error", message: denialMessage(decision) };
+    return this.invoke(tool, call, ctx);
+  }
+
+  private decisionFor(call: ToolCall, ctx: CallContext): Promise<Decision> | Decision {
+    const { replay, policy } = this.options;
+    const isAnsweredByHuman = replay?.pendingCallId === call.callId;
+    return isAnsweredByHuman ? { ...replay.answer, rule: HOST_ANSWER } : decide(policy, call, ctx);
+  }
+
+  private suspendFor(call: ToolCall, decision: Decision): BridgeResponse {
+    const anotherCallAlreadyWaits = this.isStopping;
+    if (!anotherCallAlreadyWaits) {
+      this.options.recorder.record({ type: "policy.decided", callId: call.callId, decision });
+      this.options.recorder.record({ type: "run.suspended", callId: call.callId });
+      this.suspendedCall = call;
+    }
+    return SUSPEND;
+  }
+
+  private async invoke(
+    tool: ToolDescriptor,
+    call: ToolCall,
+    ctx: CallContext,
+  ): Promise<BridgeResponse> {
+    const startedAt = performance.now();
+    const elapsed = () => Math.round(performance.now() - startedAt);
+    try {
+      const output = toJson(await tool.invoke(call.input, ctx));
+      this.options.recorder.record({
+        type: "tool.completed",
+        callId: call.callId,
+        output,
+        durationMs: elapsed(),
+      });
+      return { status: "ok", output };
+    } catch (error) {
+      return this.fail(call.callId, messageOf(error), elapsed());
+    }
+  }
+
+  private fail(callId: string, message: string, durationMs = 0): BridgeResponse {
+    this.options.recorder.record({ type: "tool.failed", callId, message, durationMs });
+    return { status: "error", message };
+  }
+
+  private callContext(callId: string): CallContext {
+    const { recorder, signal, context, traceContext } = this.options;
+    return {
+      runId: recorder.journal.runId,
+      callId,
+      signal,
+      context,
+      ...(traceContext && { traceContext }),
+    };
+  }
+}
+
+function isSameRequest(a: BridgeRequest, b: BridgeRequest): boolean {
+  return a.tool === b.tool && JSON.stringify(a.input) === JSON.stringify(b.input);
+}
+
+function describe(request: BridgeRequest): string {
+  return `${request.tool}(${JSON.stringify(request.input)})`;
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

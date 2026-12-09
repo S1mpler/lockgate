@@ -19,7 +19,8 @@
   },
   "files": [
     "dist",
-    "!dist/**/*.test.*"
+    "!dist/**/*.test.*",
+    "!dist/test-support"
   ],
   "engines": {
     "node": ">=22"
