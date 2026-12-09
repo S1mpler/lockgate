@@ -23,4 +23,28 @@ The suite runs in [Vitest](https://vitest.dev). It checks that the executor:
 `runScript(executor, script, options)` runs one script against an executor
 without core, for tests of your own.
 
-A fake executor for unit tests is planned and not built yet.
+## A fake executor for your own unit tests
+
+`fakeExecutor()` runs scripts in the test's own process. It starts instantly and
+needs no WebAssembly, so it suits unit tests of your tools and your policy:
+
+```ts
+import { codeMode, createRegistry, defaultPolicy } from "@lockgate/core";
+import { fakeExecutor } from "@lockgate/testkit";
+
+const code = codeMode({
+  registry: await createRegistry([refundOrder]),
+  executor: fakeExecutor(),
+  policy: [...myRules, ...defaultPolicy()],
+});
+
+const result = await code.execute({ code: `return await codemode.orders.refund({ id: "42" });` });
+expect(result.status).toBe("suspended");
+```
+
+It has **no isolation**: a script can reach everything the test can. Never use
+it for code a model wrote. Every journal it produces says `isolation: "none"`.
+
+It differs from a real executor in three more ways: it does not limit memory, it
+cannot stop a script that never awaits, and it leaves the clock and
+`Math.random` as they are.
