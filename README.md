@@ -123,6 +123,16 @@ A direct call passes the same policy and is recorded in the same journal. It
 starts no sandbox, because no code runs. Together with search mode, the tools an
 agent uses most need no search turn. See [decision 0027](docs/decisions/0027-direct-tools.md).
 
+## More
+
+- **[Serve your API to agents](https://s1mpler.github.io/lockgate/docs/guide/serve-your-api):**
+  one typed tool per OpenAPI operation, served over MCP with OAuth.
+- **[Dry runs and approved plans](https://s1mpler.github.io/lockgate/docs/guide/policies#dry-runs-and-approved-plans):**
+  show a person every change a script would make, approve it once.
+- **[Rules on where data goes](https://s1mpler.github.io/lockgate/docs/guide/policies#rules-on-where-data-goes),
+  [quotas](https://s1mpler.github.io/lockgate/docs/guide/policies#quotas) and
+  [MCP tool pins](https://s1mpler.github.io/lockgate/docs/guide/mcp#pins-a-tool-loads-only-as-you-reviewed-it).**
+
 ## Packages
 
 | Package                                                                     | Version                                                                                                                                                      | Purpose                                                                                                |
@@ -131,6 +141,7 @@ agent uses most need no search turn. See [decision 0027](docs/decisions/0027-dir
 | [`@forceps/lockgate-core`](packages/core)                                   | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-core?label=)](https://www.npmjs.com/package/@forceps/lockgate-core)                                   | Tool descriptors, `defineTool`, registry, `.d.ts` generation, policies, event journal, the `code` tool |
 | [`@forceps/lockgate-compiler`](packages/compiler)                           | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-compiler?label=)](https://www.npmjs.com/package/@forceps/lockgate-compiler)                           | Strips types from the model's TypeScript and type-checks it before a run                               |
 | [`@forceps/lockgate-source-mcp`](packages/source-mcp)                       | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-source-mcp?label=)](https://www.npmjs.com/package/@forceps/lockgate-source-mcp)                       | Load tools from MCP servers                                                                            |
+| [`@forceps/lockgate-source-openapi`](packages/source-openapi)               | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-source-openapi?label=)](https://www.npmjs.com/package/@forceps/lockgate-source-openapi)               | Turn an OpenAPI 3 document into one typed tool per operation                                           |
 | [`@forceps/lockgate-executor-quickjs`](packages/executor-quickjs)           | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-executor-quickjs?label=)](https://www.npmjs.com/package/@forceps/lockgate-executor-quickjs)           | In-process QuickJS (WASM) sandbox                                                                      |
 | [`@forceps/lockgate-adapter-ai-sdk`](packages/adapter-ai-sdk)               | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-adapter-ai-sdk?label=)](https://www.npmjs.com/package/@forceps/lockgate-adapter-ai-sdk)               | Use the `code` tool with the Vercel AI SDK                                                             |
 | [`@forceps/lockgate-adapter-mcp`](packages/adapter-mcp)                     | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-adapter-mcp?label=)](https://www.npmjs.com/package/@forceps/lockgate-adapter-mcp)                     | Serve the `code` tool to any MCP client: Claude Code, Cursor, agent frameworks                         |

@@ -53,4 +53,12 @@ features:
     title: One call or a script
     details: Direct tools sit next to the code tool. The model makes one call for a lookup and writes code for the rest.
     link: /guide/direct-tools
+  - icon: "⇢"
+    title: Serve your API to agents
+    details: One typed tool per OpenAPI operation, served over MCP with OAuth. Each user's token decides what a script may call.
+    link: /guide/serve-your-api
+  - icon: "☰"
+    title: Approve the plan once
+    details: A dry run lists every change a script would make. A person approves the plan, and the run makes exactly those changes.
+    link: /guide/policies#dry-runs-and-approved-plans
 ---

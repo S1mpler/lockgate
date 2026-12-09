@@ -2,6 +2,7 @@ setUpMenu(document.querySelector(".nav-pill"));
 setUpTabs(document.querySelector(".tabs"));
 followPointerOnCards(document.querySelectorAll(".card"));
 measureWires(document.querySelectorAll(".gd-wire"));
+setUpCopyButtons(document.querySelectorAll("[data-copy]"));
 
 const { gsap, ScrollTrigger } = window;
 const motionAllowed = document.documentElement.classList.contains("motion");
@@ -10,8 +11,6 @@ if (motionAllowed && gsap && ScrollTrigger) {
   gsap.registerPlugin(ScrollTrigger);
   animateHero();
   revealOnScroll();
-  scrubStatement(document.querySelector("[data-scrub]"));
-  highlightActiveStage();
 } else {
   document.documentElement.classList.remove("motion");
 }
@@ -54,49 +53,6 @@ function revealOnScroll() {
     onEnter: (batch) =>
       gsap.to(batch, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out", stagger: 0.08 }),
   });
-}
-
-function scrubStatement(paragraph) {
-  if (!paragraph) return;
-  const words = paragraph.textContent.trim().split(/\s+/);
-  paragraph.textContent = "";
-  for (const [index, word] of words.entries()) {
-    const span = document.createElement("span");
-    span.className = "word";
-    span.textContent = index < words.length - 1 ? `${word} ` : word;
-    paragraph.append(span);
-  }
-  gsap.fromTo(
-    paragraph.querySelectorAll(".word"),
-    { opacity: 0.12 },
-    {
-      opacity: 1,
-      stagger: 0.05,
-      ease: "none",
-      scrollTrigger: { trigger: paragraph, start: "top 80%", end: "bottom 40%", scrub: true },
-    },
-  );
-}
-
-function highlightActiveStage() {
-  const stages = gsap.utils.toArray(".stage");
-  const steps = gsap.utils.toArray(".gate-steps a");
-  const activate = (active) => {
-    for (const [index, stage] of stages.entries()) {
-      stage.classList.toggle("is-active", index === active);
-      steps[index]?.classList.toggle("is-active", index === active);
-    }
-  };
-  activate(0);
-  for (const [index, stage] of stages.entries()) {
-    ScrollTrigger.create({
-      trigger: stage,
-      start: "top 60%",
-      end: "bottom 60%",
-      onEnter: () => activate(index),
-      onEnterBack: () => activate(index),
-    });
-  }
 }
 
 function measureWires(wires) {
@@ -164,5 +120,46 @@ function setUpTabs(container) {
       event.preventDefault();
       select(tabs[(index + step + tabs.length) % tabs.length]);
     });
+  }
+}
+
+function setUpCopyButtons(buttons) {
+  for (const button of buttons) {
+    const source = document.getElementById(button.dataset.copy);
+    const label = button.querySelector(".install-copy-label");
+    let resetTimer;
+
+    const show = (text, copied) => {
+      label.textContent = text;
+      button.classList.toggle("is-copied", copied);
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        label.textContent = "Copy";
+        button.classList.remove("is-copied");
+      }, 2000);
+    };
+
+    button.setAttribute("aria-label", `Copy: ${source.textContent}`);
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        show("Copied", true);
+      } catch {
+        const copied = copyBySelecting(source);
+        show(copied ? "Copied" : "Selected", copied);
+      }
+    });
+  }
+}
+
+/** Fallback for browsers that refuse the Clipboard API, such as on plain http. */
+function copyBySelecting(element) {
+  getSelection().selectAllChildren(element);
+  try {
+    const copied = document.execCommand("copy");
+    if (copied) getSelection().removeAllRanges();
+    return copied;
+  } catch {
+    return false;
   }
 }

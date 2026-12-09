@@ -53,12 +53,16 @@ input tokens and two model turns instead of three or four in
 [the benchmarks](/project/benchmarks). A single lookup costs a little more,
 because the code tool's prompt is larger than one tool definition.
 
-Two options cover the rest:
+Options for the rest:
 
 - **[Search mode](/guide/search-mode)** keeps the prompt small when you have
   hundreds of tools.
 - **[Direct tools](/guide/direct-tools)** let the model make a single call
   without writing a script.
+- **[Dry runs](/guide/policies#dry-runs-and-approved-plans)** show a person
+  every change a script would make, so they approve the plan once.
+- **[Serve your API](/guide/serve-your-api)** turns an OpenAPI document into
+  tools and serves the code tool over MCP with OAuth.
 
 ## What it is not
 
