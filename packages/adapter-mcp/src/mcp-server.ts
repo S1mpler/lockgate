@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   type Approve,
   type CodeTool,
@@ -41,7 +42,7 @@ export function mcpServer<HostContext = unknown>(
   options: McpServerOptions<HostContext> = {},
 ): Server {
   const server = new Server(
-    { name: options.name ?? "lockgate", version: options.version ?? "0.1.0" },
+    { name: options.name ?? "lockgate", version: options.version ?? packageVersion() },
     { capabilities: { tools: {} } },
   );
   const approve = options.approve === "ask-client" ? askClient(server) : options.approve;
@@ -93,4 +94,9 @@ function text(value: string): CallToolResult {
 
 function failure(message: string): CallToolResult {
   return { ...text(message), isError: true };
+}
+
+function packageVersion(): string {
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  return String(manifest.version);
 }

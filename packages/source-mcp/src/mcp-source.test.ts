@@ -56,12 +56,16 @@ const callContext: CallContext = {
 
 describe("mcp()", () => {
   let source: McpSource | undefined;
-  afterEach(() => source?.close());
+  let warnings: string[] = [];
+  afterEach(async () => {
+    await source?.close();
+    warnings = [];
+  });
 
   async function crmTools(options?: McpOptions): Promise<Map<string, ToolDescriptor>> {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await crmServer().connect(serverSide);
-    source = mcp(clientSide, options);
+    source = mcp(clientSide, { onWarning: (warning) => warnings.push(warning), ...options });
     const tools = await source.load();
     return new Map(tools.map((tool) => [tool.name, tool]));
   }
@@ -110,6 +114,43 @@ describe("mcp()", () => {
     for (const tool of tools.values()) {
       expect(tool).toMatchObject({ effects: "write", effectsSource: "assumed" });
     }
+  });
+
+  it("warns once about the tools whose effect it assumed", async () => {
+    await crmTools({ effects: { "list-customers": "read" } });
+
+    expect(warnings).toEqual([
+      'MCP server "acmeCrm": 3 of 4 tools have no known effect and count as "write", so the default policy asks a human before each: notes.add, customers/delete, archive. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.',
+    ]);
+  });
+
+  it("warns about names in effects that the server does not have", async () => {
+    await crmTools({
+      effects: {
+        "list-customer": "read",
+        "notes.add": "write",
+        "customers/delete": "destructive",
+        archive: "write",
+      },
+    });
+
+    expect(warnings).toEqual([
+      'MCP server "acmeCrm": "effects" names tools the server does not have: list-customer. Its tools are: list-customers, notes.add, customers/delete, archive. Use the server\'s own tool names.',
+      expect.stringContaining("1 of 4 tools have no known effect"),
+    ]);
+  });
+
+  it("warns about nothing when every effect is declared", async () => {
+    await crmTools({
+      effects: {
+        "list-customers": "read",
+        "notes.add": "write",
+        "customers/delete": "destructive",
+        archive: "write",
+      },
+    });
+
+    expect(warnings).toEqual([]);
   });
 
   it("uses the server's hints only when the host trusts them", async () => {

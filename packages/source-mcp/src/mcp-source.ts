@@ -1,10 +1,12 @@
+import { readFileSync } from "node:fs";
 import type { JSONSchema, ToolDescriptor, ToolSource } from "@forceps/lockgate-core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
 import { outputOf } from "./call-result.js";
-import { type EffectOptions, effectsOf } from "./effects.js";
+import { type EffectOptions, effectsOf, type ToolEffects } from "./effects.js";
+import { loadWarnings } from "./load-warnings.js";
 import { identifierFrom, scriptNameFor } from "./script-name.js";
 
 export interface McpOptions extends EffectOptions {
@@ -12,6 +14,12 @@ export interface McpOptions extends EffectOptions {
   namespace?: string;
   /** Sent with every request to a server given by URL, for example an Authorization header. */
   headers?: Record<string, string>;
+  /**
+   * Receives what the host should fix after the tools load: names in `effects` the server
+   * does not have, and tools whose effect nobody declared. Defaults to `console.warn`.
+   * Pass `() => {}` to silence it.
+   */
+  onWarning?: (message: string) => void;
 }
 
 export interface McpSource extends ToolSource {
@@ -19,7 +27,7 @@ export interface McpSource extends ToolSource {
   close(): Promise<void>;
 }
 
-const CLIENT_INFO = { name: "lockgate", version: "0.1.0" };
+const CLIENT_INFO = { name: "lockgate", version: packageVersion() };
 
 /**
  * Tools from an MCP server. Pass the URL of a Streamable HTTP server,
@@ -38,8 +46,15 @@ export function mcp(server: string | URL | Transport, options: McpOptions = {}):
     async load() {
       await connected();
       const namespace = options.namespace ?? serverNameOf(client);
-      const tools = await listAllTools(client);
-      return tools.map((tool) => descriptorOf(tool, namespace, client, options));
+      const tools = (await listAllTools(client)).map((tool) => ({
+        ...tool,
+        ...effectsOf(tool, options),
+      }));
+      const warn = options.onWarning ?? console.warn;
+      for (const warning of loadWarnings(`MCP server "${namespace}"`, tools, options)) {
+        warn(warning);
+      }
+      return tools.map((tool) => descriptorOf(tool, namespace, client));
     },
     close: () => client.close(),
   };
@@ -75,12 +90,7 @@ async function listAllTools(client: Client): Promise<Tool[]> {
   return tools;
 }
 
-function descriptorOf(
-  tool: Tool,
-  namespace: string,
-  client: Client,
-  options: McpOptions,
-): ToolDescriptor {
+function descriptorOf(tool: Tool & ToolEffects, namespace: string, client: Client): ToolDescriptor {
   return {
     name: scriptNameFor(namespace, tool.name),
     description: tool.description ?? tool.title ?? "",
@@ -89,7 +99,8 @@ function descriptorOf(
       output: tool.outputSchema as JSONSchema,
       outputSource: "declared" as const,
     }),
-    ...effectsOf(tool, options),
+    effects: tool.effects,
+    effectsSource: tool.effectsSource,
     async invoke(input, { signal }) {
       const result = await client.callTool(
         { name: tool.name, arguments: input as Record<string, unknown> },
@@ -99,4 +110,9 @@ function descriptorOf(
       return outputOf(result as CallToolResult);
     },
   };
+}
+
+function packageVersion(): string {
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  return String(manifest.version);
 }
