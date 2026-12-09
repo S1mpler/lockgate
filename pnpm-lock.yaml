@@ -213,6 +213,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@lockgate/testkit':
+        specifier: workspace:*
+        version: link:../testkit
       ai:
         specifier: ^7.1.1
         version: 7.1.1(zod@4.6.7)
@@ -283,12 +286,6 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
-
-  packages/source-zod:
-    dependencies:
-      '@lockgate/core':
-        specifier: workspace:*
-        version: link:../core
 
   packages/testkit:
     dependencies:

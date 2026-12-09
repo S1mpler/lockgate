@@ -28,7 +28,8 @@
     "@lockgate/core": "workspace:*"
   },
   "devDependencies": {
-    "ai": "^7.1.1"
+    "ai": "^7.1.1",
+    "@lockgate/testkit": "workspace:*"
   },
   "peerDependencies": {
     "ai": "^7.0.0"
