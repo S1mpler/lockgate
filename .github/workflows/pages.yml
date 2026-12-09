@@ -5,17 +5,31 @@ on:
     branches: [main]
     paths:
       - site/**
+      - docs-site/**
+      - docs/**
+      - packages/*/src/**
+      - packages/*/README.md
+      - packages/*/package.json
+      - examples/README.md
       - assets/brand/**
+      - SECURITY.md
+      - CONTRIBUTING.md
+      - pnpm-lock.yaml
+      - .github/workflows/pages.yml
+  pull_request:
+    paths:
+      - docs-site/**
+      - docs/**
+      - packages/*/README.md
+      - examples/README.md
       - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -23,22 +37,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Assemble the site with the brand files
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+      - name: Build the docs from the current code
+        run: pnpm docs:build
+        env:
+          DOCS_BASE: ${{ steps.pages.outputs.base_path || '/lockgate' }}/docs/
+      - name: Assemble the landing page, the docs and the brand files
         run: |
           mkdir -p _site/brand
           cp -R site/. _site/
+          cp -R docs-site/.vitepress/dist _site/docs
           cp assets/brand/favicon/favicon.ico assets/brand/favicon/favicon.svg \
             assets/brand/favicon/apple-touch-icon.png _site/
           cp assets/brand/svg/lockgate-logo-black.svg assets/brand/svg/lockgate-logo-white.svg \
-            assets/brand/svg/lockgate-mark-animated-white.svg _site/brand/
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+            _site/brand/
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

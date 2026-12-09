@@ -2,6 +2,9 @@ packages:
   - packages/*
   - examples
   - benchmarks
+  - docs-site
+allowBuilds:
+  esbuild: true
 minimumReleaseAgeExclude:
   - "@langchain/core@1.5.3"
   - langchain@1.6.11
