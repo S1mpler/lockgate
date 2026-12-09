@@ -4,6 +4,10 @@ name: Release
 # version bumps and the changelogs for all changesets since the last release.
 # Merging that pull request publishes the packages to npm and creates the
 # GitHub releases.
+#
+# There is no npm token. npm trusts this workflow file in this repository
+# (trusted publishing), so do not rename the file without updating the trusted
+# publisher of every package on npm.
 
 on:
   push:
@@ -30,7 +34,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later. Node's own npm can be older.
+      - run: npm install --global npm@12
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Open the release pull request, or publish when it was merged
@@ -42,5 +47,3 @@ jobs:
           publish-script: pnpm release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true

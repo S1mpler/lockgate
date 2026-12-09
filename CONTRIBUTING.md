@@ -50,8 +50,12 @@ Releases run from `main`, in [.github/workflows/release.yml](.github/workflows/r
 3. Merging that pull request publishes the changed packages to npm, with
    provenance, and creates a GitHub release for each of them.
 
-Nobody publishes from their own machine. The workflow needs the `NPM_TOKEN`
-secret and the repository setting that lets GitHub Actions create pull requests.
+Nobody publishes from their own machine, and the repository holds no npm token.
+Each package on npm names this repository and `release.yml` as its trusted
+publisher, so only that workflow can publish. A new package needs one manual
+first publish and then `npm trust github <name> --file release.yml --repo
+S1mpler/lockgate --allow-publish`. The workflow also needs the repository
+setting that lets GitHub Actions create pull requests.
 Checks do not run on the release pull request, because GitHub does not start
 workflows for pull requests that a workflow opened. The release workflow runs
 `pnpm check` itself before it publishes.
