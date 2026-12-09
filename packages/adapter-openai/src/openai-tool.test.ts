@@ -166,3 +166,60 @@ describe("openaiTool for the Chat Completions API", () => {
     expect(message.content).toMatch(/^Error: .*boom/);
   });
 });
+
+describe("openaiTool, with approval in a later request", () => {
+  const stored = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+  it("stops a Responses call at the tool that needs a person, then finishes in another process", async () => {
+    const first = await crm();
+    const step = await first.tool.responses.start(responsesCall(ARCHIVE_OR_EXPLAIN));
+    if (step.status !== "waiting") throw new Error("Expected a waiting call.");
+    expect(step.waiting).toMatchObject({ callId: "call_1", pending: { tool: "crm.archive" } });
+
+    const second = await crm();
+    const done = await second.tool.responses.resume(stored(step.waiting), { kind: "allow" });
+
+    expect(done).toEqual({
+      status: "done",
+      output: { type: "function_call_output", call_id: "call_1", output: '"crm.archive done"' },
+    });
+    expect([first.invoked, second.invoked]).toEqual([[], ["crm.archive"]]);
+  });
+
+  it("does the same for a Chat Completions tool call", async () => {
+    const { tool } = await crm();
+    const toolCall = {
+      id: "call_9",
+      function: { arguments: JSON.stringify({ code: ARCHIVE_OR_EXPLAIN }) },
+    };
+
+    const step = await tool.chat.start(toolCall);
+    if (step.status !== "waiting") throw new Error("Expected a waiting call.");
+    const done = await tool.chat.resume(stored(step.waiting), {
+      kind: "deny",
+      reason: "Not today.",
+    });
+
+    expect(done).toMatchObject({
+      status: "done",
+      output: {
+        role: "tool",
+        tool_call_id: "call_9",
+        content: expect.stringContaining("Not today."),
+      },
+    });
+  });
+
+  it("finishes at once when nothing needs a person, and reports bad arguments", async () => {
+    const { tool } = await crm();
+
+    expect(await tool.responses.start(responsesCall("return 1;"))).toMatchObject({
+      status: "done",
+      output: { output: "1" },
+    });
+    expect(await tool.responses.start({ call_id: "call_1", arguments: "{" })).toMatchObject({
+      status: "done",
+      output: { output: expect.stringMatching(/^Error: /) },
+    });
+  });
+});
