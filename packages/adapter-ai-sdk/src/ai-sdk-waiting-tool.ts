@@ -9,7 +9,7 @@ import {
   startCall,
   type WaitingCall,
 } from "@lockgate/core";
-import { jsonSchema, type ModelMessage, type Tool, tool } from "ai";
+import { type JSONSchema7, jsonSchema, type ModelMessage, type Tool, tool } from "ai";
 
 export interface AiSdkWaitingToolOptions {
   /** The host context for a run: the user, the tenant. It reaches your tools and never the sandbox. */
@@ -73,7 +73,7 @@ export function aiSdkWaitingTool(
   return {
     tool: tool({
       description: code.description,
-      inputSchema: jsonSchema<{ code: string }>(code.inputSchema),
+      inputSchema: jsonSchema<{ code: string }>(code.inputSchema as JSONSchema7),
       async execute(input, call): Promise<Json | WaitingOutput> {
         const runOptions = runOptionsFor(call.toolCallId, call.abortSignal);
         const step = await startCall(code, call.toolCallId, input.code, runOptions);

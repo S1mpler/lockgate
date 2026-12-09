@@ -6,7 +6,7 @@ import {
   type RunError,
   runToEnd,
 } from "@lockgate/core";
-import { jsonSchema, type Tool, type ToolExecutionOptions, tool } from "ai";
+import { type JSONSchema7, jsonSchema, type Tool, type ToolExecutionOptions, tool } from "ai";
 
 export interface AiSdkToolOptions {
   /**
@@ -31,7 +31,7 @@ export function aiSdkTool(
 ): Tool<{ code: string }, Json> {
   return tool({
     description: code.description,
-    inputSchema: jsonSchema<{ code: string }>(code.inputSchema),
+    inputSchema: jsonSchema<{ code: string }>(code.inputSchema as JSONSchema7),
     async execute(input, call) {
       const run = await runToEnd(code, input.code, options.approve, {
         ...(call.abortSignal && { signal: call.abortSignal }),
