@@ -11,7 +11,7 @@ import { typescript } from "@forceps/lockgate-compiler";
 const code = codeMode({ registry, executor, policy, compiler: typescript() });
 ```
 
-The `lockgate` package does this for you.
+The `@forceps/lockgate` package does this for you.
 
 ## What the model gets back
 

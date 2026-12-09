@@ -124,10 +124,10 @@ The model never calls tools directly. It writes code, the sandbox runs it, and e
 **Integration.** The app's loop does not change. It gets one tool in place of many:
 
 ```typescript
-import { codeMode, createRegistry, defaultPolicy, defineTool } from "lockgate";
-import { aiSdkTool } from "lockgate/ai-sdk";
-import { mcp } from "lockgate/mcp";
-import { quickjs } from "lockgate/quickjs";
+import { codeMode, createRegistry, defaultPolicy, defineTool } from "@forceps/lockgate";
+import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
+import { mcp } from "@forceps/lockgate/mcp";
+import { quickjs } from "@forceps/lockgate/quickjs";
 
 const getVessel = defineTool({
   name: "fleet.getVessel",
@@ -311,7 +311,7 @@ Each milestone must be useful by itself. No dates yet.
 - [x] Scope: a component that other harnesses use. See [decision 0001](decisions/0001-component-not-harness.md).
 - [ ] Who is the first user: product agents in SaaS apps, or coding CLIs?
 - [ ] Which real project will use v0.1 first?
-- [x] Name: `lockgate`, with packages under `@forceps/lockgate-*`.
+- [x] Name: `@forceps/lockgate`, with packages under `@forceps/lockgate-*`.
 - [x] License: Apache-2.0. See [decision 0004](decisions/0004-license.md).
 - [ ] Do we accept ownership of sandbox security, or delegate it fully to remote providers?
 - [x] Schema type: Standard Schema at the edge, JSON Schema inside. See [decision 0008](decisions/0008-standard-schema-in-json-schema-inside.md).

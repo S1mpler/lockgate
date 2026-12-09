@@ -10,14 +10,14 @@
 Each milestone must be useful by itself. No dates yet. Details are in the
 [proposal](proposal.md#roadmap).
 
-| Milestone                           | Goal                                                                              | New packages                                                                                       |
-| ----------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **v0.1** Smallest useful version    | One real project uses it                                                          | `core`, `compiler`, `source-mcp`, `executor-quickjs`, `adapter-ai-sdk`, `testkit`, `lockgate`      |
-| **v0.2** Approvals                  | `ask` decisions, suspend and resume by replaying the journal                      | `adapter-mcp`, `adapter-anthropic`, `adapter-openai`                                               |
-| **v0.3** More sandboxes, large APIs | `search` + `execute` mode                                                         | `executor-subprocess`, `executor-e2b`, `executor-vercel-sandbox`, `source-openapi`                 |
-| **v0.4** Developer experience       | OpenTelemetry exporter, inferred output types, published benchmarks               | `otel`, `benchmarks/`                                                                              |
-| **v0.5** Ecosystem                  | Reference harness, more adapters and executors                                    | `adapter-openai-agents`, `adapter-langchain`, `adapter-mastra`, `executor-cloudflare`, `examples/` |
-| **v1.0** Stable format              | Freeze `ToolDescriptor`, the policy format and the journal format; publish an RFC | none                                                                                               |
+| Milestone                           | Goal                                                                              | New packages                                                                                           |
+| ----------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **v0.1** Smallest useful version    | One real project uses it                                                          | `core`, `compiler`, `source-mcp`, `executor-quickjs`, `adapter-ai-sdk`, `testkit`, `@forceps/lockgate` |
+| **v0.2** Approvals                  | `ask` decisions, suspend and resume by replaying the journal                      | `adapter-mcp`, `adapter-anthropic`, `adapter-openai`                                                   |
+| **v0.3** More sandboxes, large APIs | `search` + `execute` mode                                                         | `executor-subprocess`, `executor-e2b`, `executor-vercel-sandbox`, `source-openapi`                     |
+| **v0.4** Developer experience       | OpenTelemetry exporter, inferred output types, published benchmarks               | `otel`, `benchmarks/`                                                                                  |
+| **v0.5** Ecosystem                  | Reference harness, more adapters and executors                                    | `adapter-openai-agents`, `adapter-langchain`, `adapter-mastra`, `executor-cloudflare`, `examples/`     |
+| **v1.0** Stable format              | Freeze `ToolDescriptor`, the policy format and the journal format; publish an RFC | none                                                                                                   |
 
 ## v0.1 scope
 

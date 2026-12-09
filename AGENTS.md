@@ -36,14 +36,15 @@ and [docs/architecture.md](docs/architecture.md) before larger changes.
 - `@forceps/lockgate-core` depends on nothing else in the repository and has no runtime
   dependencies. It is runtime-neutral: no `node:` imports, no `process`, no `Buffer`.
 - Every other package depends only on `@forceps/lockgate-core`, never on each other.
-  The one exception is `lockgate`, which only re-exports the others.
+  The one exception is `@forceps/lockgate`, which only re-exports the others.
 - Test files may also import `@forceps/lockgate-testkit`.
 - Biome enforces these rules. Do not silence it; change the design instead.
 - Heavy or optional third-party libraries (QuickJS, MCP SDK, AI SDK, TypeScript) live in
   the package that needs them, usually as a peer dependency.
 - Package names follow `source-*`, `executor-*`, `adapter-*`.
-- On npm the packages are `@forceps/lockgate-<folder name>`. Only `lockgate` has no
-  scope. See [decision 0024](docs/decisions/0024-npm-names.md).
+- On npm every package is in the `@forceps` scope: `@forceps/lockgate-<folder name>`,
+  and `@forceps/lockgate` for the `lockgate` folder.
+  See [decision 0024](docs/decisions/0024-npm-names.md).
 - Everything that happens in a run is an event in the journal. A new behavior
   that the journal cannot show is not finished.
 - Fail closed. Unknown effect, unmatched policy, unknown journal version: deny.

@@ -1,5 +1,5 @@
 {
-  "name": "lockgate",
+  "name": "@forceps/lockgate",
   "version": "0.1.0",
   "description": "Code Mode for the agent you already have. One install for the common setup.",
   "license": "Apache-2.0",

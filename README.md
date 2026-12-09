@@ -8,13 +8,13 @@
 <p align="center"><strong>Code Mode for the agent you already have.</strong></p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/npm/v/lockgate?label=npm" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/@forceps/lockgate"><img src="https://img.shields.io/npm/v/@forceps/lockgate?label=npm" alt="npm version"></a>
   <a href="https://github.com/S1mpler/lockgate/actions/workflows/ci.yml"><img src="https://github.com/S1mpler/lockgate/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="https://github.com/S1mpler/lockgate/actions/workflows/release.yml"><img src="https://github.com/S1mpler/lockgate/actions/workflows/release.yml/badge.svg?branch=main" alt="Release status"></a>
   <a href="https://github.com/S1mpler/lockgate/releases"><img src="https://img.shields.io/github/release-date/S1mpler/lockgate?label=last%20release" alt="Last release"></a>
-  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/npm/dm/lockgate" alt="npm downloads"></a>
-  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/node/v/lockgate" alt="Node version"></a>
-  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/npm/types/lockgate" alt="TypeScript types"></a>
+  <a href="https://www.npmjs.com/package/@forceps/lockgate"><img src="https://img.shields.io/npm/dm/@forceps/lockgate" alt="npm downloads"></a>
+  <a href="https://www.npmjs.com/package/@forceps/lockgate"><img src="https://img.shields.io/node/v/@forceps/lockgate" alt="Node version"></a>
+  <a href="https://www.npmjs.com/package/@forceps/lockgate"><img src="https://img.shields.io/npm/types/@forceps/lockgate" alt="TypeScript types"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/S1mpler/lockgate" alt="License"></a>
 </p>
 
@@ -40,10 +40,16 @@ the same. lockgate works on plain Node with any model and any sandbox.
 ## Usage
 
 ```ts
-import { codeMode, consoleReporter, createRegistry, defaultPolicy, defineTool } from "lockgate";
-import { aiSdkTool } from "lockgate/ai-sdk";
-import { mcp } from "lockgate/mcp";
-import { quickjs } from "lockgate/quickjs";
+import {
+  codeMode,
+  consoleReporter,
+  createRegistry,
+  defaultPolicy,
+  defineTool,
+} from "@forceps/lockgate";
+import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
+import { mcp } from "@forceps/lockgate/mcp";
+import { quickjs } from "@forceps/lockgate/quickjs";
 
 const getVessel = defineTool({
   name: "fleet.getVessel",
@@ -69,7 +75,7 @@ await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: 
 
 | Package                                                                     | Version                                                                                                                                                      | Purpose                                                                                                |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| [`lockgate`](packages/lockgate)                                             | [![npm](https://img.shields.io/npm/v/lockgate?label=)](https://www.npmjs.com/package/lockgate)                                                               | One install for the common setup; re-exports the packages below                                        |
+| [`@forceps/lockgate`](packages/lockgate)                                    | [![npm](https://img.shields.io/npm/v/@forceps/lockgate?label=)](https://www.npmjs.com/package/@forceps/lockgate)                                             | One install for the common setup; re-exports the packages below                                        |
 | [`@forceps/lockgate-core`](packages/core)                                   | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-core?label=)](https://www.npmjs.com/package/@forceps/lockgate-core)                                   | Tool descriptors, `defineTool`, registry, `.d.ts` generation, policies, event journal, the `code` tool |
 | [`@forceps/lockgate-compiler`](packages/compiler)                           | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-compiler?label=)](https://www.npmjs.com/package/@forceps/lockgate-compiler)                           | Strips types from the model's TypeScript and type-checks it before a run                               |
 | [`@forceps/lockgate-source-mcp`](packages/source-mcp)                       | [![npm](https://img.shields.io/npm/v/@forceps/lockgate-source-mcp?label=)](https://www.npmjs.com/package/@forceps/lockgate-source-mcp)                       | Load tools from MCP servers                                                                            |
