@@ -10,14 +10,14 @@
 Each milestone must be useful by itself. No dates yet. Details are in the
 [proposal](proposal.md#roadmap).
 
-| Milestone                           | Goal                                                                              | New packages                                                                                  |
-| ----------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **v0.1** Smallest useful version    | One real project uses it                                                          | `core`, `compiler`, `source-mcp`, `executor-quickjs`, `adapter-ai-sdk`, `testkit`, `lockgate` |
-| **v0.2** Approvals                  | `ask` decisions, suspend and resume by replaying the journal                      | `adapter-anthropic`, `adapter-openai`                                                         |
-| **v0.3** More sandboxes, large APIs | `search` + `execute` mode                                                         | `executor-subprocess`, `executor-e2b`, `executor-vercel-sandbox`, `source-openapi`            |
-| **v0.4** Developer experience       | OpenTelemetry exporter, inferred output types, published benchmarks               | `otel`, `benchmarks/`                                                                         |
-| **v0.5** Ecosystem                  | Reference harness, more adapters and executors                                    | `adapter-mastra`, `executor-cloudflare`, `examples/`                                          |
-| **v1.0** Stable format              | Freeze `ToolDescriptor`, the policy format and the journal format; publish an RFC | none                                                                                          |
+| Milestone                           | Goal                                                                              | New packages                                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **v0.1** Smallest useful version    | One real project uses it                                                          | `core`, `compiler`, `source-mcp`, `executor-quickjs`, `adapter-ai-sdk`, `testkit`, `lockgate`      |
+| **v0.2** Approvals                  | `ask` decisions, suspend and resume by replaying the journal                      | `adapter-mcp`, `adapter-anthropic`, `adapter-openai`                                               |
+| **v0.3** More sandboxes, large APIs | `search` + `execute` mode                                                         | `executor-subprocess`, `executor-e2b`, `executor-vercel-sandbox`, `source-openapi`                 |
+| **v0.4** Developer experience       | OpenTelemetry exporter, inferred output types, published benchmarks               | `otel`, `benchmarks/`                                                                              |
+| **v0.5** Ecosystem                  | Reference harness, more adapters and executors                                    | `adapter-openai-agents`, `adapter-langchain`, `adapter-mastra`, `executor-cloudflare`, `examples/` |
+| **v1.0** Stable format              | Freeze `ToolDescriptor`, the policy format and the journal format; publish an RFC | none                                                                                               |
 
 ## v0.1 scope
 
@@ -37,8 +37,54 @@ In build order. The first four items decide the shape of everything after them.
 - [ ] Fake executor for unit tests
 - [x] QuickJS executor with hard limits
 - [x] MCP source
-- [ ] AI SDK adapter
+- [x] AI SDK adapter
 - [ ] Console reporter
+
+## Adapters
+
+An adapter is one function from lockgate's `CodeTool` to a framework's tool
+format. It holds no logic of its own. Every adapter does the same five things:
+
+1. Shows the model lockgate's prompt and input schema.
+2. Returns the script's value when a run completes.
+3. Gives a failed run back to the model as a tool error, with the line and the
+   code around it, so the model can fix the script.
+4. Answers a suspended run through the host's `approve` function and resumes it.
+   With no `approve`, the answer is no.
+5. Passes the framework's abort signal and the host's context into the run, and
+   hands every finished run with its journal to `onRun`.
+
+| Package                 | For                        | Milestone | What it returns                                        |
+| ----------------------- | -------------------------- | --------- | ------------------------------------------------------ |
+| `adapter-ai-sdk`        | Vercel AI SDK              | v0.1 done | A tool for `generateText`, `streamText` and agents     |
+| `adapter-mcp`           | Any MCP client             | v0.2      | An MCP server with one `code` tool                     |
+| `adapter-anthropic`     | Anthropic SDK              | v0.2      | A tool definition and a handler for `tool_use` blocks  |
+| `adapter-openai`        | OpenAI SDK                 | v0.2      | A function tool definition and a handler for its calls |
+| `adapter-openai-agents` | OpenAI Agents SDK          | v0.5      | A tool for an agent                                    |
+| `adapter-langchain`     | LangChain.js and LangGraph | v0.5      | A structured tool                                      |
+| `adapter-mastra`        | Mastra                     | v0.5      | A tool for an agent or a workflow                      |
+
+Why this order:
+
+- **`adapter-mcp` comes first** because it reaches the most hosts with one
+  package. Claude Code, Claude Desktop, Cursor and every agent framework with an
+  MCP client can use it, with no adapter of their own.
+- **`adapter-anthropic` and `adapter-openai`** serve projects that call a model
+  provider's SDK directly and have no framework.
+- **The framework adapters wait** until someone asks. Most of these frameworks
+  accept MCP tools or AI SDK tools already.
+
+Work that all adapters share:
+
+- **Move the suspend-and-resume loop into core** when the second adapter is
+  built. Adapters cannot import each other, and today the loop lives in
+  `adapter-ai-sdk`.
+- **Approval across requests.** Today `approve` must answer while the tool call
+  waits. A web application needs to stop, store the journal, show a person the
+  pending call, and resume in a later request. Each adapter should map this to
+  its framework's own approval flow where one exists.
+- **An adapter conformance suite in `testkit`**, like the one for executors, that
+  checks the five points above.
 
 ## Open questions
 
