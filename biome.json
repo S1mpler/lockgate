@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/*.tsbuildinfo"]
+    "includes": ["**", "!**/dist", "!**/*.tsbuildinfo", "!assets"]
   },
   "formatter": {
     "indentStyle": "space",
