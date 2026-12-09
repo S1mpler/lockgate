@@ -627,9 +627,7 @@ describe("a run that waits for a human", () => {
     const completed = await code.execute({ code: "return 1;" });
     const fromTheFuture = { ...completed.journal, formatVersion: 2 } as unknown as Journal;
 
-    await expect(code.resume(fromTheFuture, { kind: "allow" })).rejects.toThrow(
-      /format version 2/,
-    );
+    await expect(code.resume(fromTheFuture, { kind: "allow" })).rejects.toThrow(/format version 2/);
     await expect(code.resume(completed.journal, { kind: "allow" })).rejects.toThrow(
       /no tool call that waits/,
     );

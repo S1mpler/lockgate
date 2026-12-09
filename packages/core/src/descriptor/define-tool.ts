@@ -43,9 +43,7 @@ export function defineTool<
   Input extends StandardSchema,
   Output extends StandardSchema = StandardSchema<unknown>,
   HostContext = unknown,
->(
-  definition: ToolDefinition<Input, Output, HostContext>,
-): DefinedTool<Input, Output, HostContext> {
+>(definition: ToolDefinition<Input, Output, HostContext>): DefinedTool<Input, Output, HostContext> {
   assertValidToolName(definition.name);
 
   return {

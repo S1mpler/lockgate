@@ -51,10 +51,14 @@ export type { Journal, RunError, RunEvent, RunEventBody } from "./journal/events
 export { JOURNAL_FORMAT_VERSION } from "./journal/events.js";
 export type { EventListener } from "./journal/recorder.js";
 export type { JSONSchema, JSONSchemaObject, Json } from "./json.js";
+export type { PolicyQuestion } from "./policy/check-policy.js";
+export { checkPolicy } from "./policy/check-policy.js";
 export type { DefaultPolicyOptions } from "./policy/default-policy.js";
 export { defaultPolicy } from "./policy/default-policy.js";
 export type { Answer, Decision, Policy, PolicyRule, Verdict } from "./policy/policy.js";
 export { HOST_ANSWER, NO_MATCHING_RULE } from "./policy/policy.js";
+export type { AskOptions, DenyOptions, RuleOptions, ToolPattern } from "./policy/rules.js";
+export { allow, ask, deny } from "./policy/rules.js";
 export type { ToolRegistry } from "./registry/registry.js";
 export { createRegistry } from "./registry/registry.js";
 export type { ConsoleReporterOptions } from "./reporter/console-reporter.js";
