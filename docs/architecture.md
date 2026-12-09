@@ -26,6 +26,11 @@ The host can pass its own context with each run: the session, the tenant, the
 user. Policy rules and `invoke` receive it. It stays in the host: it does not
 enter the sandbox, the model's view or the journal.
 
+Core turns the compiled script into a complete program: it adds the `codemode`
+object, whose functions call one host function. An executor only has to evaluate
+the program and provide that function. A tool named `billing.listInvoices` is
+called as `codemode.billing.listInvoices(input)`.
+
 Every stage writes typed events to one **journal**. The journal is the trace,
 the audit log and the replay log. Subscribers (`onEvent`, the console reporter,
 the OpenTelemetry exporter) are views of it. Resuming a suspended run replays
@@ -66,20 +71,22 @@ Standard Schema (Zod, Valibot, ArkType) and stores JSON Schema.
 
 ## Planned layout of `@lockgate/core`
 
-One folder per concept. Nothing here exists yet.
+One folder per concept.
 
 ```text
 packages/core/src/
   index.ts           public API, re-exports only
-  descriptor/        ToolDescriptor, ToolSource, defineTool, JSON Schema types
-  registry/          createRegistry, list, search
-  typegen/           ToolDescriptor[] → .d.ts text
-  compiler/          Compiler, CompileResult, Diagnostic (interface only)
-  executor/          Executor, capabilities, RunRequest, RunResult, RunError
+  json.ts            Json and JSON Schema types
+  descriptor/        ToolDescriptor, CallContext, defineTool, Standard Schema, tool names
+  registry/          createRegistry: add, list, get, search, typings
+  typegen/           JSON Schema → TypeScript type text; tools → .d.ts
+  compiler/          Compiler interface, plainJavaScript()
+  executor/          Executor, capabilities, RunRequest, RunResult
   bridge/            BridgeRequest, BridgeResponse: the wire protocol
-  policy/            Verdict, PolicyRule, Decision, defaultPolicy
-  journal/           RunEvent, Journal, format version, replay
-  code-mode/         codeMode(): runs the four stages and returns a CodeTool
+  policy/            Verdict, PolicyRule, decide(), defaultPolicy()
+  journal/           RunEvent, Journal, the recorder
+  code-mode/         codeMode(), one script run, the tool bridge, replay, the program wrapper
+  test-support/      an unsandboxed executor and a test schema; not published
 ```
 
 ## Repository layout

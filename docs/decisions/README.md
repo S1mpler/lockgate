@@ -17,6 +17,7 @@ replaces it instead.
 | [0009](0009-fail-closed.md)                           | Fail closed: effects, policy rules, capabilities             |
 | [0010](0010-runtime-neutral-core.md)                  | Runtime-neutral core, one wire protocol, enforced boundaries |
 | [0011](0011-host-context.md)                          | Host context per run                                         |
+| [0012](0012-what-building-core-changed.md)            | What building core changed                                   |
 
 Template:
 

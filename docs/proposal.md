@@ -179,148 +179,20 @@ await code.execute({ code }, { context: session });
                  └──────────┴───────────┴───────────┴──▶ journal
 ```
 
-**Interfaces (sketch).**
+**Interfaces.** They are implemented in `@lockgate/core`. The code is the source of truth:
 
-```typescript
-// 1. One descriptor for every tool, whatever its source.
-export interface ToolDescriptor {
-  name: string; // "github.createIssue"
-  namespace: string; // "github"
-  description: string;
-  input: JSONSchema; // sources convert Standard Schema, MCP and OpenAPI to JSON Schema
-  output?: JSONSchema; // often missing for MCP tools
-  outputSource?: "declared" | "inferred";
-  effects: "read" | "write" | "destructive"; // never missing
-  effectsSource: "declared" | "hinted" | "assumed"; // host said so | server said so | unknown, so "write"
-  examples?: Array<{ input: unknown; output?: unknown }>;
-  invoke(input: unknown, ctx: CallContext): Promise<unknown>;
-}
-
-export interface CallContext<HostContext = unknown> {
-  runId: string;
-  callId: string;
-  signal: AbortSignal;
-  context: HostContext; // what the host passed to execute(): session, tenant, user
-  traceContext?: TraceContext; // the host's trace, so spans nest under it
-}
-
-// Per-run input from the host. None of it enters the sandbox or the journal.
-export interface RunOptions<HostContext = unknown> {
-  context?: HostContext;
-  signal?: AbortSignal;
-  traceContext?: TraceContext;
-}
-
-// 2. A registry that collects tools and produces the model-facing API.
-export interface ToolRegistry {
-  add(source: ToolSource): Promise<void>;
-  list(): ToolDescriptor[];
-  search(query: string, limit?: number): ToolDescriptor[];
-  typings(filter?: (t: ToolDescriptor) => boolean): string; // .d.ts text
-}
-
-// 3. A compiler turns the model's TypeScript into JavaScript before anything runs.
-export interface Compiler {
-  compile(code: string, typings: string): Promise<CompileResult>;
-}
-
-export type CompileResult =
-  | { status: "ok"; javascript: string; sourceMap: SourceMap }
-  | { status: "rejected"; diagnostics: Diagnostic[] }; // goes back to the model, no sandbox run
-
-// 4. An executor runs JavaScript and bridges tool calls back to the host.
-export interface Executor {
-  readonly name: string;
-  readonly capabilities: ExecutorCapabilities;
-  run(req: RunRequest): Promise<RunResult>;
-  restore?(snapshot: Snapshot, req: RunRequest): Promise<RunResult>; // only with capabilities.snapshot
-}
-
-export interface ExecutorCapabilities {
-  isolation: "wasm" | "isolate" | "process" | "container" | "microvm";
-  network: "none" | "configurable";
-  snapshot: boolean;
-}
-
-export interface RunRequest {
-  runId: string;
-  javascript: string;
-  bridge: Bridge;
-  limits: { timeoutMs: number; memoryMb?: number; maxToolCalls?: number; maxOutputBytes?: number };
-  signal: AbortSignal;
-  emit(event: SandboxEvent): void; // console output and limit warnings
-}
-
-// The bridge is one JSON protocol. In-process, subprocess and remote executors all speak it.
-export type Bridge = (request: BridgeRequest) => Promise<BridgeResponse>;
-export type BridgeRequest = { callId: string; tool: string; input: Json };
-export type BridgeResponse =
-  | { status: "ok"; output: Json }
-  | { status: "error"; message: string }
-  | { status: "suspend" }; // the executor stops the script
-
-export type RunResult =
-  | { status: "completed"; value: Json }
-  | { status: "failed"; error: RunError }
-  | { status: "suspended"; snapshot?: Snapshot };
-
-// 5. A policy is a list of named rules. The first rule with a verdict wins.
-export type Verdict =
-  | { kind: "allow" }
-  | { kind: "deny"; reason: string }
-  | { kind: "ask"; prompt: string };
-
-export interface PolicyRule {
-  name: string; // shows up in the journal: "denied by no-destructive-tools"
-  decide(call: ToolCall, ctx: CallContext): Verdict | undefined | Promise<Verdict | undefined>;
-}
-
-export type Decision = Verdict & { rule: string };
-// No rule has a verdict → { kind: "deny", rule: "no-matching-rule" }.
-
-// 6. The journal is the one record of a run: trace, audit log and replay log.
-export type RunEvent = { runId: string; seq: number; at: string } & (
-  | { type: "run.started"; code: string; executor: string; capabilities: ExecutorCapabilities }
-  | { type: "compile.rejected"; diagnostics: Diagnostic[] }
-  | { type: "tool.requested"; callId: string; tool: string; input: Json }
-  | { type: "policy.decided"; callId: string; decision: Decision }
-  | { type: "tool.completed"; callId: string; output: Json; durationMs: number }
-  | { type: "tool.failed"; callId: string; message: string; durationMs: number }
-  | { type: "sandbox.log"; level: "log" | "warn" | "error"; message: string }
-  | { type: "run.suspended"; callId: string }
-  | { type: "run.completed"; value: Json; truncated: boolean }
-  | { type: "run.failed"; error: RunError }
-);
-
-export interface Journal {
-  formatVersion: 1; // approvals can outlive a package upgrade
-  runId: string;
-  events: RunEvent[];
-}
-
-// 7. The code tool, in no framework's format.
-export interface CodeTool {
-  name: string;
-  description: string; // the prompt the model sees; override it with codeMode({ describe })
-  inputSchema: JSONSchema; // { code: string }
-  typings: string; // the .d.ts the model sees
-  execute(input: { code: string }, options?: RunOptions): Promise<CodeResult>;
-  resume(journal: Journal, answer: Verdict, options?: RunOptions): Promise<CodeResult>;
-}
-
-export type CodeResult =
-  | { status: "completed"; value: Json; journal: Journal }
-  | { status: "failed"; error: RunError; journal: Journal }
-  | { status: "suspended"; pending: ToolCall; journal: Journal };
-
-// RunError points back into the code the model wrote, for its retry.
-export interface RunError {
-  message: string;
-  line?: number; // mapped through the compiler's source map
-  codeExcerpt?: string; // a few lines around the failure
-  callId?: string; // set when a tool call failed
-}
-```
+| Concept                  | What it is                                                                                                                                       | Where                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `ToolDescriptor`         | One description for every tool. `effects` is never missing; `effectsSource` says who declared it. The dotted `name` is the path the script calls | [descriptor/descriptor.ts](../packages/core/src/descriptor/descriptor.ts)   |
+| `defineTool`             | A tool written in code, with any Standard Schema                                                                                                 | [descriptor/define-tool.ts](../packages/core/src/descriptor/define-tool.ts) |
+| `CallContext`            | Run id, call id, abort signal and the host's own context                                                                                         | [descriptor/descriptor.ts](../packages/core/src/descriptor/descriptor.ts)   |
+| `ToolRegistry`           | Collects tools, searches them, generates the `.d.ts`                                                                                             | [registry/registry.ts](../packages/core/src/registry/registry.ts)           |
+| `Compiler`               | The model's code in, JavaScript or diagnostics out, line numbers kept                                                                            | [compiler/compiler.ts](../packages/core/src/compiler/compiler.ts)           |
+| `Executor`               | Runs a program in a sandbox and declares its capabilities                                                                                        | [executor/executor.ts](../packages/core/src/executor/executor.ts)           |
+| `Bridge`                 | The JSON protocol between sandbox and host                                                                                                       | [bridge/protocol.ts](../packages/core/src/bridge/protocol.ts)               |
+| `PolicyRule`, `Decision` | Named rules; the first verdict wins; no match means deny                                                                                         | [policy/policy.ts](../packages/core/src/policy/policy.ts)                   |
+| `RunEvent`, `Journal`    | The one record of a run, with a format version                                                                                                   | [journal/events.ts](../packages/core/src/journal/events.ts)                 |
+| `CodeTool`, `CodeResult` | The code tool in no framework's format: `execute` and `resume`                                                                                   | [code-mode/code-mode.ts](../packages/core/src/code-mode/code-mode.ts)       |
 
 ## Type quality and the error loop
 
@@ -337,7 +209,7 @@ The quality of the generated code depends on the quality of the types. These two
 
 - The compiler checks the script against the generated types before it runs. A type error goes back to the model without a sandbox run.
 - If the script throws, the error goes back to the model, and the model writes a fixed script.
-- A `RunError` names the line, shows a few lines of code around it, and names the failed tool call when there is one.
+- A `RunError` names the line and shows a few lines of code around it. A failed tool call throws in the script with the tool's own message, so the script can catch it.
 - Clear errors reduce the number of retries, which saves tokens and time.
 - A limit on retries per step prevents loops.
 
@@ -395,7 +267,7 @@ Developers must see what the generated code did. Trust in the package depends on
 **What the model sees**
 
 - The `code` tool's description and the generated `.d.ts` are plain strings on the tool. They can be printed, overridden and snapshot-tested.
-- A result that was cut at the output limit says so (`truncated`), to the host and to the model.
+- A result larger than the output limit fails the run with an error that tells the model to return less. Nothing is cut silently.
 
 **Benchmarks (in the repository)**
 

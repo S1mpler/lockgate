@@ -16,15 +16,16 @@ Each milestone must be useful by itself. No dates yet. Details are in the
 
 In build order. The first four items decide the shape of everything after them.
 
-- [ ] Event types and the journal, with a format version
-- [ ] `ToolDescriptor` with required `effects` and `effectsSource`; `defineTool` with Standard Schema
-- [ ] Bridge wire protocol
-- [ ] Host context passed per run to `invoke` and policy rules
-- [ ] `Executor` interface with capabilities, cancellation and `RunError`
-- [ ] Registry and `.d.ts` generation
+- [x] Event types and the journal, with a format version
+- [x] `ToolDescriptor` with required `effects` and `effectsSource`; `defineTool` with Standard Schema
+- [x] Bridge wire protocol
+- [x] Host context passed per run to `invoke` and policy rules
+- [x] `Executor` interface with capabilities, cancellation and `RunError`
+- [x] Registry and `.d.ts` generation
 - [ ] Compiler: strip types, type-check against the generated `.d.ts`
-- [ ] Policy with named rules; allow and deny
-- [ ] `codeMode()` returning a framework-neutral `CodeTool`
+- [x] Policy with named rules; allow, deny and ask
+- [x] `codeMode()` returning a framework-neutral `CodeTool`
+- [x] Suspend and resume by replaying the journal (planned for v0.2, built with core)
 - [ ] Executor conformance suite and a fake executor
 - [ ] QuickJS executor with hard limits
 - [ ] MCP source
