@@ -42,8 +42,52 @@ The run continues from where it stopped. Tool calls that already ran do not run
 again. Without `approve`, every such call is denied, and the script receives an
 error it can handle.
 
-`approve` must answer while the tool call waits. Stopping and resuming in a
-later request is on the [roadmap](../../docs/roadmap.md#adapters).
+## Approval in a later request
+
+`approve` answers while the tool call waits. In a web application the person
+often answers in a later request. Use `aiSdkWaitingTool` for that:
+
+```ts
+const codeTool = aiSdkWaitingTool(code);
+
+const result = await generateText({
+  model,
+  messages,
+  tools: { code: codeTool.tool },
+  stopWhen: [stepCountIs(10), codeTool.stopWhenWaiting],
+});
+
+const [waiting] = codeTool.waitingCalls(result.toolResults);
+if (waiting) {
+  await db.save({ waiting, messages: [...messages, ...result.response.messages] });
+  return showToThePerson(waiting.pending); // the tool, its input, its effect
+}
+```
+
+In the request that brings the answer:
+
+```ts
+const { waiting, messages } = await db.take(id);
+const step = await codeTool.resume(waiting, { kind: "allow" }, messages);
+if (step.status === "done") {
+  await generateText({ model, messages: step.messages, tools, stopWhen });
+}
+```
+
+`resume` puts the script's value into the messages, in place of the tool
+result. It returns `waiting` again when the script reaches another call that
+needs a person. Tool calls that already ran do not run again.
+
+While a call waits, the model's messages hold only a short text. The stored run
+is in `result.toolResults`, for your code.
+
+Keep the waiting call on your server: whoever can change it can change what the
+run does. Resume each stored copy once, because resuming the same copy twice
+runs the approved tool twice. `context` is built again at `resume`, so check
+there that the person who answers may do so.
+
+This does not use the AI SDK's own `toolApproval`. That asks before a tool
+runs. lockgate asks in the middle of a script, about one call inside it.
 
 ## Host context
 
