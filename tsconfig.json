@@ -32,6 +32,9 @@
       "path": "packages/adapter-openai-agents"
     },
     {
+      "path": "packages/adapter-langchain"
+    },
+    {
       "path": "packages/lockgate"
     }
   ]

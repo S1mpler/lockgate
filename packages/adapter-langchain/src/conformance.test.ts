@@ -1,0 +1,43 @@
+import type { ToolMessage } from "@langchain/core/messages";
+import { describeAdapterConformance } from "@lockgate/testkit";
+import { describe } from "vitest";
+import { langchainTool } from "./langchain-tool.js";
+
+describe("called by a model, with a tool call", () => {
+  describeAdapterConformance((code, options) => {
+    const tool = langchainTool(code, options);
+    return {
+      description: tool.description,
+      inputSchema: tool.schema,
+      async call(script, { signal } = {}) {
+        const toolCall = {
+          type: "tool_call" as const,
+          id: "call_1",
+          name: tool.name,
+          args: { code: script },
+        };
+        const message: ToolMessage = await tool.invoke(toolCall, { ...(signal && { signal }) });
+        const text = String(message.content);
+        return message.status === "error"
+          ? { kind: "error", message: text }
+          : { kind: "value", value: JSON.parse(text) };
+      },
+    };
+  });
+});
+
+describe("called directly, with the input", () => {
+  describeAdapterConformance((code, options) => {
+    const tool = langchainTool(code, options);
+    return {
+      description: tool.description,
+      inputSchema: tool.schema,
+      async call(script, { signal } = {}) {
+        const text = String(await tool.invoke({ code: script }, { ...(signal && { signal }) }));
+        return text.startsWith("Error: ")
+          ? { kind: "error", message: text }
+          : { kind: "value", value: JSON.parse(text) };
+      },
+    };
+  });
+});

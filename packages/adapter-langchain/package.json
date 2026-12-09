@@ -1,0 +1,37 @@
+{
+  "name": "@lockgate/adapter-langchain",
+  "version": "0.0.0",
+  "description": "Use the lockgate code tool with LangChain.js and LangGraph.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/adapter-langchain"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@lockgate/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@lockgate/testkit": "workspace:*",
+    "@langchain/core": "^1.5.3"
+  },
+  "peerDependencies": {
+    "@langchain/core": "^1.0.0"
+  }
+}
