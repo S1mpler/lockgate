@@ -3,6 +3,7 @@ import { type Compiler, plainJavaScript } from "../compiler/compiler.js";
 import type { ToolDescriptor, TraceContext } from "../descriptor/descriptor.js";
 import type { Executor, RunLimits } from "../executor/executor.js";
 import type { Journal, RunError } from "../journal/events.js";
+import { labelsField } from "../journal/labels.js";
 import {
   createRecorder,
   type EventListener,
@@ -75,7 +76,7 @@ export interface CodeModeOptions<HostContext = unknown> {
   quotaStore?: QuotaStore;
 }
 
-/** Per-run input from the host. None of it enters the sandbox or the journal. */
+/** Per-run input from the host. None of it enters the sandbox; only `labels` and the approved plan's id enter the journal. */
 export interface RunOptions<HostContext = unknown> {
   context?: HostContext;
   signal?: AbortSignal;
@@ -86,6 +87,13 @@ export interface RunOptions<HostContext = unknown> {
    * and a denial stays a denial. Pass it again to `resume`.
    */
   approvedPlan?: Plan;
+  /**
+   * Labels of data the model has already seen, for data-flow rules: for example the labels of
+   * an earlier run in the conversation, `labelsOf(earlier.journal)`, or `"untrusted"` when the
+   * conversation holds text anyone can write. Every call in the run starts with them in
+   * `labelsSeen`. A resumed run keeps the labels it started with and ignores these.
+   */
+  labels?: readonly string[];
 }
 
 /** Per-run input for a dry run. */
@@ -202,7 +210,7 @@ export function codeMode<HostContext = unknown>(
     },
 
     execute({ code: script }, runOptions = {}) {
-      const recorder = startScript(script);
+      const recorder = startScript(script, runOptions);
       const { approvedPlan } = runOptions;
       if (approvedPlan !== undefined) {
         recorder.record({
@@ -216,7 +224,7 @@ export function codeMode<HostContext = unknown>(
     },
 
     async plan({ code: script }, runOptions = {}) {
-      const recorder = startScript(script);
+      const recorder = startScript(script, runOptions);
       const mode = { kind: "dry-run" } as const;
       const result = await runScript({
         ...stages,
@@ -239,13 +247,14 @@ export function codeMode<HostContext = unknown>(
   };
   return code;
 
-  function startScript(script: string): Recorder {
+  function startScript(script: string, runOptions: PlanOptions<HostContext>): Recorder {
     const recorder = newRecorder();
     recorder.record({
       type: "run.started",
       code: script,
       executor: executor.name,
       capabilities: executor.capabilities,
+      ...labelsField(runOptions.labels ?? []),
     });
     return recorder;
   }
@@ -266,6 +275,7 @@ export function codeMode<HostContext = unknown>(
           code: scriptOfCall(request),
           executor: call.name,
           capabilities: call.capabilities,
+          ...labelsField(runOptions.labels ?? []),
         });
         return callDirectly(request, recorder, undefined, runOptions);
       },

@@ -5,7 +5,7 @@ import type { Journal } from "../journal/events.js";
 import type { Plan, PlanResult } from "../plan/plan.js";
 import { defaultPolicy } from "../policy/default-policy.js";
 import type { Policy } from "../policy/policy.js";
-import { ask } from "../policy/rules.js";
+import { allow, ask, deny } from "../policy/rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { objectSchema } from "../test-support/schema.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
@@ -143,6 +143,45 @@ describe("a dry run", () => {
     expect(result.plan.changes).toEqual([]);
   });
 
+  it("labels a simulated output like a real one, so data-flow rules decide alike", async () => {
+    const sendEmail = vi.fn(() => "sent");
+    const tools = [
+      defineTool({
+        name: "support.importTicket",
+        description: "",
+        effects: "write",
+        labels: ["untrusted"],
+        input: objectSchema<object>(),
+        invoke: () => "real ticket",
+        simulate: () => "preview of the ticket",
+      }),
+      tool("email.send", "write", sendEmail),
+    ];
+    const code = codeMode({
+      registry: await createRegistry(tools),
+      executor: unsafeInProcessExecutor(),
+      policy: [deny("email.send", { after: "untrusted" }), allow("*")],
+    });
+
+    const result = await code.plan({
+      code: `
+        await codemode.support.importTicket({});
+        try {
+          await codemode.email.send({});
+        } catch (error) {
+          return error.message;
+        }
+      `,
+    });
+
+    assertPlanned(result);
+    expect(result.value).toContain("untrusted");
+    expect(result.plan.changes.map((change) => change.tool)).toEqual(["support.importTicket"]);
+    const simulated = result.journal.events.find((event) => event.type === "tool.simulated");
+    expect(simulated).toMatchObject({ labels: ["untrusted"] });
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
   it("fails a read that the policy would ask a person about", async () => {
     const { code, listCustomers } = await billing([ask("billing.listCustomers")]);
 
@@ -217,6 +256,7 @@ describe("a run with an approved plan", () => {
           input: { invoiceId: "inv-1" },
           effects: "destructive",
           effectsSource: "declared",
+          labelsSeen: [],
           decision: { kind: "allow", rule: "made-up" },
         },
       ],

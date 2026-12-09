@@ -17,6 +17,10 @@ this project.
 - `node:vm` is not a security boundary. lockgate does not ship it as an executor.
 - Every tool call passes the policy before it runs. A call that no rule matches
   is denied.
+- Data-flow labels follow the whole run: once a labeled tool output reaches the
+  script, every later call carries the label, whatever the script does with the
+  data. Rules with `after` can refuse those calls. Labels are recorded in the
+  journal and rebuilt from it on resume.
 - A tool with no declared effect is treated as `write`. Effect hints from an MCP
   server count only when the host opts in for that server.
 - Every executor declares its isolation level, network access and snapshot

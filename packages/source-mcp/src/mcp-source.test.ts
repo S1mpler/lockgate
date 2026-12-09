@@ -109,6 +109,14 @@ describe("mcp()", () => {
     expect(listCustomers.outputSource).toBe("declared");
   });
 
+  it("labels the output of every tool with the host's labels", async () => {
+    const labeled = await crmTools({ labels: ["untrusted"] });
+    for (const tool of labeled.values()) expect(tool.labels).toEqual(["untrusted"]);
+
+    const unlabeled = await crmTools();
+    for (const tool of unlabeled.values()) expect(tool.labels).toBeUndefined();
+  });
+
   it("assumes every tool writes until the host says otherwise", async () => {
     const tools = await crmTools();
 

@@ -156,7 +156,7 @@ describe("lockgate run", () => {
     expect(exit).toBe(1);
     expect(invoked).toEqual([]);
     expect(err.join("\n")).toContain("The person at the terminal said no.");
-    expect(JSON.parse(files.get("run.json") ?? "{}")).toMatchObject({ formatVersion: 1 });
+    expect(JSON.parse(files.get("run.json") ?? "{}")).toMatchObject({ formatVersion: 2 });
   });
 
   it("approves without asking with --yes", async () => {

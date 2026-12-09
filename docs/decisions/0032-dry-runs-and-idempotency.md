@@ -1,4 +1,4 @@
-# 0031. Dry runs, approved plans and idempotency keys
+# 0032. Dry runs, approved plans and idempotency keys
 
 Status: accepted
 Date: 2026-12-09
@@ -28,6 +28,10 @@ Tools already declare `effects`, so lockgate knows which calls change things.
 - **Quotas ([0029](0029-quotas.md)) count what really runs.** The reads of a dry
   run are charged like any call, so a dry run cannot read past a quota.
   Simulated writes run nothing and cost nothing; the real run charges them.
+- **A preview carries the tool's labels ([0031](0031-data-flow-labels.md)).**
+  `tool.simulated` records them and the run counts them as read, as for a real
+  output, so a data-flow rule refuses or asks in the dry run where it would in
+  the real run.
 - **A plan is the list of writes the dry run met,** each a `ToolCall` with the
   policy's decision. Denied calls fail in the dry run as in a real run and are
   not in the plan. A read the policy would ask about fails the dry run, because

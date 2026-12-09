@@ -13,6 +13,11 @@ import { identifierFrom, scriptNameFor } from "./script-name.js";
 export interface McpOptions extends EffectOptions {
   /** The namespace scripts call the tools under. Defaults to the server's own name. */
   namespace?: string;
+  /**
+   * Labels for the output of every tool of this server, for data-flow rules. Give
+   * `["untrusted"]` to a server whose tools return text anyone can write: issues, emails, web pages.
+   */
+  labels?: readonly string[];
   /** Sent with every request to a server given by URL, for example an Authorization header. */
   headers?: Record<string, string>;
   /**
@@ -70,7 +75,10 @@ export function mcp(server: string | URL | Transport, options: McpOptions = {}):
       for (const warning of [...pinWarnings, ...loadWarnings(source, listed, tools, options)]) {
         warn(warning);
       }
-      return tools.map((tool) => descriptorOf(tool, namespace, client));
+      return tools.map((tool) => ({
+        ...descriptorOf(tool, namespace, client),
+        ...(options.labels && { labels: options.labels }),
+      }));
     },
     async pins() {
       await connected();
