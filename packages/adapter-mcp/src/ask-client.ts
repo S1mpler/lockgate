@@ -11,7 +11,7 @@ export function askClient(server: Server): Approve {
   return async (pending) => {
     try {
       const reply = await server.elicitInput({
-        message: `Allow ${pending.tool} (${pending.effects}) with this input?\n${JSON.stringify(pending.input, null, 2)}`,
+        message: `${pending.prompt}\n${pending.tool} (${pending.effects}) with this input:\n${JSON.stringify(pending.input, null, 2)}`,
         requestedSchema: NOTHING_TO_FILL_IN,
       });
       return reply.action === "accept"

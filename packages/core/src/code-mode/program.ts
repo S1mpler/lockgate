@@ -18,5 +18,5 @@ function renderApi(tree: ToolTree<string>): string {
 
 function renderMember(node: string | ToolTree<string>): string {
   if (isNamespace(node)) return renderApi(node);
-  return `(input) => ${BRIDGE_FUNCTION_NAME}(${JSON.stringify(node)}, input)`;
+  return `(input = {}) => ${BRIDGE_FUNCTION_NAME}(${JSON.stringify(node)}, input)`;
 }

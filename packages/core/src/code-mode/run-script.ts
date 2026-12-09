@@ -9,6 +9,7 @@ import { excerptAround } from "./code-excerpt.js";
 import type { CodeResult, RunOptions } from "./code-mode.js";
 import { buildProgram } from "./program.js";
 import type { Replay } from "./replay.js";
+import { recordLogsUpTo } from "./sandbox-logs.js";
 import { ToolBridge } from "./tool-bridge.js";
 
 export interface ScriptRun {
@@ -66,7 +67,7 @@ async function runInSandbox(
       bridge: toolBridge.bridge,
       limits: run.limits,
       signal,
-      log: (entry) => run.recorder.record({ type: "sandbox.log", ...entry }),
+      log: recordLogsUpTo(run.recorder, run.limits.maxLogBytes),
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

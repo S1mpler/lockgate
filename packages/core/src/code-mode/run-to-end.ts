@@ -1,9 +1,8 @@
-import type { ToolCall } from "../bridge/protocol.js";
 import type { Answer } from "../policy/policy.js";
-import type { CodeResult, CodeTool, RunOptions } from "./code-mode.js";
+import type { CodeResult, CodeTool, PendingCall, RunOptions } from "./code-mode.js";
 
 /** Decides a tool call that the policy sent to a human. */
-export type Approve = (pending: ToolCall) => Answer | Promise<Answer>;
+export type Approve = (pending: PendingCall) => Answer | Promise<Answer>;
 
 export type FinishedRun = Exclude<CodeResult, { status: "suspended" }>;
 

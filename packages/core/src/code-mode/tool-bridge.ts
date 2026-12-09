@@ -4,6 +4,7 @@ import type { Recorder } from "../journal/recorder.js";
 import { toJson } from "../json.js";
 import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
 import type { ToolRegistry } from "../registry/registry.js";
+import type { PendingCall } from "./code-mode.js";
 import { denialMessage, type Replay } from "./replay.js";
 
 export interface ToolBridgeOptions {
@@ -26,14 +27,17 @@ const SUSPEND: BridgeResponse = { status: "suspend" };
  */
 export class ToolBridge {
   /** The call that waits for a human, when the run stopped for one. */
-  suspendedCall: ToolCall | undefined;
+  suspendedCall: PendingCall | undefined;
   /** Set when a resumed script asks for something other than what the journal recorded. */
   divergence: string | undefined;
 
   private callCount = 0;
   private readonly inFlight = new Set<Promise<BridgeResponse>>();
+  private readonly recordedAnswers: RecordedAnswers | undefined;
 
-  constructor(private readonly options: ToolBridgeOptions) {}
+  constructor(private readonly options: ToolBridgeOptions) {
+    this.recordedAnswers = options.replay && new RecordedAnswers(options.replay);
+  }
 
   readonly bridge: Bridge = (request) => {
     const response = this.respond(request);
@@ -66,7 +70,7 @@ export class ToolBridge {
       return SUSPEND;
     }
 
-    return replay?.responses.get(callId) ?? this.handle(callId, callNumber, request);
+    return this.recordedAnswers?.answer(callId) ?? this.handle(callId, callNumber, request);
   }
 
   private async handle(
@@ -104,12 +108,12 @@ export class ToolBridge {
     return isAnsweredByHuman ? { ...replay.answer, rule: HOST_ANSWER } : decide(policy, call, ctx);
   }
 
-  private suspendFor(call: ToolCall, decision: Decision): BridgeResponse {
+  private suspendFor(call: ToolCall, decision: Decision & { kind: "ask" }): BridgeResponse {
     const anotherCallAlreadyWaits = this.isStopping;
     if (!anotherCallAlreadyWaits) {
       this.options.recorder.record({ type: "policy.decided", callId: call.callId, decision });
       this.options.recorder.record({ type: "run.suspended", callId: call.callId });
-      this.suspendedCall = call;
+      this.suspendedCall = { ...call, prompt: decision.prompt, rule: decision.rule };
     }
     return SUSPEND;
   }
@@ -149,6 +153,36 @@ export class ToolBridge {
       context,
       ...(traceContext && { traceContext }),
     };
+  }
+}
+
+/**
+ * Gives a resumed script the answers its calls got before the pause, in the order they arrived then.
+ * Answered all at once, parallel calls could finish in another order,
+ * and the script would make its next calls in another order too.
+ */
+class RecordedAnswers {
+  private next = 0;
+  private readonly waiting = new Map<string, (response: BridgeResponse) => void>();
+
+  constructor(private readonly replay: Replay) {}
+
+  /** Nothing when the call was not answered before the pause. */
+  answer(callId: string): Promise<BridgeResponse> | undefined {
+    if (!this.replay.responses.has(callId)) return undefined;
+    const { promise, resolve } = Promise.withResolvers<BridgeResponse>();
+    this.waiting.set(callId, resolve);
+    this.releaseInOrder();
+    return promise;
+  }
+
+  private releaseInOrder(): void {
+    let callId = this.replay.answerOrder[this.next];
+    while (callId !== undefined && this.waiting.has(callId)) {
+      this.waiting.get(callId)?.(this.replay.responses.get(callId) as BridgeResponse);
+      this.waiting.delete(callId);
+      callId = this.replay.answerOrder[++this.next];
+    }
   }
 }
 

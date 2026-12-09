@@ -31,10 +31,18 @@ export interface RunOptions<HostContext = unknown> {
   traceContext?: TraceContext;
 }
 
+/** A tool call that waits for a human, with the question the policy asks about it. */
+export interface PendingCall extends ToolCall {
+  /** What the policy rule asks the human, for example "Allow crm.update to make changes?". */
+  prompt: string;
+  /** The policy rule that asked. */
+  rule: string;
+}
+
 export type CodeResult =
   | { status: "completed"; value: Json; journal: Journal }
   | { status: "failed"; error: RunError; journal: Journal }
-  | { status: "suspended"; pending: ToolCall; journal: Journal };
+  | { status: "suspended"; pending: PendingCall; journal: Journal };
 
 /** The code tool, in no framework's format. */
 export interface CodeTool {
@@ -54,6 +62,7 @@ export const DEFAULT_LIMITS: RunLimits = {
   memoryMb: 64,
   maxToolCalls: 100,
   maxOutputBytes: 64 * 1024,
+  maxLogBytes: 64 * 1024,
 };
 
 export function codeMode(options: CodeModeOptions): CodeTool {

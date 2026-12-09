@@ -3,8 +3,8 @@ import type {
   CodeResult,
   CodeTool,
   Journal,
+  PendingCall,
   RunOptions,
-  ToolCall,
 } from "@forceps/lockgate-core";
 import type { ToolExecutionOptions } from "ai";
 import { describe, expect, it } from "vitest";
@@ -12,12 +12,14 @@ import { type AiSdkToolOptions, aiSdkTool } from "./ai-sdk-tool.js";
 
 const journal: Journal = { formatVersion: 1, runId: "run-1", events: [] };
 
-const deleteCustomer: ToolCall = {
+const deleteCustomer: PendingCall = {
   callId: "call-1",
   tool: "crm.deleteCustomer",
   input: { id: "acme" },
   effects: "destructive",
   effectsSource: "declared",
+  prompt: "Allow crm.deleteCustomer? It cannot be undone.",
+  rule: "ask-before-listed-destructive",
 };
 
 interface Scripted {
@@ -123,7 +125,7 @@ describe("aiSdkTool", () => {
   });
 
   it("asks the host about every call that needs approval, then finishes the run", async () => {
-    const archive: ToolCall = { ...deleteCustomer, callId: "call-2", tool: "crm.archive" };
+    const archive: PendingCall = { ...deleteCustomer, callId: "call-2", tool: "crm.archive" };
     const scripted = codeToolReturning(
       { status: "suspended", pending: deleteCustomer, journal },
       { status: "suspended", pending: archive, journal },
