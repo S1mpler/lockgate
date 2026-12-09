@@ -19,9 +19,8 @@ export interface RunLimits {
   /** Bytes of JSON a script may return to the model. */
   maxOutputBytes: number;
   /**
-   * Bytes of JSON the model may read from a tool it calls directly: the tool's `toModel`
-   * of the output when it has one, the output otherwise. `codeMode` takes `maxOutputBytes`
-   * for it when it is not given.
+   * Bytes of JSON the model may read from a tool it calls directly: the tool's `forModel`
+   * of the output when it has one, the output otherwise.    * for it when it is not given.
    */
   maxDirectOutputBytes: number;
   /** Bytes of console output events the journal keeps from one run. Core drops what comes after. */

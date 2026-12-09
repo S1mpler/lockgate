@@ -64,7 +64,7 @@ export interface AiSdkTools<Output = Json> {
 
 /**
  * The lockgate code tool as a Vercel AI SDK tool, under its name `code`, together with every tool
- * the model may call directly (`direct` of `codeMode`), keyed by the names the model calls them by.
+ * the model may call directly (the tools with `direct`), keyed by the names the model calls them by.
  * Give it as `tools`, or spread it into them.
  * A completed run returns the script's value. A failed run throws,
  * so the model receives the error with its line and can fix the script.

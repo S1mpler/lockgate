@@ -15,6 +15,6 @@ export function codeMode<HostContext = unknown>(
   return codeModeWithoutDefaults({ compiler: typescript(), ...options });
 }
 
-export type { CodeToolOptions } from "./code-tool.js";
+export type { Check, CodeToolOptions } from "./code-tool.js";
 export { codeTool } from "./code-tool.js";
 export { terminalApprove } from "./terminal-approve.js";

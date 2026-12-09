@@ -40,11 +40,15 @@ server's own name unless you pass `namespace`.
 | `create-issue`       | `github.createIssue`       |
 | `issues/add-comment` | `github.issues.addComment` |
 
+`direct: true` lets the model also call every tool of the server
+[directly](/guide/direct-tools), next to the code tool. A list of the server's
+tool names chooses some of them.
+
 ## Effects: every MCP tool writes until you say otherwise
 
 A server can describe its tools with hints, but a hint is only the server's
 claim. So by default every MCP tool counts as a `write`, and the
-[default policy](/guide/policies#the-default-policy) asks a human before each
+[default rules](/guide/policies#the-default-rules) ask a human before each
 call. Change that in one of two ways:
 
 - **Declare effects yourself**, by the tool's name on the server. This always wins:
@@ -67,7 +71,7 @@ assumed, and names in `effects` the server does not have. The warnings go to
 silence them.
 
 ```text
-[lockgate] MCP server "crm": 3 of 4 tools have no known effect and count as "write", so the default policy asks a human before each: notes.add, customers/delete, archive. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.
+[lockgate] MCP server "crm": 3 of 4 tools have no known effect and count as "write", so the default rules ask a human before each: notes.add, customers/delete, archive. Declare them in "effects", or pass "trustEffectHints: true" if you trust the server.
 ```
 
 ## Pins: a tool loads only as you reviewed it

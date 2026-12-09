@@ -41,7 +41,7 @@ type StrictParameters = {
 
 /**
  * The lockgate code tool as a function tool for an agent of the OpenAI Agents SDK, first in the
- * array, together with every tool the model may call directly (`direct` of `codeMode`).
+ * array, together with every tool the model may call directly (the tools with `direct`).
  * A failed run never throws: the model receives text that starts with "Error:",
  * with the line and the code around it. The SDK would replace a thrown error with a fixed sentence.
  * The direct tools are not strict, because the schemas of a host's tools need not fit strict mode.

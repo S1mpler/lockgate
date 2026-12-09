@@ -146,7 +146,7 @@ describe("withJsonSchema", () => {
   });
 });
 
-describe("defineTool with toModel", () => {
+describe("defineTool with forModel", () => {
   it("carries what the model reads of the output", () => {
     const tool = defineTool({
       name: "search",
@@ -155,9 +155,9 @@ describe("defineTool with toModel", () => {
       input: objectSchema<{ port: string }>(),
       output: objectSchema<{ rows: number[] }>(),
       invoke: () => ({ rows: [1, 2, 3] }),
-      toModel: (output, input) => `${output.rows.length} rows in ${input.port}`,
+      forModel: (output, input) => `${output.rows.length} rows in ${input.port}`,
     });
 
-    expect(tool.toModel?.({ rows: [1, 2, 3] }, { port: "Rotterdam" })).toBe("3 rows in Rotterdam");
+    expect(tool.forModel?.({ rows: [1, 2, 3] }, { port: "Rotterdam" })).toBe("3 rows in Rotterdam");
   });
 });

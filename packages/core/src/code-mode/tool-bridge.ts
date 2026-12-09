@@ -24,7 +24,6 @@ export interface ToolBridgeOptions {
   replay: Replay | undefined;
   mode: BridgeMode;
   /** Gives `null` to the required properties a script leaves out and the tool lets be null. */
-  fillNullInputs: boolean;
 }
 
 /**
@@ -105,8 +104,8 @@ export class ToolBridge {
   /** The input as the journal, the policy and the tool get it. */
   private inputOf(request: BridgeRequest): Json {
     const input = toJson(request.input);
-    const tool = this.options.fillNullInputs ? this.options.registry.get(request.tool) : undefined;
-    return tool === undefined ? input : fillNulls(tool.input, input);
+    const tool = this.options.registry.get(request.tool);
+    return tool?.nullMeansUnused === true ? fillNulls(tool.input, input) : input;
   }
 
   private async handle(

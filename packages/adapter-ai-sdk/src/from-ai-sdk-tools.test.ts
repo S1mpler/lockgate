@@ -1,4 +1,4 @@
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { codeMode, createRegistry, defaultRules } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { jsonSchema, type ToolExecutionOptions, tool } from "ai";
 import { describe, expect, it } from "vitest";
@@ -44,12 +44,12 @@ async function codeToolFor(options: Omit<FromAiSdkToolsOptions, "namespace"> = s
   const registry = await createRegistry([
     fromAiSdkTools(fleetTools, { namespace: "fleet", ...options }),
   ]);
-  return codeMode({ registry, executor: fakeExecutor(), policy: defaultPolicy() });
+  return codeMode({ registry, sandbox: { executor: fakeExecutor() }, rules: defaultRules() });
 }
 
 describe("fromAiSdkTools", () => {
   it("lets a script call an AI SDK tool the host declared as a read", async () => {
-    const code = await codeToolFor({ ...silent, effects: { "get-vessel": "read" } });
+    const code = await codeToolFor({ ...silent, reads: ["get-vessel"] });
 
     const result = await code.execute(
       { code: `return await codemode.fleet.getVessel({ imo: "9811000" });` },
@@ -84,7 +84,7 @@ describe("fromAiSdkTools", () => {
   });
 
   it("fails the call when the input does not fit the tool's schema", async () => {
-    const code = await codeToolFor({ ...silent, effects: { "get-vessel": "read" } });
+    const code = await codeToolFor({ ...silent, reads: ["get-vessel"] });
 
     const result = await code.execute({
       code: `return await codemode.fleet.getVessel({ imo: 7 });`,
@@ -107,10 +107,14 @@ describe("fromAiSdkTools", () => {
             },
           }),
         },
-        { namespace: "fleet", effects: { track: "read" } },
+        { namespace: "fleet", reads: ["track"] },
       ),
     ]);
-    const code = codeMode({ registry, executor: fakeExecutor(), policy: defaultPolicy() });
+    const code = codeMode({
+      registry,
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
+    });
 
     const result = await code.execute({ code: `return await codemode.fleet.track({});` });
 
@@ -137,6 +141,56 @@ describe("fromAiSdkTools", () => {
   });
 });
 
+describe("fromAiSdkTools with what the host says about the tools", () => {
+  function load(options: Omit<FromAiSdkToolsOptions, "namespace">) {
+    return fromAiSdkTools(fleetTools, { namespace: "fleet", ...silent, ...options }).load();
+  }
+
+  it("counts the tools named in reads as declared reads, and the rest as writes", async () => {
+    const tools = await load({ reads: ["get-vessel"] });
+
+    expect(tools).toMatchObject([
+      { name: "fleet.getVessel", effects: "read", effectsSource: "declared" },
+      { name: "fleet.renameVessel", effects: "write", effectsSource: "assumed" },
+    ]);
+  });
+
+  it("lets the model call every tool directly, or the ones named", async () => {
+    const all = await load({ direct: true });
+    const named = await load({ direct: ["get-vessel"] });
+    const none = await load({});
+
+    expect(all.map((tool) => tool.direct)).toEqual([true, true]);
+    expect(named.map((tool) => tool.direct)).toEqual([true, undefined]);
+    expect(none.map((tool) => tool.direct)).toEqual([undefined, undefined]);
+  });
+
+  it("gives a tool the name the model already has it under", async () => {
+    const tools = await load({ alsoKnownAs: { "get-vessel": "get_vessel" } });
+
+    expect(tools.map((tool) => tool.alsoKnownAs)).toEqual(["get_vessel", undefined]);
+  });
+
+  it("lets a script leave out what may be null, for every tool", async () => {
+    const tools = await load({ nullMeansUnused: true });
+
+    expect(tools.map((tool) => tool.nullMeansUnused)).toEqual([true, true]);
+  });
+
+  it("warns about a name in the options that no tool has", async () => {
+    const warnings: string[] = [];
+    await load({
+      reads: ["get-vessel", "getVessel"],
+      direct: ["rename"],
+      onWarning: (message) => warnings.push(message),
+    });
+
+    expect(warnings[0]).toBe(
+      'AI SDK tools "fleet": the options name tools that are not there: getVessel (in "reads"), rename (in "direct"). The tools are: get-vessel, renameVessel.',
+    );
+  });
+});
+
 describe("fromAiSdkTools with tools built for each run", () => {
   interface Session {
     tenant: string;
@@ -155,11 +209,15 @@ describe("fromAiSdkTools with tools built for each run", () => {
   async function codeToolOf(build: (session: Session) => ReturnType<typeof toolsFor>) {
     const source = fromAiSdkTools(build, {
       namespace: "app",
-      effects: { whoAmI: "read" },
+      reads: ["whoAmI"],
       ...silent,
     });
     const registry = await createRegistry([source]);
-    return codeMode<Session>({ registry, executor: fakeExecutor(), policy: defaultPolicy() });
+    return codeMode<Session>({
+      registry,
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
+    });
   }
 
   it("executes the tool built with the context of the run", async () => {
@@ -215,13 +273,17 @@ describe("fromAiSdkTools with a tool that has toModelOutput", () => {
       }),
     };
     const registry = await createRegistry([
-      fromAiSdkTools(tools, { namespace: "fleet", effects: { listVessels: "read" }, ...silent }),
+      fromAiSdkTools(tools, {
+        namespace: "fleet",
+        reads: ["listVessels"],
+        direct: true,
+        ...silent,
+      }),
     ]);
     const code = codeMode({
       registry,
-      executor: fakeExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
     });
 
     const run = await code.direct[0]?.run({});
@@ -244,9 +306,13 @@ describe("fromAiSdkTools with zod 3 schemas", () => {
       }),
     };
     const registry = await createRegistry([
-      fromAiSdkTools(tools, { namespace: "fleet", effects: { getVessel: "read" }, ...silent }),
+      fromAiSdkTools(tools, { namespace: "fleet", reads: ["getVessel"], ...silent }),
     ]);
-    const code = codeMode({ registry, executor: fakeExecutor(), policy: defaultPolicy() });
+    const code = codeMode({
+      registry,
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
+    });
 
     const found = await code.execute({
       code: `return await codemode.fleet.getVessel({ imo: "9811000" });`,

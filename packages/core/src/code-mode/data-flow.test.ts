@@ -53,9 +53,9 @@ async function supportCodeMode(policy: Policy) {
   const events: RunEvent[] = [];
   const code = codeMode({
     registry: await createRegistry(support.tools),
-    executor: unsafeInProcessExecutor(),
-    policy: recordingPolicy,
-    onEvent: (event) => events.push(event),
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: recordingPolicy,
+    watch: (event) => events.push(event),
   });
   const labelsSeenBy = (tool: string) => calls.find((call) => call.tool === tool)?.labelsSeen;
   return { code, events, labelsSeenBy, ...support };
@@ -176,10 +176,13 @@ describe("data flow", () => {
   it("applies the labels to a tool the model calls directly", async () => {
     const support = supportTools();
     const code = codeMode({
-      registry: await createRegistry(support.tools),
-      executor: unsafeInProcessExecutor(),
-      policy: noEmailAfterUntrusted,
-      direct: ["email.send"],
+      registry: await createRegistry(
+        support.tools.map((tool) =>
+          tool.name === "email.send" ? { ...tool, direct: true } : tool,
+        ),
+      ),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: noEmailAfterUntrusted,
     });
     const [sendDirectly] = code.direct;
 

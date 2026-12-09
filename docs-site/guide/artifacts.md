@@ -2,7 +2,7 @@
 
 A script often produces something for the person, not for the model: a table of
 200 rows, the points of a chart, a file. Returned from the script, it passes
-through the model's context, costs tokens, hits `maxOutputBytes`, and the model
+through the model's context, costs tokens, hits `maxOutput`, and the model
 then repeats it in prose.
 
 An artifact goes the other way. The script hands it to the host, the host
@@ -16,7 +16,7 @@ import { z } from "zod";
 
 const code = await codeTool({
   tools,
-  artifacts: {
+  show: {
     table: {
       description: "A table for the user. Use it for more than a few rows.",
       schema: z.object({
@@ -62,14 +62,14 @@ puts them into the tool result, where a UI finds them. See the
 
 Showing is a tool call to `show.<name>` with the effect `read`:
 
-- The **policy** decides about it. The default policy allows it. A policy that
-  lists the tools it allows must list `allow("show.*")`.
+- The **rules** decide about it. The default rules allow it. Rules that
+  list the tools they allow must list `allow("show.*")`.
 - The **journal** records it, so a stored run still says what the person saw.
-- It counts toward `maxToolCalls`. It does not count toward `maxOutputBytes`,
+- It counts toward `maxToolCalls`. It does not count toward `maxOutput`,
   which is about what the model reads.
 
 `show` is then a namespace of the code tool. A tool of yours named `show.…`
-next to `artifacts` is refused when the code tool is built.
+next to the `show` option is refused when the code tool is built.
 
 A failed run has no artifacts: nothing is rendered for a script that did not
 finish.

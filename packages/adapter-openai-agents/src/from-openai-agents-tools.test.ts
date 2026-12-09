@@ -1,4 +1,4 @@
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { codeMode, createRegistry, defaultRules } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { type RunContext, tool, webSearchTool } from "@openai/agents";
 import { describe, expect, it } from "vitest";
@@ -44,12 +44,12 @@ async function codeToolFor(options: Omit<FromOpenAIAgentsToolsOptions, "namespac
   const registry = await createRegistry([
     fromOpenAIAgentsTools(fleetTools, { namespace: "fleet", ...options }),
   ]);
-  return codeMode({ registry, executor: fakeExecutor(), policy: defaultPolicy() });
+  return codeMode({ registry, sandbox: { executor: fakeExecutor() }, rules: defaultRules() });
 }
 
 describe("fromOpenAIAgentsTools", () => {
   it("lets a script call a function tool the host declared as a read", async () => {
-    const code = await codeToolFor({ ...silent, effects: { get_vessel: "read" } });
+    const code = await codeToolFor({ ...silent, reads: ["get_vessel"] });
 
     const result = await code.execute(
       { code: `return await codemode.fleet.get_vessel({ imo: "9811000" });` },
@@ -81,7 +81,7 @@ describe("fromOpenAIAgentsTools", () => {
   });
 
   it("fails the call when a tool made without an error function throws", async () => {
-    const code = await codeToolFor({ ...silent, effects: { sink: "read" } });
+    const code = await codeToolFor({ ...silent, reads: ["sink"] });
 
     const result = await code.execute({ code: `return await codemode.fleet.sink({});` });
 

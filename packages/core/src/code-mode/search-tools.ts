@@ -18,11 +18,8 @@ export interface Namespace {
  * The host's registry plus `searchTools`. The type check sees every tool,
  * so a script that calls a tool it did not look up still gets precise errors.
  */
-export function withSearchTool(
-  registry: ToolRegistry,
-  inputs: TypingsOptions["inputs"] = {},
-): ToolRegistry {
-  const searchTool = searchToolFor(registry, inputs);
+export function withSearchTool(registry: ToolRegistry): ToolRegistry {
+  const searchTool = searchToolFor(registry);
   const hostTools = () => {
     const tools = registry.list();
     assertNoClash(tools);
@@ -50,7 +47,7 @@ export function searchModeTypings(
   options: TypingsOptions,
 ): string {
   assertNoClash(registry.list());
-  return generateTypings([searchToolFor(registry, options.inputs), ...alwaysShown], options);
+  return generateTypings([searchToolFor(registry), ...alwaysShown], options);
 }
 
 /** Top-level namespaces with their tool counts, largest first. */
@@ -66,7 +63,7 @@ export function namespacesOf(tools: ToolDescriptor[]): Namespace[] {
     .sort((a, b) => b.toolCount - a.toolCount || a.name.localeCompare(b.name));
 }
 
-function searchToolFor(registry: ToolRegistry, inputs: TypingsOptions["inputs"]): ToolDescriptor {
+function searchToolFor(registry: ToolRegistry): ToolDescriptor {
   return {
     name: SEARCH_TOOL_NAME,
     description: `Returns the TypeScript declarations of the tools that best match the words of the query, at most ${MAX_MATCHES}.`,
@@ -86,7 +83,7 @@ function searchToolFor(registry: ToolRegistry, inputs: TypingsOptions["inputs"])
     async invoke(input) {
       const { query, limit } = searchInput(input);
       const matches = registry.search(query, Math.min(limit ?? DEFAULT_MATCHES, MAX_MATCHES));
-      if (matches.length > 0) return generateTypings(matches, { ...(inputs && { inputs }) });
+      if (matches.length > 0) return generateTypings(matches);
       const namespaces = namespacesOf(registry.list()).map((namespace) => namespace.name);
       return `No tool matches "${query}". Try other words, or a namespace: ${namespaces.join(", ")}.`;
     },

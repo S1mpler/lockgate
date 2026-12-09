@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Effects } from "../descriptor/descriptor.js";
 import { checkPolicy } from "./check-policy.js";
-import { defaultPolicy } from "./default-policy.js";
+import { defaultRules } from "./default-rules.js";
 import type { Policy } from "./policy.js";
 import { requireScopes } from "./scopes.js";
 
@@ -17,7 +17,7 @@ const policy: Policy<Token> = [
     },
     { granted: (ctx) => ctx.context.scopes },
   ),
-  ...defaultPolicy<Token>(),
+  ...defaultRules<Token>(),
 ];
 
 const check = (tool: string, effects: Effects, scopes: string[]) =>

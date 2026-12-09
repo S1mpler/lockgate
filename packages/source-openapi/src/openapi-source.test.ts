@@ -147,6 +147,23 @@ describe("openapi()", () => {
     ]);
   });
 
+  it("lets the model call every operation directly when the host says so", async () => {
+    const all = await load({ direct: true });
+    const none = await load();
+
+    expect(all.tools.every((tool) => tool.direct === true)).toBe(true);
+    expect(none.tools.every((tool) => tool.direct === undefined)).toBe(true);
+  });
+
+  it("lets the model call directly only the operations the host names", async () => {
+    const { tools } = await load({ direct: ["list-pets", "GET /pets/{petId}"] });
+
+    expect(tools.filter((tool) => tool.direct).map((tool) => tool.name)).toEqual([
+      "petStore.listPets",
+      "petStore.getPetsByPetId",
+    ]);
+  });
+
   it("warns about operations it cannot call, and about unknown names in effects", async () => {
     const { warnings } = await load({ effects: { listPet: "read" } });
 
@@ -154,6 +171,14 @@ describe("openapi()", () => {
       'OpenAPI "petStore": the operation uploadPhoto is not a tool, because its request body is not JSON (content types: image/png).',
       'OpenAPI "petStore": "effects" names operations the document does not have: listPet. Use an operationId or "METHOD /path".',
     ]);
+  });
+
+  it("warns about unknown names in direct", async () => {
+    const { warnings } = await load({ direct: ["listPet"] });
+
+    expect(warnings).toContain(
+      'OpenAPI "petStore": "direct" names operations the document does not have: listPet. Use an operationId or "METHOD /path".',
+    );
   });
 
   it("takes effects from the host, then x-lockgate-effects, then the HTTP method", async () => {

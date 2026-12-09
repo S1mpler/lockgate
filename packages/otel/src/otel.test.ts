@@ -1,7 +1,7 @@
 import {
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   deny,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
@@ -14,7 +14,7 @@ import {
   SimpleSpanProcessor,
 } from "@opentelemetry/sdk-trace-base";
 import { describe, expect, it } from "vitest";
-import { type OtelListenerOptions, otelListener } from "./otel-listener.js";
+import { type OtelOptions, otel } from "./otel.js";
 
 function tool(name: string, effects: ToolDescriptor["effects"]): ToolDescriptor {
   return {
@@ -30,7 +30,7 @@ function tool(name: string, effects: ToolDescriptor["effects"]): ToolDescriptor 
   };
 }
 
-async function traced(options: Omit<OtelListenerOptions, "tracer"> = {}) {
+async function traced(options: Omit<OtelOptions, "tracer"> = {}) {
   const exporter = new InMemorySpanExporter();
   const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
   const code = codeMode({
@@ -40,9 +40,9 @@ async function traced(options: Omit<OtelListenerOptions, "tracer"> = {}) {
       tool("crm.archive", "write"),
       tool("crm.purge", "destructive"),
     ]),
-    executor: fakeExecutor(),
-    policy: [deny("crm.purge", { reason: "Never purge." }), ...defaultPolicy()],
-    onEvent: otelListener({ ...options, tracer: provider.getTracer("test") }),
+    sandbox: { executor: fakeExecutor() },
+    rules: [deny("crm.purge", { reason: "Never purge." }), ...defaultRules()],
+    watch: otel({ ...options, tracer: provider.getTracer("test") }),
   });
   const spans = () => exporter.getFinishedSpans();
   const named = (name: string): ReadableSpan => {
@@ -53,7 +53,7 @@ async function traced(options: Omit<OtelListenerOptions, "tracer"> = {}) {
   return { code, spans, named };
 }
 
-describe("otelListener", () => {
+describe("otel", () => {
   it("makes a run span with a child span for each tool call", async () => {
     const { code, named } = await traced();
 

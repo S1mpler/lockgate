@@ -4,25 +4,47 @@ A script pays off when a task takes several calls or returns much data. For one
 small call it is overhead: the model writes code, the code is type-checked, and
 a sandbox starts, to do what one tool call does.
 
-With `direct`, the model can also call the tools you choose directly, next to
-the code tool. It picks per task: a direct call for one lookup, code for the
+With `direct: true` on a tool, the model can also call that tool directly, next
+to the code tool. It picks per task: a direct call for one lookup, code for the
 rest.
 
 ```ts
-const code = await codeTool({ tools, direct: ["billing", "crm.getCustomer"] });
+const getCustomer = defineTool({
+  name: "crm.getCustomer",
+  description: "Get a customer by id.",
+  effects: "read",
+  input: z.object({ id: z.string() }),
+  direct: true,
+  invoke: ({ id }) => crm.customers.get(id),
+});
 
-code.direct; // billing_listInvoices, billing_sendReminder, crm_getCustomer
+const code = await codeTool({
+  tools: [
+    getCustomer,
+    mcp("https://billing.example.com/mcp", { namespace: "billing", direct: true }),
+  ],
+});
+
+code.direct; // crm_getCustomer, billing_listInvoices, billing_sendReminder
 ```
 
 ## Choosing the tools
 
-`direct` takes one of:
+Whether a tool is direct is a fact of the tool, so you say it where the tool
+comes from. `codeTool` has no option for it.
 
-| Value                               | Direct tools                              |
-| ----------------------------------- | ----------------------------------------- |
-| `"all"`                             | Every tool in the registry                |
-| `["billing", "crm.getCustomer"]`    | The tools and namespaces with these names |
-| `(tool) => tool.effects === "read"` | The tools the function picks              |
+| Where                            | Value                    | Direct tools             |
+| -------------------------------- | ------------------------ | ------------------------ |
+| `defineTool({ ... })`            | `direct: true`           | That tool                |
+| `mcp(url, { ... })`              | `direct: true`           | Every tool of the server |
+| `openapi(document, { ... })`     | `direct: ["getInvoice"]` | The operations named     |
+| `fromAiSdkTools(tools, { ... })` | `direct: ["getVessel"]`  | The tools named          |
+
+Every source takes `true` or a list of names, also `fromLangChainTools` and
+`fromOpenAIAgentsTools`. The names are the ones the source knows the tools by:
+the MCP name, the `operationId` or `"GET /invoices"` of an OpenAPI operation,
+the name the tool has in the framework. A framework source warns about a name
+that matches no tool.
 
 The model calls `billing.listInvoices` as `billing_listInvoices`, because
 providers do not accept dots in tool names. A name that collides with another
@@ -62,7 +84,7 @@ code tool.
 A direct tool often exists for the UI: its result feeds a map or a table, and
 the model needs only a summary. Two things serve that.
 
-`toModel` on the tool says what the model reads. Your code and your UI get the
+`forModel` on the tool says what the model reads. Your code and your UI get the
 whole output:
 
 ```ts
@@ -72,24 +94,25 @@ const searchPositions = defineTool({
   effects: "read",
   input: z.object({ area: z.string() }),
   output: z.object({ positions: z.array(position) }),
-  toModel: ({ positions }, { area }) =>
+  direct: true,
+  forModel: ({ positions }, { area }) =>
     `${positions.length} positions in ${area}, shown on the map.`,
   invoke: ({ area }) => fleet.search(area),
 });
 ```
 
 It applies to a direct call only. A script that calls the tool gets the whole
-output, because filtering it is what the script is for. Keep `toModel` a pure
+output, because filtering it is what the script is for. Keep `forModel` a pure
 function of the output and the input: a framework may ask for the model's
 reading again in a later request.
 
-`limits.maxDirectOutputBytes` is the limit on what the model reads of a direct
-call. It defaults to `maxOutputBytes`, 64 KiB. With `toModel`, the limit
+`sandbox.maxDirectOutput` is the limit on what the model reads of a direct
+call. It defaults to `maxOutput`, 64 KiB. With `forModel`, the limit
 applies to the summary, and the whole output is limited only by
-`maxToolOutputBytes`:
+`maxToolOutput`:
 
 ```ts
-codeTool({ tools, direct, limits: { maxDirectOutputBytes: 16 * 1024 } });
+codeTool({ tools, sandbox: { maxDirectOutput: "16kb" } });
 ```
 
 | Framework     | Where the whole output is                                      |
@@ -101,13 +124,13 @@ codeTool({ tools, direct, limits: { maxDirectOutputBytes: 16 * 1024 } });
 
 A direct call is a run with one tool call:
 
-- it passes the same **policy** and the same input validation;
+- it passes the same **rules** and the same input validation;
 - it is recorded in a **journal** of the same format, with the executor `direct`;
 - it can **wait for a person**, and `code.resume` continues it;
 - the time limit and the output limits apply.
 
 No code runs, so no sandbox starts. A result too large for the model, with no
-`toModel` to shorten it, becomes an error that tells it to call the tool from
+`forModel` to shorten it, becomes an error that tells it to call the tool from
 the code tool and return only the part it needs.
 
 You can also run a direct tool yourself:

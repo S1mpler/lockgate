@@ -4,7 +4,7 @@ import {
   type CodeTool,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   requireScopes,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
@@ -54,13 +54,13 @@ describe("mcpHttpHandler", () => {
     });
     return codeMode<Caller>({
       registry: await createRegistry([tool("crm.find", "read"), tool("crm.update", "write")]),
-      executor: fakeExecutor(),
-      policy: [
+      sandbox: { executor: fakeExecutor() },
+      rules: [
         requireScopes(
           { effects: { read: "crm:read", write: "crm:write" } },
           { granted: (ctx) => ctx.context.scopes },
         ),
-        ...defaultPolicy<Caller>(),
+        ...defaultRules<Caller>(),
       ],
     });
   }

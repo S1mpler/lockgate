@@ -12,7 +12,7 @@ export type ApiDescription =
       typings: string;
       /** The names of the tools the model can also call directly, as the model knows them. */
       directTools: string[];
-      /** The names of the artifacts a script can show the user. Empty unless `codeMode` got `artifacts`. */
+      /** The names of the artifacts a script can show the user. Empty unless `codeMode` got `show`. */
       artifacts: string[];
     }
   | {
@@ -24,13 +24,13 @@ export type ApiDescription =
       namespaces: Namespace[];
       /** The names of the tools the model can also call directly, as the model knows them. */
       directTools: string[];
-      /** The names of the artifacts a script can show the user. Empty unless `codeMode` got `artifacts`. */
+      /** The names of the artifacts a script can show the user. Empty unless `codeMode` got `show`. */
       artifacts: string[];
     };
 
 const LANGUAGE_NAMES = { typescript: "TypeScript", javascript: "JavaScript" };
 
-/** The default prompt for the code tool. Hosts replace it with `codeMode({ describe })`. */
+/** The default prompt for the code tool. Hosts replace it with `prompt.describe`. */
 export function describeCodeTool(api: ApiDescription): string {
   const { language, typings } = api;
   return [

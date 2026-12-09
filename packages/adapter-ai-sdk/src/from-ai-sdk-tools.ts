@@ -23,7 +23,7 @@ export type FromAiSdkToolsOptions = FrameworkToolsOptions;
  * context that cannot be read: there is no run yet. After that it runs for each run,
  * with the context of that run, and the tool it builds then is the one that executes.
  *
- * A tool counts as `"write"` until `effects` says otherwise, by its key in `tools`.
+ * A tool counts as a write until `reads` or `destructive` names it, by its key in `tools`.
  * A tool without `execute` and a tool of the model's provider are left out, with a warning.
  * `execute` receives the call's id, the run's abort signal and the host context as `context`
  * (`experimental_context` in AI SDK 6); `messages` is empty, because a script calls the tool,
@@ -79,7 +79,7 @@ async function frameworkToolOf(
       return lastOf(await execute?.(validated, executionOptionsOf(ctx)));
     },
     ...(toModelOutput && {
-      async toModel(output: unknown, received: unknown) {
+      async forModel(output: unknown, received: unknown) {
         const forModel = await toModelOutput({ toolCallId: name, input: received, output });
         return forModel.type === "text" || forModel.type === "json" ? forModel.value : output;
       },

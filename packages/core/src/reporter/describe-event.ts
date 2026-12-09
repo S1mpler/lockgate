@@ -67,7 +67,7 @@ function hintFor(verdict: Answer | Decision): string | undefined {
     return 'the policy asked a person, and the adapter has no "approve" function. Pass "approve", or answer in a later request with the adapter\'s start and resume.';
   }
   if ("rule" in verdict && verdict.rule === NO_MATCHING_RULE) {
-    return "no rule of the policy matched this call, and lockgate denies what no rule allows. Add a rule for it, or end the policy with ...defaultPolicy().";
+    return "no rule of the policy matched this call, and lockgate denies what no rule allows. Add a rule for it, or end the policy with ...defaultRules().";
   }
   return undefined;
 }

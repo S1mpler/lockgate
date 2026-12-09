@@ -8,10 +8,11 @@ run.
 import { codeMode } from "@forceps/lockgate-core";
 import { typescript } from "@forceps/lockgate-compiler";
 
-const code = codeMode({ registry, executor, policy, compiler: typescript() });
+const code = codeMode({ registry, rules, sandbox: { executor }, compiler: typescript() });
 ```
 
-The `@forceps/lockgate` package does this for you.
+`codeTool` from `@forceps/lockgate` does this for you, and chooses the options
+below with `check`: `"script"`, `"strict"` or `"off"`.
 
 ## What the model gets back
 
@@ -46,7 +47,8 @@ in a short script and the tool validates at run time anyway:
   still shows the exact values.
 - A parameter or an empty array needs no type: `const totals = []`.
 
-`typescript({ strictness: "strict" })` turns both into errors again. Each then
+`typescript({ strictness: "strict" })`, or `check: "strict"` of `codeTool`, turns
+both into errors again. Each then
 ends with a hint that says what to change, such as adding `as const`.
 
 ## What it does not support
@@ -62,8 +64,8 @@ than a type cannot be removed this way and is rejected with advice:
 
 ## Options
 
-- `typescript({ typeCheck: false })` only removes types. Use it when speed matters
-  more than early errors.
+- `typescript({ typeCheck: false })`, or `check: "off"` of `codeTool`, only
+  removes types. Use it when speed matters more than early errors.
 
 ## Cost
 

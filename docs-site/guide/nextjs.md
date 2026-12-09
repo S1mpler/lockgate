@@ -61,7 +61,7 @@ export const code = codeTool<Session>({
   tools: [
     fromAiSdkTools((session: Session) => toolsFor(session), {
       namespace: "app",
-      effects: { listPositions: "read", getVessel: "read" },
+      reads: ["listPositions", "getVessel"],
     }),
   ],
 });
@@ -73,7 +73,7 @@ user or the tenant, goes into the
 [`fromAiSdkTools` builds the tools for it](/guide/tools#tools-that-close-over-the-request).
 
 The first run in a new function instance takes longer: the sandbox and the
-compiler load then. A run has `limits.timeoutMs` of wall-clock time, 30 seconds
+compiler load then. A run has `sandbox.timeout` of wall-clock time, 30 seconds
 by default. Keep it under the time limit of your function.
 
 ## A chat route and its UI

@@ -28,8 +28,6 @@ export interface ScriptRun {
   replay: Replay | undefined;
   runOptions: RunOptions;
   mode: BridgeMode;
-  /** How the inputs of the tools are typed for a script, and filled in when it calls them. */
-  inputs: { nullableAsOptional: boolean };
   /** Whether the run's result carries what the script showed with the `show` tools. */
   hasArtifacts: boolean;
   /** How the run's value reaches the model. The default is a script's value under `maxOutputBytes`. */
@@ -51,7 +49,7 @@ export async function runScript(run: ScriptRun): Promise<CodeResult> {
   const { registry, compiler, code, recorder } = run;
 
   const checkedTypings = generateTypings(registry.list(), {
-    inputs: { ...run.inputs, openEnums: compiler.checkedTypings?.openEnums === true },
+    inputs: { openEnums: compiler.checkedTypings?.openEnums === true },
   });
   const compiled = await compiler.compile(code, checkedTypings);
   if (compiled.status === "rejected") {
@@ -79,7 +77,6 @@ export async function runProgram(run: ProgramRun, program: string): Promise<Code
     traceContext: run.runOptions.traceContext,
     replay: run.replay,
     mode: run.mode,
-    fillNullInputs: run.inputs.nullableAsOptional,
   });
 
   const result = await runInSandbox(run, program, toolBridge, signal);
@@ -147,7 +144,7 @@ async function complete(run: ProgramRun, value: Json, toolBridge: ToolBridge): P
     forModel = delivery.forModel ? { modelValue: toJson(await delivery.forModel(value)) } : {};
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return fail(run, { message: `The tool ran, but its toModel failed: ${reason}` });
+    return fail(run, { message: `The tool ran, but its forModel failed: ${reason}` });
   }
   const size = byteLength(forModel.modelValue ?? value);
   if (size > delivery.maxBytes) {

@@ -3,12 +3,13 @@ import { defineTool } from "../descriptor/define-tool.js";
 import type { Effects, ToolDescriptor } from "../descriptor/descriptor.js";
 import type { Executor } from "../executor/executor.js";
 import type { JSONSchemaObject } from "../json.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { objectSchema } from "../test-support/schema.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
 import { type CodeModeOptions, type CodeResult, codeMode, type DirectTool } from "./code-mode.js";
 import { modelValueOf } from "./model-value.js";
+import type { SandboxLimits } from "./sandbox-options.js";
 import { inputOf, resumeCall, startCall } from "./waiting-call.js";
 
 const CUSTOMER_INPUT: JSONSchemaObject = {
@@ -38,7 +39,11 @@ function tool(
   return output ? { ...defined, output, outputSource: "declared" } : defined;
 }
 
-async function billing(overrides: Partial<CodeModeOptions> = {}) {
+function madeDirect(descriptor: ToolDescriptor): ToolDescriptor {
+  return { ...descriptor, direct: true };
+}
+
+async function billing(overrides: Partial<CodeModeOptions> = {}, limits: SandboxLimits = {}) {
   const listInvoices = vi.fn(({ customerId }: { customerId: string }) =>
     customerId === "acme" ? [{ amount: 7_000 }] : [],
   );
@@ -47,13 +52,12 @@ async function billing(overrides: Partial<CodeModeOptions> = {}) {
   const executor: Executor = { ...unsafeInProcessExecutor(), run: sandbox };
   const code = codeMode({
     registry: await createRegistry([
-      tool("billing.listInvoices", "read", listInvoices, INVOICES),
-      tool("billing.sendReminder", "write", sendReminder),
+      madeDirect(tool("billing.listInvoices", "read", listInvoices, INVOICES)),
+      madeDirect(tool("billing.sendReminder", "write", sendReminder)),
       tool("crm.getCustomer", "read", () => ({ name: "Acme" })),
     ]),
-    executor,
-    policy: defaultPolicy(),
-    direct: ["billing"],
+    sandbox: { executor, ...limits },
+    rules: defaultRules(),
     ...overrides,
   });
   return { code, listInvoices, sendReminder, sandbox };
@@ -75,7 +79,7 @@ function assertStatus<Status extends CodeResult["status"]>(
 }
 
 describe("the tools the model may call directly", () => {
-  it("are the selected tools, under names a model provider accepts", async () => {
+  it("are the tools that say so, under names a model provider accepts", async () => {
     const { code } = await billing();
 
     expect(
@@ -101,21 +105,11 @@ describe("the tools the model may call directly", () => {
     ]);
   });
 
-  it.each([
-    ["every tool", "all" as const, 3],
-    ["tools by name", ["crm.getCustomer"], 1],
-    ["the tools a function picks", (candidate: ToolDescriptor) => candidate.effects === "read", 2],
-  ])("can be %s", async (_name, direct, count) => {
-    const { code } = await billing({ direct });
-
-    expect(code.direct).toHaveLength(count);
-  });
-
-  it("are none unless the host asks for them", async () => {
+  it("are none unless a tool says so", async () => {
     const code = codeMode({
       registry: await createRegistry([tool("billing.listInvoices", "read", () => [])]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
     expect(code.direct).toEqual([]);
@@ -123,36 +117,28 @@ describe("the tools the model may call directly", () => {
   });
 
   it("follow the registry when it grows", async () => {
-    const registry = await createRegistry([tool("billing.listInvoices", "read", () => [])]);
+    const registry = await createRegistry([
+      madeDirect(tool("billing.listInvoices", "read", () => [])),
+    ]);
     const code = codeMode({
       registry,
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
-    await registry.add(tool("billing.getBalance", "read", () => 0));
+    await registry.add(madeDirect(tool("billing.getBalance", "read", () => 0)));
 
     expect(code.direct.map((direct) => direct.name)).toContain("billing_getBalance");
-  });
-
-  it("refuse a name the registry does not have", async () => {
-    const { code } = await billing({ direct: ["billing", "shipping"] });
-
-    expect(() => code.direct).toThrow(
-      '"direct" names "shipping", and the registry has no tool or namespace of that name.',
-    );
   });
 
   it("refuse two tools the model would call by the same name", async () => {
     const code = codeMode({
       registry: await createRegistry([
-        tool("billing.list_invoices", "read", () => []),
-        tool("billing_list.invoices", "read", () => []),
+        madeDirect(tool("billing.list_invoices", "read", () => [])),
+        madeDirect(tool("billing_list.invoices", "read", () => [])),
       ]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
     expect(() => code.direct).toThrow(/would call it "billing_list_invoices", the same as/);
@@ -196,10 +182,11 @@ describe("a direct call", () => {
   it("gives the model the denial of the policy and does not invoke the tool", async () => {
     const sendReminder = vi.fn();
     const code = codeMode({
-      registry: await createRegistry([tool("billing.sendReminder", "destructive", sendReminder)]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
+      registry: await createRegistry([
+        madeDirect(tool("billing.sendReminder", "destructive", sendReminder)),
+      ]),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
     const result = await directTool(code, "billing_sendReminder").run({ customerId: "acme" });
@@ -220,7 +207,7 @@ describe("a direct call", () => {
   });
 
   it("sends the model to the code tool when the result is too large to return whole", async () => {
-    const { code } = await billing({ limits: { maxOutputBytes: 10 } });
+    const { code } = await billing({}, { maxOutput: 10 });
 
     const result = await directTool(code, "billing_listInvoices").run({ customerId: "acme" });
 
@@ -233,11 +220,9 @@ describe("a direct call", () => {
   it("fails when the tool takes longer than the time limit", async () => {
     const slow = () => new Promise((resolve) => setTimeout(resolve, 30, "late"));
     const code = codeMode({
-      registry: await createRegistry([tool("billing.slow", "read", slow)]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
-      limits: { timeoutMs: 5 },
+      registry: await createRegistry([madeDirect(tool("billing.slow", "read", slow))]),
+      sandbox: { executor: unsafeInProcessExecutor(), timeout: "5ms" },
+      rules: defaultRules(),
     });
 
     const result = await directTool(code, "billing_slow").run({ customerId: "acme" });
@@ -316,7 +301,7 @@ describe("the code tool's prompt, with direct tools", () => {
   });
 
   it("shows the direct tools in search mode, so a script on them needs no search", async () => {
-    const { code } = await billing({ api: "search" });
+    const { code } = await billing({ prompt: { discovery: "search" } });
 
     expect(code.description).toContain("Only those you can call directly are shown here.");
     expect(code.typings).toContain("searchTools(input: {");
@@ -358,8 +343,8 @@ describe("the code tool, called with the model's input", () => {
 });
 
 describe("what the model reads of a direct call", () => {
-  async function summarized(overrides: Partial<CodeModeOptions> = {}) {
-    const toModel = vi.fn((output: unknown, input: unknown) => ({
+  async function summarized(limits: SandboxLimits = {}) {
+    const forModel = vi.fn((output: unknown, input: unknown) => ({
       count: (output as unknown[]).length,
       for: (input as { customerId: string }).customerId,
     }));
@@ -370,20 +355,19 @@ describe("what the model reads of a direct call", () => {
         () => [{ amount: 7_000 }, { amount: 1_200 }],
         INVOICES,
       ),
-      toModel,
+      forModel,
+      direct: true,
     };
     const code = codeMode({
       registry: await createRegistry([listInvoices]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
-      ...overrides,
+      sandbox: { executor: unsafeInProcessExecutor(), ...limits },
+      rules: defaultRules(),
     });
-    return { code, toModel, direct: directTool(code, "billing_listInvoices") };
+    return { code, forModel, direct: directTool(code, "billing_listInvoices") };
   }
 
   it("has a limit of its own, apart from what a script may return", async () => {
-    const { code } = await billing({ limits: { maxOutputBytes: 10, maxDirectOutputBytes: 100 } });
+    const { code } = await billing({}, { maxOutput: 10, maxDirectOutput: 100 });
 
     const direct = await directTool(code, "billing_listInvoices").run({ customerId: "acme" });
     const script = await code.execute({
@@ -394,7 +378,7 @@ describe("what the model reads of a direct call", () => {
     expect(script).toMatchObject({ status: "failed" });
   });
 
-  it("is the tool's toModel of the output, while the host gets the whole output", async () => {
+  it("is the tool's forModel of the output, while the host gets the whole output", async () => {
     const { direct } = await summarized();
 
     const run = await direct.run({ customerId: "acme" });
@@ -410,7 +394,7 @@ describe("what the model reads of a direct call", () => {
   });
 
   it("is limited as the model reads it, so a large output with a short summary passes", async () => {
-    const { direct } = await summarized({ limits: { maxDirectOutputBytes: 30 } });
+    const { direct } = await summarized({ maxDirectOutput: 30 });
 
     const run = await direct.run({ customerId: "acme" });
 
@@ -426,7 +410,7 @@ describe("what the model reads of a direct call", () => {
     });
   });
 
-  it("is the value itself for a tool without toModel, and for a script", async () => {
+  it("is the value itself for a tool without forModel, and for a script", async () => {
     const { code } = await billing();
 
     const run = await directTool(code, "billing_listInvoices").run({ customerId: "acme" });
@@ -441,7 +425,7 @@ describe("what the model reads of a direct call", () => {
   });
 
   it("gives a script the whole output, not the summary", async () => {
-    const { code, toModel } = await summarized();
+    const { code, forModel } = await summarized();
 
     const run = await code.execute({
       code: `return await codemode.billing.listInvoices({ customerId: "acme" });`,
@@ -451,22 +435,22 @@ describe("what the model reads of a direct call", () => {
       status: "completed",
       value: [{ amount: 7_000 }, { amount: 1_200 }],
     });
-    expect(toModel).not.toHaveBeenCalled();
+    expect(forModel).not.toHaveBeenCalled();
   });
 
-  it("fails the call when toModel throws, and says so", async () => {
+  it("fails the call when forModel throws, and says so", async () => {
     const { code } = await summarized();
     const broken: ToolDescriptor = {
       ...tool("crm.getCustomer", "read", () => "Acme"),
-      toModel: () => {
+      forModel: () => {
         throw new Error("no summary");
       },
+      direct: true,
     };
     const withBroken = codeMode({
       registry: await createRegistry([broken]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
 
     const run = await directTool(withBroken, "crm_getCustomer").run({ customerId: "acme" });
@@ -474,7 +458,7 @@ describe("what the model reads of a direct call", () => {
     expect(code.direct).toHaveLength(1);
     expect(run).toMatchObject({
       status: "failed",
-      error: { message: "The tool ran, but its toModel failed: no summary" },
+      error: { message: "The tool ran, but its forModel failed: no summary" },
     });
   });
 });

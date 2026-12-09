@@ -47,7 +47,7 @@ export interface McpServerOptions<HostContext = unknown> {
 
 /**
  * An MCP server with lockgate's code tool, and with every tool the model may call directly
- * (`direct` of `codeMode`). Connect it to any transport of the MCP SDK.
+ * (the tools with `direct`). Connect it to any transport of the MCP SDK.
  * A completed run returns the script's value as JSON text. A failed run returns an error result
  * with the line and the code around it, so the model can fix the script.
  */

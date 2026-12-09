@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ToolDescriptor } from "../descriptor/descriptor.js";
 import type { Plan } from "../plan/plan.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
 import { codeMode } from "./code-mode.js";
@@ -30,8 +30,8 @@ async function crm() {
   };
   return codeMode({
     registry: await createRegistry([archive]),
-    executor: unsafeInProcessExecutor(),
-    policy: defaultPolicy(),
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: defaultRules(),
   });
 }
 
@@ -86,10 +86,9 @@ describe("runToEnd with approvePlan", () => {
       },
     ];
     const code = codeMode({
-      registry: await createRegistry(tools),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
+      registry: await createRegistry(tools.map((tool) => ({ ...tool, direct: true }))),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
     });
     return { code, archived };
   }

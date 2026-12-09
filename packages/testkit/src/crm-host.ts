@@ -2,7 +2,7 @@ import {
   type CodeTool,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "./fake-executor.js";
@@ -28,6 +28,7 @@ export async function crmHost(onInvoke?: (tool: string) => void): Promise<CrmHos
     input: { type: "object" },
     effects,
     effectsSource: "declared",
+    direct: true,
     invoke: async (_input, { context }) => {
       invoked.push(name);
       contexts.push(context);
@@ -37,9 +38,8 @@ export async function crmHost(onInvoke?: (tool: string) => void): Promise<CrmHos
   });
   const code = codeMode({
     registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
-    executor: fakeExecutor(),
-    policy: defaultPolicy(),
-    direct: "all",
+    sandbox: { executor: fakeExecutor() },
+    rules: defaultRules(),
   });
   return { code, invoked, contexts };
 }

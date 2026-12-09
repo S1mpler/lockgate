@@ -1,7 +1,7 @@
 import type { BridgeRequest, ToolCall } from "../bridge/protocol.js";
 import { type Compiler, plainJavaScript } from "../compiler/compiler.js";
 import type { ToolDescriptor, TraceContext } from "../descriptor/descriptor.js";
-import type { Executor, RunLimits } from "../executor/executor.js";
+import type { RunLimits } from "../executor/executor.js";
 import type { Journal, RunError } from "../journal/events.js";
 import { labelsField } from "../journal/labels.js";
 import {
@@ -19,7 +19,7 @@ import {
   type PlanResult,
   plannedRunOf,
 } from "../plan/plan.js";
-import type { Answer, Policy } from "../policy/policy.js";
+import type { Answer, Policy, PolicyRule } from "../policy/policy.js";
 import { PROCESS_QUOTA_STORE } from "../quota/in-memory-quota-store.js";
 import { type Quota, type QuotaStore, validateQuotas } from "../quota/quota.js";
 import type { ToolRegistry } from "../registry/registry.js";
@@ -28,10 +28,11 @@ import { describeApi } from "./api-description.js";
 import { type Artifact, type ArtifactDefinition, showTools, withShowTools } from "./artifacts.js";
 import { type ApiDescription, CODE_TOOL_INPUT_SCHEMA, describeCodeTool } from "./describe.js";
 import { directCall, isDirectCall, scriptOfCall } from "./direct-call.js";
-import { type DirectSelection, modelNameOf, selectDirect } from "./direct-tools.js";
+import { directToolsOf, modelNameOf } from "./direct-tools.js";
 import { type Replay, replayOf } from "./replay.js";
 import { PROCESS_RESUME_LEDGER, type ResumeLedger } from "./resume-ledger.js";
 import { type Delivery, runProgram, runScript } from "./run-script.js";
+import { runLimitsOf, type SandboxOptions } from "./sandbox-options.js";
 import { withSearchTool } from "./search-tools.js";
 import type { BridgeMode } from "./tool-bridge.js";
 
@@ -41,70 +42,57 @@ import type { BridgeMode } from "./tool-bridge.js";
  * and the adapters' `context` functions all see that type.
  */
 export interface CodeModeOptions<HostContext = unknown> {
+  /** What a script can call. */
   registry: ToolRegistry;
-  executor: Executor;
-  policy: Policy<HostContext>;
+  /**
+   * What a script may do. The first rule with a verdict decides a call: `allow`, `ask` and
+   * `deny`, or `defaultRules()`. A `limit` counts the calls the other rules allowed.
+   */
+  rules: Rule<HostContext>[];
+  /** Where scripts run, and the limits of every run. */
+  sandbox: SandboxOptions;
   /** Defaults to `plainJavaScript()`: the model is asked for JavaScript. */
   compiler?: Compiler;
-  limits?: Partial<RunLimits>;
-  /** Receives every event of every run as it happens. */
-  onEvent?: EventListener;
+  /**
+   * What a script can put in front of the user without passing it through the model, by name:
+   * `{ table: { description, schema } }` gives the script `codemode.show.table(value)`.
+   * The host reads what a run showed from `artifacts` of its result and renders it.
+   * Each is a call to the tool `show.<name>`, which reads: the default rules allow it,
+   * and rules that list the tools they allow must list `show.*`.
+   */
+  show?: Record<string, ArtifactDefinition>;
+  /** What the model reads about the API. */
+  prompt?: PromptOptions;
+  /** Where state lives that several processes must share. The defaults keep it in this process's memory. */
+  store?: StoreOptions;
+  /** Receives every event of every run as it happens: one listener, or several. */
+  watch?: EventListener | readonly EventListener[];
+}
+
+export interface PromptOptions {
   /**
    * How much of the API the prompt shows. `"full"`, the default, shows every tool's types.
    * `"search"` shows only the namespaces and a `searchTools` function the script calls
    * to read the types it needs. Use it when the full API is too large for the prompt.
    */
-  api?: "full" | "search";
-  /**
-   * The tools the model may also call directly, each as a tool of its own next to the code tool:
-   * `"all"`, names of tools and namespaces, or a function that picks. The model then makes
-   * a single call directly and writes code for the rest. A direct call passes the same policy
-   * and is recorded in the same journal. Adapters take them from `direct` of the code tool.
-   */
-  direct?: DirectSelection;
-  /**
-   * Names the definition the model already has of a tool's input, when the host gives the
-   * model that tool on its own, outside lockgate: `(tool) => "search_positions"`. The prompt
-   * then says "The tool search_positions, with the same input" in place of the description
-   * and the input type, and still shows the result type. Return nothing for a tool the model
-   * knows only from the code tool. A tool in `direct` needs no entry here.
-   */
-  inputsDefinedBy?: (tool: ToolDescriptor) => string | undefined;
-  /**
-   * Lets a script leave out a required property that may be `null`, and gives the tool `null`
-   * for it. Use it with schemas written for strict providers, where every property is required
-   * and `null` means "not used": a script then names only the properties it uses.
-   * The journal and the policy see the input with the nulls filled in.
-   */
-  nullableAsOptional?: boolean;
-  /**
-   * What a script can put in front of the user without passing it through the model, by name:
-   * `{ table: { description, schema } }` gives the script `codemode.show.table(value)`.
-   * The host reads what a run showed from `artifacts` of its result and renders it.
-   * Each is a call to the tool `show.<name>`, which reads: the default policy allows it,
-   * and a policy that lists the tools it allows must list `show.*`.
-   */
-  artifacts?: Record<string, ArtifactDefinition>;
+  discovery?: "full" | "search";
   /** Replaces the default prompt of the code tool. */
   describe?: (api: ApiDescription) => string;
+}
+
+export interface StoreOptions {
+  /** Where limits keep their counts. Give a shared store when several processes serve the same tenants. */
+  limits?: QuotaStore;
   /**
    * Remembers resumed pauses, so resuming the same waiting call twice is refused
-   * instead of running the approved tool twice. The default remembers them in this
-   * process only. Give a shared ledger when several processes resume runs.
+   * instead of running the approved tool twice. Give a shared ledger when several
+   * processes resume runs.
    */
   resumes?: ResumeLedger;
-  /**
-   * Limits that hold across runs, such as 1000 calls per tenant per day. Each tool call the
-   * policy allows is charged to every quota that counts it, before the tool runs. A call
-   * past a quota fails, and the script receives when the quota resets.
-   */
-  quotas?: Quota<HostContext>[];
-  /**
-   * Where quotas keep their counts. The default keeps them in this process's memory.
-   * Give a shared store when several processes serve the same tenants.
-   */
-  quotaStore?: QuotaStore;
 }
+
+/** One entry of `rules`: a rule that decides a call, or a limit that counts calls. */
+export type Rule<HostContext = unknown> = PolicyRule<HostContext> | Quota<HostContext>;
 
 /** Per-run input from the host. None of it enters the sandbox; only `labels` and the approved plan's id enter the journal. */
 export interface RunOptions<HostContext = unknown> {
@@ -143,11 +131,11 @@ export type CodeResult =
       /** What the script returned, or the whole output of a tool called directly. */
       value: Json;
       /**
-       * What the model reads in place of `value`: the `toModel` of a tool called directly.
+       * What the model reads in place of `value`: the `forModel` of a tool called directly.
        * Not there when the model reads `value`. `modelValueOf` gives the one to send.
        */
       modelValue?: Json;
-      /** What the script showed the user, in order. Empty unless `codeMode` got `artifacts`. */
+      /** What the script showed the user, in order. Empty unless `codeMode` got `show`. */
       artifacts: Artifact[];
       journal: Journal;
     }
@@ -175,7 +163,7 @@ export interface DirectTool<HostContext = unknown> extends GateTool<HostContext>
   /** The tool's name in the registry, such as "billing.listInvoices". The model calls it "billing_listInvoices". */
   readonly tool: string;
   /**
-   * What the model reads of a completed call's value: the tool's `toModel` of it, or the value
+   * What the model reads of a completed call's value: the tool's `forModel` of it, or the value
    * itself. For an adapter whose framework asks for the model's view apart from the run.
    */
   forModel(value: Json, input: unknown): Promise<Json>;
@@ -185,7 +173,7 @@ export interface DirectTool<HostContext = unknown> extends GateTool<HostContext>
 export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
   /** The `.d.ts` text the model sees. */
   readonly typings: string;
-  /** The tools the model may also call directly. Empty unless `codeMode` got `direct`. */
+  /** The tools the model may also call directly. Empty unless a tool has `direct`. */
   readonly direct: readonly DirectTool<HostContext>[];
   /**
    * Names of the tools that declare no output. A script reads their result as `any`, so the
@@ -216,39 +204,26 @@ export interface CodeTool<HostContext = unknown> extends GateTool<HostContext> {
   close(): Promise<void>;
 }
 
-export const DEFAULT_LIMITS: RunLimits = {
-  timeoutMs: 30_000,
-  memoryMb: 64,
-  maxToolCalls: 100,
-  maxOutputBytes: 64 * 1024,
-  maxDirectOutputBytes: 64 * 1024,
-  maxLogBytes: 64 * 1024,
-  maxToolOutputBytes: 1024 * 1024,
-};
-
 export function codeMode<HostContext = unknown>(
   options: CodeModeOptions<HostContext>,
 ): CodeTool<HostContext> {
-  const { executor, policy, onEvent } = options;
-  const isSearch = options.api === "search";
-  const inputs = { nullableAsOptional: options.nullableAsOptional === true };
-  const artifactTools = showTools(options.artifacts ?? {});
+  const { executor, ...sandboxLimits } = options.sandbox;
+  const onEvent = listenerOf(options.watch);
+  const policy = options.rules.filter(isPolicyRule);
+  const quotas = options.rules.filter((rule) => !isPolicyRule(rule)) as Quota[];
+  validateQuotas(quotas);
+  const isSearch = options.prompt?.discovery === "search";
+  const artifactTools = showTools(options.show ?? {});
   const hasArtifacts = artifactTools.length > 0;
   const withArtifacts = hasArtifacts
     ? withShowTools(options.registry, artifactTools)
     : options.registry;
-  const registry = isSearch ? withSearchTool(withArtifacts, inputs) : withArtifacts;
-  const resumes = options.resumes ?? PROCESS_RESUME_LEDGER;
+  const registry = isSearch ? withSearchTool(withArtifacts) : withArtifacts;
+  const resumes = options.store?.resumes ?? PROCESS_RESUME_LEDGER;
   const compiler = options.compiler ?? plainJavaScript();
-  const describe = options.describe ?? describeCodeTool;
-  const scriptLimits = { ...DEFAULT_LIMITS, ...options.limits };
-  const limits = {
-    ...scriptLimits,
-    maxDirectOutputBytes: options.limits?.maxDirectOutputBytes ?? scriptLimits.maxOutputBytes,
-  };
-  const quotas = (options.quotas ?? []) as Quota[];
-  validateQuotas(quotas);
-  const quotaStore = options.quotaStore ?? PROCESS_QUOTA_STORE;
+  const describe = options.prompt?.describe ?? describeCodeTool;
+  const limits = runLimitsOf(sandboxLimits);
+  const quotaStore = options.store?.limits ?? PROCESS_QUOTA_STORE;
   const stages = {
     registry,
     executor,
@@ -257,10 +232,9 @@ export function codeMode<HostContext = unknown>(
     quotaStore,
     compiler,
     limits,
-    inputs,
     hasArtifacts,
   };
-  const directDescriptors = () => selectDirect(options.registry.list(), options.direct, NAME);
+  const directDescriptors = () => directToolsOf(options.registry.list(), NAME);
   const api = () =>
     describeApi({
       hostRegistry: options.registry,
@@ -268,8 +242,6 @@ export function codeMode<HostContext = unknown>(
       isSearch,
       direct: directDescriptors(),
       showTools: artifactTools,
-      inputsDefinedBy: options.inputsDefinedBy,
-      inputs,
     });
   const newRecorder = () => createRecorder(startJournal(crypto.randomUUID()), onEvent);
 
@@ -373,7 +345,7 @@ export function codeMode<HostContext = unknown>(
       inputSchema: tool.input,
       resume: code.resume,
       forModel: async (value, input) =>
-        tool.toModel ? toJson(await tool.toModel(value, toJson(input ?? {}))) : value,
+        tool.forModel ? toJson(await tool.forModel(value, toJson(input ?? {}))) : value,
       async run(input, runOptions = {}) {
         const request = { tool: tool.name, input: toJson(input ?? {}) };
         const recorder = newRecorder();
@@ -472,18 +444,18 @@ function refuse(recorder: Recorder, message: string): CodeResult {
   return { status: "failed", error, journal: recorder.journal };
 }
 
-/** The model reads the tool's `toModel` of the output when it has one, under the limit for direct calls. */
+/** The model reads the tool's `forModel` of the output when it has one, under the limit for direct calls. */
 function deliveryOfDirectCall(
   request: BridgeRequest,
   tool: ToolDescriptor | undefined,
   limits: RunLimits,
 ): Delivery {
-  const { toModel } = tool ?? {};
+  const { forModel } = tool ?? {};
   return {
     maxBytes: limits.maxDirectOutputBytes,
     tooLarge: (size, limit) =>
       `${request.tool} ran and returned ${size} bytes, and a direct call may return ${limit}. Use the ${NAME} tool for this: call ${API_NAME}.${request.tool} there and return only the part you need.`,
-    forModel: toModel && ((value) => toModel(value, request.input)),
+    forModel: forModel && ((value) => forModel(value, request.input)),
   };
 }
 
@@ -497,4 +469,15 @@ function refuseRepeatedResume(
     recorder,
     `The call ${replay.pendingCallId} of run ${journal.runId} was already resumed. Resuming it again would repeat what the human answered.`,
   );
+}
+
+function isPolicyRule<HostContext>(rule: Rule<HostContext>): rule is PolicyRule<HostContext> {
+  return "decide" in rule;
+}
+
+function listenerOf(watch: CodeModeOptions["watch"]): EventListener | undefined {
+  if (watch === undefined || typeof watch === "function") return watch;
+  return (event) => {
+    for (const listener of watch) listener(event);
+  };
 }

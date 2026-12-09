@@ -4,10 +4,10 @@ Runs model-written code in [QuickJS](https://bellard.org/quickjs/) compiled to
 WebAssembly, inside your process. Starting a run costs about 2 ms.
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { codeMode, createRegistry, defaultRules } from "@forceps/lockgate-core";
 import { quickjs } from "@forceps/lockgate-executor-quickjs";
 
-const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy() });
+const code = codeMode({ registry, rules: defaultRules(), sandbox: { executor: quickjs() } });
 ```
 
 ## What the script can do
@@ -26,8 +26,8 @@ It has no network, no file system, no timers, no `import` and no host objects.
   cannot read the host's memory, files, environment or network, and it cannot
   see another run.
 - A loop, a regular expression or a wait that does not end is stopped at
-  `timeoutMs`.
-- Memory is capped at `memoryMb`. Endless recursion and data nested too deeply
+  the run's `timeout`.
+- Memory is capped at the run's `memory`. Endless recursion and data nested too deeply
   fail the run and leave the host running.
 - The clock is frozen at the run's start and `Math.random` is seeded from the
   run id, so a resumed run repeats itself exactly.
@@ -35,11 +35,11 @@ It has no network, no file system, no timers, no `import` and no host objects.
 **What it does not protect.**
 
 - **It blocks your thread.** The script runs on the host's thread. A script that
-  computes without pause makes your process unresponsive until `timeoutMs`. If
-  you run code for users you do not trust, keep `timeoutMs` low or run lockgate
+  computes without pause makes your process unresponsive until `timeout`. If
+  you run code for users you do not trust, keep `sandbox.timeout` low or run lockgate
   in a worker or a separate process.
 - **It does not judge tool calls.** The sandbox only contains the script. What an
-  allowed tool does with its input is the job of your policy and your tool.
+  allowed tool does with its input is the job of your rules and your tool.
 - **It relies on two layers being correct.** An escape needs a bug in QuickJS
   and a bug in your runtime's WebAssembly engine. Neither has been audited for
   this project.

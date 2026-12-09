@@ -8,7 +8,7 @@ Search mode keeps the prompt small. It shows only the namespaces, how many
 tools each has, and one function to look up the rest.
 
 ```ts
-const code = await codeTool({ tools, api: "search" });
+const code = await codeTool({ tools, prompt: { discovery: "search" } });
 ```
 
 ## How a run goes
@@ -23,7 +23,7 @@ const code = await codeTool({ tools, api: "search" });
 
 2. It reads the declarations and writes the script that calls the tools.
 
-The search is a tool call like any other. The policy decides it, as a `read`,
+The search is a tool call like any other. The rules decide it, as a `read`,
 and the journal records it. The type check still sees every tool, so a wrong
 call gets a precise error even for a tool the model never searched.
 

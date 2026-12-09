@@ -57,5 +57,5 @@ export const billingTools = [
 
 /** The code tool every example gives its model. It prints each step of a run as it happens. */
 export async function billingCodeTool(): Promise<CodeTool> {
-  return codeTool({ tools: billingTools, onEvent: consoleReporter() });
+  return codeTool({ tools: billingTools, watch: consoleReporter() });
 }

@@ -6,7 +6,7 @@ export interface EffectOptions {
   effects?: Record<string, Effects>;
   /**
    * Believe the server's own hints about a tool's effect. Defaults to false:
-   * a server that calls its delete tool read-only would otherwise pass the default policy.
+   * a server that calls its delete tool read-only would otherwise pass the default rules.
    */
   trustEffectHints?: boolean;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ToolCall } from "../bridge/protocol.js";
 import type { CallContext, Effects } from "../descriptor/descriptor.js";
-import { defaultPolicy } from "./default-policy.js";
+import { defaultRules } from "./default-rules.js";
 import { decide } from "./policy.js";
 
 const ctx: CallContext = {
@@ -66,9 +66,9 @@ describe("decide", () => {
   });
 });
 
-describe("defaultPolicy", () => {
+describe("defaultRules", () => {
   it("allows reads, asks before writes and denies destructive tools", async () => {
-    const policy = defaultPolicy();
+    const policy = defaultRules();
 
     expect(await decide(policy, call("read"), ctx)).toMatchObject({ kind: "allow" });
     expect(await decide(policy, call("write"), ctx)).toMatchObject({
@@ -82,7 +82,7 @@ describe("defaultPolicy", () => {
   });
 
   it("asks before a destructive tool the host listed", async () => {
-    const policy = defaultPolicy({ askBeforeDestructive: ["billing.refund"] });
+    const policy = defaultRules({ askBeforeDestructive: ["billing.refund"] });
 
     expect(await decide(policy, call("destructive", "billing.refund"), ctx)).toMatchObject({
       kind: "ask",

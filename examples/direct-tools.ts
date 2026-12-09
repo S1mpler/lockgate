@@ -3,14 +3,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { codeTool, consoleReporter, terminalApprove } from "@forceps/lockgate";
 import { anthropicTools } from "@forceps/lockgate/anthropic";
-import { QUESTION } from "./shared/billing.ts";
+import { billingTools, QUESTION } from "./shared/billing.ts";
 import { largeApi } from "./shared/large-api.ts";
 
 const code = await codeTool({
-  tools: largeApi(),
-  onEvent: consoleReporter(),
-  api: "search",
-  direct: ["billing"],
+  tools: largeApi(billingTools.map((tool) => ({ ...tool, direct: true }))),
+  watch: consoleReporter(),
+  prompt: { discovery: "search" },
 });
 const tools = anthropicTools(code, { approve: terminalApprove() });
 

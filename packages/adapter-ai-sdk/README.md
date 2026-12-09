@@ -62,12 +62,12 @@ later request, so it gets only the output: put into the output what it needs.
 `toolsCalledIn` is from `@forceps/lockgate-core`.
 
 A [direct tool](https://s1mpler.github.io/lockgate/docs/guide/direct-tools#a-large-result)
-with `toModel` returns its whole output to your code, and the model reads the
+with `forModel` returns its whole output to your code, and the model reads the
 summary.
 
 ## Approvals
 
-When lockgate's policy answers `ask` for a tool call, the run pauses. Give the
+When a lockgate rule answers `ask` for a tool call, the run pauses. Give the
 adapter an `approve` function to answer:
 
 ```ts
@@ -125,7 +125,7 @@ is in `result.toolResults`, for your code.
 Keep the waiting call on your server: whoever can change it can change what the
 run does. Resuming the same copy twice is
 refused. By default only within one process: with several, pass
-`codeMode({ resumes })` backed by a shared store. `context` is built again at `resume`, so check
+`codeMode({ store: { resumes } })` backed by a shared store. `context` is built again at `resume`, so check
 there that the person who answers may do so.
 
 This does not use the AI SDK's own `toolApproval`. That asks before a tool
@@ -133,7 +133,7 @@ runs. lockgate asks in the middle of a script, about one call inside it.
 
 ## Host context
 
-Pass the user or tenant of the request to your tools and policy rules. It never
+Pass the user or tenant of the request to your tools and rules. It never
 enters the sandbox.
 
 ```ts
@@ -159,7 +159,7 @@ import { createRegistry } from "@forceps/lockgate-core";
 import { fromAiSdkTools } from "@forceps/lockgate-adapter-ai-sdk";
 
 const registry = await createRegistry([
-  fromAiSdkTools(tools, { namespace: "app", effects: { getVessel: "read" } }),
+  fromAiSdkTools(tools, { namespace: "app", reads: ["getVessel"] }),
 ]);
 ```
 
@@ -168,19 +168,22 @@ When your tools are built per request, give the function that builds them:
 tools load, with a context that throws when read, and once per run with that
 run's host context. So the code tool is built once per process.
 
-- A tool counts as `write` until `effects` names it, by its key in `tools`. A
-  warning lists the tools you have not named.
+- A tool counts as `write` until `reads` or `destructive` names it, by its key
+  in `tools`. A warning lists the tools you have not named.
+- `direct: true`, or a list of keys, lets the model also call those tools
+  directly. `alsoKnownAs` and `nullMeansUnused` keep the prompt short; see
+  [a smaller prompt](https://s1mpler.github.io/lockgate/docs/guide/tools#a-smaller-prompt).
 - `execute` receives the call's id, the run's abort signal and the host context
   as `context` (`experimental_context` in AI SDK 6). `messages` is empty,
   because a script calls the tool.
 - Schemas from Zod 3 and Zod 4 both work: they are read the way the AI SDK
   reads them.
 - A tool's `toModelOutput` that returns text or JSON becomes the tool's
-  `toModel`, for when the model calls it directly.
+  `forModel`, for when the model calls it directly.
 - A tool that streams its progress gives the script its last value.
 - A tool without `execute` and a tool of the model's provider are left out,
   with a warning.
-- `needsApproval` is not read. lockgate's policy decides about every call.
+- `needsApproval` is not read. lockgate's rules decide about every call.
 
 Give the model the code tool in place of these tools. A tool the model calls on
-its own passes no policy.
+its own passes no rule.

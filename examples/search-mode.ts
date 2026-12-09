@@ -8,7 +8,7 @@ import { largeApi } from "./shared/large-api.ts";
 
 const tools = largeApi();
 const full = await codeTool({ tools });
-const search = await codeTool({ tools, onEvent: consoleReporter(), api: "search" });
+const search = await codeTool({ tools, watch: consoleReporter(), prompt: { discovery: "search" } });
 
 console.log(`${tools.length} tools.`);
 console.log(`Prompt with every type: ${full.description.length} characters.`);

@@ -2,7 +2,7 @@ import {
   type Answer,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type SandboxLog,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
@@ -90,8 +90,8 @@ describe("fakeExecutor", () => {
     });
     const code = codeMode({
       registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
-      executor: fakeExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
     });
 
     const paused = await code.execute({

@@ -14,7 +14,7 @@ export type FromOpenAIAgentsToolsOptions = FrameworkToolsOptions;
  * The function tools your OpenAI Agents SDK application already has, as lockgate tools: put
  * the result into `createRegistry`. Each tool keeps its name, description, schemas and function.
  *
- * A tool counts as `"write"` until `effects` says otherwise, by the tool's `name`.
+ * A tool counts as a write until `reads` or `destructive` names it, by the tool's `name`.
  * Hosted, computer, shell and patch tools are left out, with a warning.
  * The tool is invoked with a `RunContext` that holds the host context, and the run's abort signal.
  * A tool's own `needsApproval` is not read: lockgate's policy decides about every call.

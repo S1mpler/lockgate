@@ -111,14 +111,19 @@ function callContext() {
 
 async function codeTools(tools: ToolDescriptor[], isLarge: boolean) {
   const registry = await createRegistry(tools);
-  const options = { registry, executor: quickjs(), policy: ALLOW_ALL };
+  const options = { registry, sandbox: { executor: quickjs() }, rules: ALLOW_ALL };
+  const withDirectBilling = { ...options, registry: await createRegistry(directBilling(tools)) };
   return {
     full: codeMode(options),
-    search: codeMode({ ...options, api: "search" }),
+    search: codeMode({ ...options, prompt: { discovery: "search" } }),
     hybrid: isLarge
-      ? codeMode({ ...options, api: "search", direct: ["billing"] })
-      : codeMode({ ...options, direct: "all" }),
+      ? codeMode({ ...withDirectBilling, prompt: { discovery: "search" } })
+      : codeMode(withDirectBilling),
   };
+}
+
+function directBilling(tools: ToolDescriptor[]): ToolDescriptor[] {
+  return tools.map((tool) => (tool.name.startsWith("billing.") ? { ...tool, direct: true } : tool));
 }
 
 interface Row {

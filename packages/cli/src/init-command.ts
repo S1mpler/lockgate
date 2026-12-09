@@ -13,7 +13,7 @@ const customers = [
   { id: "initech", name: "Initech", tier: "startup" },
 ];
 
-// Replace these with your own tools. The effect tells the policy what a tool can do:
+// Replace these with your own tools. The effect is what the rules decide by:
 // "read" runs, "write" asks a person first, "destructive" is refused.
 const listCustomers = defineTool({
   name: "crm.listCustomers",

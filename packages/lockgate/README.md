@@ -31,9 +31,20 @@ const code = await codeTool({ tools: [listInvoices, mcp("https://crm.example.com
 ```
 
 `codeTool` loads the tools and uses the QuickJS sandbox, the TypeScript compiler
-and the default policy. Pass `executor` or `policy` to replace a default; every
-other option of `codeMode` passes through. QuickJS is loaded only when you give
-no executor.
+and the default rules. Every default can be replaced:
+
+| Option    | What it is                                                           |
+| --------- | -------------------------------------------------------------------- |
+| `tools`   | What scripts can call: tools from `defineTool`, and sources          |
+| `rules`   | What they may do: `allow`, `ask`, `deny` and `limit`                 |
+| `show`    | What they can show the user without passing it through the model     |
+| `sandbox` | Where they run: `executor`, and limits such as `timeout: "20s"`      |
+| `check`   | How they are checked: `"script"`, `"strict"`, `"off"`, or a compiler |
+| `prompt`  | What the model reads: `discovery: "search"`, `describe`              |
+| `store`   | Where shared state lives: `limits`, `resumes`                        |
+| `watch`   | Who watches: one event listener, or a list                           |
+
+QuickJS is loaded only when you give no `sandbox.executor`.
 
 `await code.close()` closes every source the code tool loaded, such as the
 connection to an MCP server.
@@ -59,7 +70,7 @@ See [Next.js and serverless](https://s1mpler.github.io/lockgate/docs/guide/nextj
 
 ## An `approve` for development
 
-The default policy asks a person before a write. `terminalApprove()` is that
+The default rules ask a person before a write. `terminalApprove()` is that
 person while you develop: it asks at the terminal of the process, one question
 at a time. Without a terminal, its answer is no.
 

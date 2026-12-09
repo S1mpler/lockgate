@@ -48,7 +48,7 @@ export type RunEventBody =
   | {
       type: "run.completed";
       value: Json;
-      /** What the model read in place of `value`, when a tool called directly has a `toModel`. */
+      /** What the model read in place of `value`, when a tool called directly has a `forModel`. */
       modelValue?: Json;
     }
   | { type: "run.planned"; value: Json; changes: PlannedChange[] }

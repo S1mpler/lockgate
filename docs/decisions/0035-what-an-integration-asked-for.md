@@ -31,6 +31,11 @@ They come down to five problems:
 
 ## Decision
 
+The names in this record are the ones it was written with.
+[0036](0036-an-api-that-reads-without-the-docs.md) renamed several before a
+release: `toModel` is `forModel`, `artifacts` is `show`, `limits` is `sandbox`,
+and `direct`, `inputsDefinedBy` and `nullableAsOptional` became facts on a tool.
+
 **The check is made for scripts.** `typescript()` has a `strictness`, and its
 default is `"script"`: `strict` TypeScript, minus the errors about an implicit
 `any`, and with enums of strings left open in the types the script is checked

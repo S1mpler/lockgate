@@ -66,9 +66,9 @@ anthropicTools(code, {
 });
 ```
 
-- `approve` answers a tool call that lockgate's policy sent to a human. The run
+- `approve` answers a tool call that a lockgate rule sent to a human. The run
   continues from where it stopped. Without `approve`, every such call is denied.
-- `context` reaches your tools and policy rules, never the sandbox.
+- `context` reaches your tools and rules, never the sandbox.
 - `onRun` receives every finished run with its journal.
 
 ## Approval in a later request
@@ -99,7 +99,7 @@ cannot stop in the middle, so this needs a loop of your own.
 Keep the waiting call on your server: whoever can change it can change what the
 run does. Resuming the same copy twice is
 refused. By default only within one process: with several, pass
-`codeMode({ resumes })` backed by a shared store. `context` is built again at `resume`, so check
+`codeMode({ store: { resumes } })` backed by a shared store. `context` is built again at `resume`, so check
 there that the person who answers may do so.
 
 ## Streaming

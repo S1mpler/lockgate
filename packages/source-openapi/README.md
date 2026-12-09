@@ -59,7 +59,7 @@ is not JSON, or a required cookie.
 
 ## Effects
 
-lockgate's default policy allows reads, asks before writes and refuses
+lockgate's default rules allow reads, ask before writes and refuse
 destructive tools. An operation's effect comes from, in order:
 
 1. **You**, by `operationId` or by `"METHOD /path"`:
@@ -99,7 +99,7 @@ with `idempotencyHeader: false`. A header of the same name in `headers` wins.
 ## Large APIs
 
 An API with hundreds of operations is too large for one prompt. Use search
-mode, `codeMode({ api: "search" })`, and the model looks up only the operations
+mode, `codeTool({ prompt: { discovery: "search" } })`, and the model looks up only the operations
 it needs. Or load a part of the API with `include`:
 
 ```ts
@@ -115,14 +115,15 @@ and [the example](../../examples/openapi-mcp-server.ts).
 
 ## Options
 
-| Option              | Default              | What it does                                              |
-| ------------------- | -------------------- | --------------------------------------------------------- |
-| `namespace`         | the document's title | Where the operations are in the script's API              |
-| `baseUrl`           | the first server     | Where requests go                                         |
-| `headers`           | none                 | Headers for every request, or a function of the call      |
-| `idempotencyHeader` | `"Idempotency-Key"`  | The header of the call's idempotency key on writes        |
-| `effects`           | none                 | Effects by `operationId` or `"METHOD /path"`              |
-| `trustSpec`         | `true`               | Take effects from `x-lockgate-effects` and the method     |
-| `include`           | every operation      | Which operations become tools                             |
-| `fetch`             | the global `fetch`   | For a proxy, retries or tests                             |
-| `onWarning`         | `console.warn`       | Receives operations left out and unknown names in effects |
+| Option              | Default              | What it does                                                  |
+| ------------------- | -------------------- | ------------------------------------------------------------- |
+| `namespace`         | the document's title | Where the operations are in the script's API                  |
+| `baseUrl`           | the first server     | Where requests go                                             |
+| `headers`           | none                 | Headers for every request, or a function of the call          |
+| `idempotencyHeader` | `"Idempotency-Key"`  | The header of the call's idempotency key on writes            |
+| `effects`           | none                 | Effects by `operationId` or `"METHOD /path"`                  |
+| `trustSpec`         | `true`               | Take effects from `x-lockgate-effects` and the method         |
+| `direct`            | none                 | Operations the model may also call directly: `true`, or names |
+| `include`           | every operation      | Which operations become tools                                 |
+| `fetch`             | the global `fetch`   | For a proxy, retries or tests                                 |
+| `onWarning`         | `console.warn`       | Receives operations left out and unknown names in effects     |

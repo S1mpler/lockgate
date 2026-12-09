@@ -1,13 +1,13 @@
 import type { Policy } from "./policy.js";
 
-export interface DefaultPolicyOptions {
+export interface DefaultRulesOptions {
   /** Names of destructive tools that may run after a human approves. */
   askBeforeDestructive?: string[];
 }
 
 /** Reads run, writes wait for a human, destructive tools are refused. */
-export function defaultPolicy<HostContext = unknown>(
-  options: DefaultPolicyOptions = {},
+export function defaultRules<HostContext = unknown>(
+  options: DefaultRulesOptions = {},
 ): Policy<HostContext> {
   const approvable = new Set(options.askBeforeDestructive ?? []);
 

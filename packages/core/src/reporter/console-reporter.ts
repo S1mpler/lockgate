@@ -11,7 +11,7 @@ const RUN_ID_LENGTH = 8;
 
 /**
  * Prints every step of a run as it happens, for local development.
- * Pass it as `onEvent`. It prints tool inputs and outputs, so do not use it where logs must stay clean of user data.
+ * Pass it in `watch`. It prints tool inputs and outputs, so do not use it where logs must stay clean of user data.
  */
 export function consoleReporter(options: ConsoleReporterOptions = {}): EventListener {
   const write = options.write ?? printToConsole;

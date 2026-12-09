@@ -15,7 +15,7 @@ Three pieces do it:
 
 ```ts
 import { createServer } from "node:http";
-import { codeTool, defaultPolicy, requireScopes } from "@forceps/lockgate";
+import { codeTool, defaultRules, requireScopes } from "@forceps/lockgate";
 import { mcpHttpHandler } from "@forceps/lockgate/mcp-server";
 import { openapi } from "@forceps/lockgate/openapi";
 
@@ -31,8 +31,8 @@ const api = openapi<Caller>("https://api.example.com/openapi.json", {
 
 const code = await codeTool<Caller>({
   tools: [api],
-  api: "search",
-  policy: [
+  prompt: { discovery: "search" },
+  rules: [
     requireScopes(
       {
         effects: { read: "shop:read", write: "shop:write" },
@@ -40,7 +40,7 @@ const code = await codeTool<Caller>({
       },
       { granted: (ctx) => ctx.context.scopes },
     ),
-    ...defaultPolicy<Caller>(),
+    ...defaultRules<Caller>(),
   ],
 });
 
@@ -68,7 +68,7 @@ createServer((request, response) => void handler(request, response)).listen(3000
    `requiredScopes` every request needs (`403 insufficient_scope`).
 3. Each request gets its own MCP server, so the handler is stateless and runs
    behind a load balancer without sticky sessions.
-4. `context` turns the token into the host context. Your tools and policy rules
+4. `context` turns the token into the host context. Your tools and rules
    receive it. The sandbox never does.
 5. For each tool call in the script, `requireScopes` refuses it when the token
    lacks a scope, and the rules after it decide the rest: reads run, writes ask

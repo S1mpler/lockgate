@@ -1,25 +1,40 @@
-import { typescript } from "@forceps/lockgate-compiler";
+import { type TypeScriptOptions, typescript } from "@forceps/lockgate-compiler";
 import {
   type CodeModeOptions,
   type CodeTool,
+  type Compiler,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type Executor,
-  type Policy,
+  type Rule,
+  type SandboxLimits,
   type ToolDescriptor,
   type ToolSource,
 } from "@forceps/lockgate-core";
 
-/** The options of `codeMode`, with the tools in place of a registry and the common setup as defaults. */
+/**
+ * How the model's script is checked before it runs.
+ * `"script"`, the default, is TypeScript checked the way a model writes a short script.
+ * `"strict"` is TypeScript's strict mode with the inputs exactly as the schemas say.
+ * `"off"` removes the types without checking them. A compiler of your own also goes here,
+ * such as `plainJavaScript()`.
+ */
+export type Check = "script" | "strict" | "off" | Compiler;
+
 export interface CodeToolOptions<HostContext = unknown>
-  extends Omit<CodeModeOptions<HostContext>, "registry" | "executor" | "policy"> {
-  /** The tools scripts may call: tools from `defineTool`, and sources such as `mcp(...)`. */
+  extends Pick<CodeModeOptions<HostContext>, "show" | "prompt" | "store" | "watch"> {
+  /** What a script can call: tools from `defineTool`, and sources such as `mcp(...)`. */
   tools: Array<ToolSource | ToolDescriptor>;
-  /** The sandbox that runs the model's script. Defaults to `quickjs()`. */
-  executor?: Executor;
-  /** Decides about every tool call. Defaults to `defaultPolicy()`: reads run, writes ask, destructive tools are refused. */
-  policy?: Policy<HostContext>;
+  /**
+   * What a script may do: `allow`, `ask`, `deny` and `limit`. Defaults to `defaultRules()`:
+   * reads run, writes ask a person, destructive tools are refused.
+   */
+  rules?: Rule<HostContext>[];
+  /** Where scripts run, and the limits of every run. The executor defaults to `quickjs()`. */
+  sandbox?: SandboxLimits & { executor?: Executor };
+  /** How the model's script is checked before it runs. Defaults to `"script"`. */
+  check?: Check;
   /**
    * Receives what the host should fix after the tools load, such as tools that declare
    * no output. Defaults to `console.warn`. Pass `() => {}` to silence it.
@@ -28,25 +43,37 @@ export interface CodeToolOptions<HostContext = unknown>
 }
 
 /**
- * The code tool in one call, for the common setup: it loads the tools, runs scripts in the
- * QuickJS sandbox, checks the model's TypeScript and applies the default policy.
- * Every default can be replaced, and every other option of `codeMode` passes through.
+ * The code tool in one call: it loads the tools, runs scripts in the QuickJS sandbox,
+ * checks the model's TypeScript and applies the default rules. Every default can be replaced.
  */
 export async function codeTool<HostContext = unknown>(
   options: CodeToolOptions<HostContext>,
 ): Promise<CodeTool<HostContext>> {
-  const { tools, executor, policy, onWarning = warnOnConsole, ...rest } = options;
+  const { tools, rules, sandbox = {}, check = "script", onWarning = warnOnConsole } = options;
   const registry = await createRegistry(tools);
   const code = codeMode({
-    compiler: typescript(),
-    ...rest,
     registry,
-    executor: executor ?? (await defaultExecutor()),
-    policy: policy ?? defaultPolicy<HostContext>(),
+    rules: rules ?? defaultRules<HostContext>(),
+    sandbox: { ...sandbox, executor: sandbox.executor ?? (await defaultExecutor()) },
+    compiler: compilerFor(check),
+    ...(options.show && { show: options.show }),
+    ...(options.prompt && { prompt: options.prompt }),
+    ...(options.store && { store: options.store }),
+    ...(options.watch && { watch: options.watch }),
   });
   const untyped = untypedToolsWarning(code.untypedTools, registry.list().length);
   if (untyped !== undefined) onWarning(untyped);
   return code;
+}
+
+const CHECKS: Record<"script" | "strict" | "off", TypeScriptOptions> = {
+  script: { strictness: "script" },
+  strict: { strictness: "strict" },
+  off: { typeCheck: false },
+};
+
+function compilerFor(check: Check): Compiler {
+  return typeof check === "string" ? typescript(CHECKS[check]) : check;
 }
 
 const LISTED_NAMES = 10;

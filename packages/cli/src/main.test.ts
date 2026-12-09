@@ -1,7 +1,7 @@
 import {
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type ToolDescriptor,
 } from "@forceps/lockgate-core";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
@@ -19,6 +19,7 @@ async function crmHost() {
     input: { type: "object" },
     effects,
     effectsSource: "declared",
+    direct: true,
     invoke: async (_input, { context }) => {
       invoked.push(name);
       contexts.push(context);
@@ -27,9 +28,8 @@ async function crmHost() {
   });
   const code = codeMode({
     registry: await createRegistry([tool("crm.find", "read"), tool("crm.archive", "write")]),
-    executor: fakeExecutor(),
-    policy: defaultPolicy(),
-    direct: "all",
+    sandbox: { executor: fakeExecutor() },
+    rules: defaultRules(),
   });
   return { code, invoked, contexts };
 }
@@ -202,8 +202,8 @@ describe("closing the code tool", () => {
           },
         },
       ]),
-      executor: fakeExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
     });
     return { closed, ...(await terminal({ exports: { default: code } })) };
   }
@@ -251,7 +251,7 @@ describe("lockgate typings", () => {
 
     expect(await main(["typings", "host.ts"], io)).toBe(2);
     expect(err.join("\n")).toContain(
-      'host.ts exports no code tool. Export the result of codeMode as "default" or "code"',
+      'host.ts exports no code tool. Export the code tool as "default" or "code"',
     );
   });
 });

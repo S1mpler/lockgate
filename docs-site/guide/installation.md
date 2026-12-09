@@ -90,15 +90,15 @@ npm install @forceps/lockgate-core @forceps/lockgate-executor-quickjs @forceps/l
 ```
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate-core";
+import { codeMode, createRegistry, defaultRules } from "@forceps/lockgate-core";
 import { typescript } from "@forceps/lockgate-compiler";
 import { quickjs } from "@forceps/lockgate-executor-quickjs";
 
 const code = codeMode({
   registry: await createRegistry(tools),
-  executor: quickjs(),
+  rules: defaultRules(),
+  sandbox: { executor: quickjs() },
   compiler: typescript(),
-  policy: defaultPolicy(),
 });
 ```
 

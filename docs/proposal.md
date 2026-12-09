@@ -124,7 +124,7 @@ The model never calls tools directly. It writes code, the sandbox runs it, and e
 **Integration.** The app's loop does not change. It gets one tool in place of many:
 
 ```typescript
-import { codeMode, createRegistry, defaultPolicy, defineTool } from "@forceps/lockgate";
+import { codeMode, createRegistry, defaultRules, defineTool } from "@forceps/lockgate";
 import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
 import { mcp } from "@forceps/lockgate/mcp";
 import { quickjs } from "@forceps/lockgate/quickjs";
@@ -141,9 +141,9 @@ const registry = await createRegistry([mcp("https://crm.example.com/mcp"), getVe
 
 const code = codeMode({
   registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
-  onEvent: (event) => logger.debug(event),
+  rules: defaultRules(),
+  sandbox: { executor: quickjs() },
+  watch: (event) => logger.debug(event),
 });
 
 await generateText({ model, tools: aiSdkTools(code), prompt });
@@ -245,7 +245,7 @@ The sandbox is the security boundary. The package must never present a weak opti
 
 Each tool call from the sandbox goes to a policy before it runs. A policy is a list of named rules; the first rule with a verdict wins, and a call that no rule matches is denied. The decision records the rule's name. The policy returns `allow`, `deny` or `ask`, the same vocabulary that Claude Code, Codex CLI, Gemini CLI and Copilot CLI use for hooks.
 
-**Default policy:** allow `read` tools, ask for `write` tools, deny `destructive` tools unless the host allows them explicitly.
+**Default rules:** allow `read` tools, ask for `write` tools, deny `destructive` tools unless the host allows them explicitly.
 
 **Unknown effects fail closed.** A tool with no declared effect is treated as `write`. Effect hints from an MCP server are used only when the host opts in for that server, and the descriptor records where the value came from (`effectsSource`).
 
@@ -264,7 +264,7 @@ Developers must see what the generated code did. Trust in the package depends on
 
 **One journal, many views**
 
-- Core emits typed events while a run happens: run started, compile rejected, tool requested, policy decided, tool completed, sandbox log, run finished. `onEvent` receives them live.
+- Core emits typed events while a run happens: run started, compile rejected, tool requested, policy decided, tool completed, sandbox log, run finished. `watch` receives them live.
 - The journal is the ordered list of those events. It is the trace, the audit log and the replay log at once, so they cannot disagree.
 - Every run and every tool call has a stable id. The host can pass its own trace context, so lockgate spans nest under the app's trace.
 - `@forceps/lockgate-otel` turns events into OpenTelemetry spans: one per run with the code as an attribute, one child per tool call with name, input, output size, duration and policy decision. Core has no OpenTelemetry dependency.

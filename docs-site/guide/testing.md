@@ -8,21 +8,21 @@ suites run in [Vitest](https://vitest.dev).
 npm install --save-dev @forceps/lockgate-testkit vitest
 ```
 
-## Unit tests of your tools and policy
+## Unit tests of your tools and rules
 
 `fakeExecutor()` runs scripts in the test's own process. It starts instantly and
 needs no WebAssembly:
 
 ```ts
-import { codeTool, defaultPolicy } from "@forceps/lockgate";
+import { codeTool, defaultRules } from "@forceps/lockgate";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { expect, test } from "vitest";
 
 test("refunds wait for a human", async () => {
   const code = await codeTool({
     tools: [refundOrder],
-    executor: fakeExecutor(),
-    policy: [...myRules, ...defaultPolicy()],
+    rules: [...myRules, ...defaultRules()],
+    sandbox: { executor: fakeExecutor() },
   });
 
   const result = await code.execute({ code: `return await codemode.orders.refund({ id: "42" });` });
@@ -31,8 +31,8 @@ test("refunds wait for a human", async () => {
 });
 ```
 
-To test the policy alone, without running a script, use
-[`checkPolicy`](/guide/policies#test-a-policy).
+To test the rules alone, without running a script, use
+[`checkPolicy`](/guide/policies#test-your-rules).
 
 To try a script against your real tools from the terminal, use
 [the CLI](/packages/cli): `npx lockgate run lockgate.config.ts script.ts`.

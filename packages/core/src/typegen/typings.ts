@@ -19,7 +19,7 @@ export type DefinedElsewhere = (tool: ToolDescriptor) => string | undefined;
 export interface TypingsOptions {
   definedElsewhere?: DefinedElsewhere;
   /** How the inputs of the tools are written. Outputs are written as their schemas say. */
-  inputs?: Pick<TypeStyle, "openEnums" | "nullableAsOptional">;
+  inputs?: Pick<TypeStyle, "openEnums">;
 }
 
 /** The `.d.ts` text the model reads: every tool as a typed, documented function. */
@@ -67,8 +67,9 @@ function renderTool(name: string, tool: ToolDescriptor, depth: number, styles: S
     documentation.filter((line) => line !== ""),
     depth,
   );
-  const input = typeFromSchema(tool.input, depth, { ...styles.inputs, name: `${name} input` });
-  const parameter = needsNoInput(tool.input, styles.inputs) ? "input?" : "input";
+  const style = { ...styles.inputs, nullableAsOptional: tool.nullMeansUnused === true };
+  const input = typeFromSchema(tool.input, depth, { ...style, name: `${name} input` });
+  const parameter = needsNoInput(tool.input, style) ? "input?" : "input";
   return `${doc}${INDENT.repeat(depth)}${propertyKey(name)}(${parameter}: ${input}): Promise<${output}>;`;
 }
 

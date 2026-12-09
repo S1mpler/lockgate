@@ -18,7 +18,7 @@ export interface OutputShape<Output> {
 export interface RunDetails {
   /** What the script returned, or the whole output of a tool called directly. */
   result: Json;
-  /** What the model reads in place of `result`, when a tool called directly has a `toModel`. */
+  /** What the model reads in place of `result`, when a tool called directly has a `forModel`. */
   modelResult?: Json;
   /** The names of the tools the run called, each once, in the order of their first call. */
   tools: string[];

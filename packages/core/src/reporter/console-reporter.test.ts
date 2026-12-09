@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { codeMode } from "../code-mode/code-mode.js";
 import { runToEnd } from "../code-mode/run-to-end.js";
 import type { ToolDescriptor } from "../descriptor/descriptor.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { unsafeInProcessExecutor } from "../test-support/unsafe-in-process-executor.js";
 import { consoleReporter } from "./console-reporter.js";
@@ -33,9 +33,9 @@ async function reported() {
       }),
       tool("crm.archive", "write", async () => "archived"),
     ]),
-    executor: unsafeInProcessExecutor(),
-    policy: defaultPolicy(),
-    onEvent: consoleReporter({ write: (line) => lines.push(line) }),
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: defaultRules(),
+    watch: consoleReporter({ write: (line) => lines.push(line) }),
   });
   /** The lines without the run id and without durations, which change between runs. */
   const text = () =>
@@ -114,9 +114,9 @@ describe("consoleReporter", () => {
     const lines: string[] = [];
     const code = codeMode({
       registry: await createRegistry([tool("crm.find", "read", async () => "found")]),
-      executor: unsafeInProcessExecutor(),
-      policy: [],
-      onEvent: consoleReporter({ write: (line) => lines.push(line) }),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: [],
+      watch: consoleReporter({ write: (line) => lines.push(line) }),
     });
 
     await code.execute({ code: "return await codemode.crm.find({});" });
@@ -124,7 +124,7 @@ describe("consoleReporter", () => {
     expect(lines.map((line) => line.slice(line.indexOf("] ") + 2))).toEqual(
       expect.arrayContaining([
         "    policy: deny (No policy rule allows this call.) [no-matching-rule]",
-        "    hint: no rule of the policy matched this call, and lockgate denies what no rule allows. Add a rule for it, or end the policy with ...defaultPolicy().",
+        "    hint: no rule of the policy matched this call, and lockgate denies what no rule allows. Add a rule for it, or end the policy with ...defaultRules().",
       ]),
     );
   });
@@ -144,8 +144,8 @@ describe("consoleReporter", () => {
     const lines: string[] = [];
     const code = codeMode({
       registry: await createRegistry([]),
-      executor: unsafeInProcessExecutor(),
-      policy: defaultPolicy(),
+      sandbox: { executor: unsafeInProcessExecutor() },
+      rules: defaultRules(),
       compiler: {
         language: "typescript",
         compile: async () => ({
@@ -153,7 +153,7 @@ describe("consoleReporter", () => {
           diagnostics: [{ line: 2, message: "Cannot find name 'fetch'." }, { message: "Bad." }],
         }),
       },
-      onEvent: consoleReporter({ write: (line) => lines.push(line) }),
+      watch: consoleReporter({ write: (line) => lines.push(line) }),
     });
 
     await code.execute({ code: "return 1;" });

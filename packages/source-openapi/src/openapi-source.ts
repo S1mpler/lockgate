@@ -33,6 +33,11 @@ export interface OpenApiOptions<HostContext = unknown> extends EffectOptions {
    * `headers` wins.
    */
   idempotencyHeader?: string | false;
+  /**
+   * The operations the model may also call directly: all of them, or the ones named by
+   * `operationId` or by method and path, such as `"GET /invoices"`.
+   */
+  direct?: boolean | readonly string[];
   /** Which operations become tools. Defaults to all of them. */
   include?: (operation: OperationInfo) => boolean;
   /** Defaults to the global `fetch`. Use it for a proxy, retries or tests. */
@@ -93,6 +98,7 @@ function descriptorOf<HostContext>(
       outputSource: "declared" as const,
     }),
     ...toolEffects,
+    ...(isDirect(options.direct, endpoint) && { direct: true }),
     async invoke(input, ctx) {
       const hostHeaders = await headersFor(options, ctx as CallContext<HostContext>);
       const headers = {
@@ -182,11 +188,17 @@ function loadWarnings<HostContext>(
     ({ key, reason }) => `${source}: the operation ${key} is not a tool, because ${reason}.`,
   );
   const names = new Set(endpoints.flatMap(namesOf));
-  const unknown = Object.keys(options.effects ?? {}).filter((name) => !names.has(name));
-  if (unknown.length > 0) {
-    warnings.push(
-      `${source}: "effects" names operations the document does not have: ${unknown.join(", ")}. Use an operationId or "METHOD /path".`,
-    );
+  const named = {
+    effects: Object.keys(options.effects ?? {}),
+    direct: Array.isArray(options.direct) ? options.direct : [],
+  };
+  for (const [option, optionNames] of Object.entries(named)) {
+    const unknown = optionNames.filter((name) => !names.has(name));
+    if (unknown.length > 0) {
+      warnings.push(
+        `${source}: "${option}" names operations the document does not have: ${unknown.join(", ")}. Use an operationId or "METHOD /path".`,
+      );
+    }
   }
   return warnings;
 }
@@ -198,4 +210,9 @@ function isLocation(spec: OpenApiDocument | string | URL): spec is string | URL 
 function warnOnConsole(message: string): void {
   // biome-ignore lint/suspicious/noConsole: a host that passes no onWarning reads warnings on the console
   console.warn(`[lockgate] ${message}`);
+}
+
+function isDirect(selection: boolean | readonly string[] | undefined, endpoint: Endpoint): boolean {
+  if (typeof selection === "boolean") return selection;
+  return namesOf(endpoint).some((name) => selection?.includes(name) ?? false);
 }

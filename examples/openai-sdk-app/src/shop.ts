@@ -76,7 +76,7 @@ export const shopTools = [
     effects: "destructive",
     input: z.object({ customerId: z.string() }),
     invoke: () => {
-      throw new Error("The default policy refuses this tool before it runs.");
+      throw new Error("The default rules refuse this tool before it runs.");
     },
   }),
 ];

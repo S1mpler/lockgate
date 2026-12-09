@@ -4,7 +4,7 @@ import {
   type CodeTool,
   codeMode,
   createRegistry,
-  defaultPolicy,
+  defaultRules,
   type Journal,
   type Json,
   type PendingCall,
@@ -290,22 +290,22 @@ describe("aiSdkTools with tools the model calls directly", () => {
       input: { type: "object", properties: { customerId: { type: "string" } } },
       effects: "read",
       effectsSource: "declared",
+      direct: true,
       invoke: async () => [{ amount: 7_000 }, { amount: 1_200 }],
-      toModel: (output, input) => ({
+      forModel: (output, input) => ({
         count: (output as unknown[]).length,
         for: (input as { customerId: string }).customerId,
       }),
     };
     const code = codeMode({
       registry: await createRegistry([listInvoices]),
-      executor: fakeExecutor(),
-      policy: defaultPolicy(),
-      direct: "all",
+      sandbox: { executor: fakeExecutor() },
+      rules: defaultRules(),
     });
     return code;
   }
 
-  it("returns the whole output to the host and the tool's toModel of it to the model", async () => {
+  it("returns the whole output to the host and the tool's forModel of it to the model", async () => {
     const tool = aiSdkTools(await invoices()).billing_listInvoices;
     const input = { customerId: "acme" };
 

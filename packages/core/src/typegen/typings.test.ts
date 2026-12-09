@@ -205,9 +205,9 @@ describe("generateTypings for inputs", () => {
   };
 
   it("lets a required property that may be null be left out, when asked", () => {
-    const typings = generateTypings([tool({ name: "search", input: strictInput })], {
-      inputs: { nullableAsOptional: true },
-    });
+    const typings = generateTypings([
+      tool({ name: "search", input: strictInput, nullMeansUnused: true }),
+    ]);
 
     expect(typings).toContain(`search(input: {
     port: string;
@@ -218,9 +218,9 @@ describe("generateTypings for inputs", () => {
 
   it("lets a call leave out an input whose required properties may all be null", () => {
     const allNullable = { ...strictInput, required: ["size", "limit"] };
-    const typings = generateTypings([tool({ name: "search", input: allNullable })], {
-      inputs: { nullableAsOptional: true },
-    });
+    const typings = generateTypings([
+      tool({ name: "search", input: allNullable, nullMeansUnused: true }),
+    ]);
 
     expect(typings).toContain("search(input?: {");
   });

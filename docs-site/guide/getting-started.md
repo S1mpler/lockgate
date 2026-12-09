@@ -11,7 +11,7 @@ npm install @forceps/lockgate ai zod
 ## 1. Define your tools
 
 A tool has a dotted name, a description, an effect and an input schema. The
-effect tells the policy what the tool can do: `read`, `write` or `destructive`.
+effect tells the rules what the tool can do: `read`, `write` or `destructive`.
 
 ```ts
 import { defineTool } from "@forceps/lockgate";
@@ -47,24 +47,68 @@ import { codeTool, consoleReporter } from "@forceps/lockgate";
 
 const code = await codeTool({
   tools: [listCustomers, listInvoices],
-  onEvent: consoleReporter(), // prints every step of a run, live
+  watch: consoleReporter(), // prints every step of a run, live
 });
 ```
 
 - `tools` takes tools from code and tool sources, such as an [MCP server](/guide/mcp).
-- `onEvent` receives every event of a run. See [Events and the journal](/guide/events).
+- `watch` receives every event of a run. See [Events and the journal](/guide/events).
 
 `codeTool` fills in the rest of the common setup:
 
 - **The sandbox** is QuickJS. See [Sandbox and limits](/guide/sandbox).
-- **The policy** is the default one: reads run, writes ask a person, destructive
+- **The rules** are the default ones: reads run, writes ask a person, destructive
   tools are refused. See [Policies and approvals](/guide/policies).
 - **The model writes TypeScript**, and it is type-checked against your tools
   before it runs.
 
-Pass `executor` or `policy` to replace a default. Every other option of
-`codeMode` works here too, and the other guides use `codeTool` with those
-options.
+Pass `sandbox: { executor }`, `rules` or `check` to replace a default. The other
+guides use `codeTool` with the options below.
+
+### The whole shape
+
+Every option of `codeTool` answers one question. Only `tools` is required:
+
+```ts
+import { allow, ask, codeTool, consoleReporter, limit } from "@forceps/lockgate";
+import { fromAiSdkTools } from "@forceps/lockgate/ai-sdk";
+import { mcp } from "@forceps/lockgate/mcp";
+import { otel } from "@forceps/lockgate-otel";
+
+const code = await codeTool<Session>({
+  tools: [
+    searchPositions,
+    mcp("https://crm.example.com/mcp"),
+    fromAiSdkTools(toolsFor, { namespace: "app", reads: ["getVessel"] }),
+  ],
+  rules: [
+    allow("fleet.*"),
+    ask("app.*"),
+    limit("app.refund", { per: (session) => session.userId, max: 20, every: "1h" }),
+  ],
+  show: { table: { description: "A table for the user.", schema: tableSchema } },
+  sandbox: { timeout: "20s", memory: "64mb", maxToolCalls: 50 },
+  check: "strict",
+  prompt: { discovery: "search" },
+  store: { limits: redisLimits, resumes: sharedLedger },
+  watch: [otel(), consoleReporter()],
+});
+```
+
+| Option    | The question it answers  | Guide                                                                    |
+| --------- | ------------------------ | ------------------------------------------------------------------------ |
+| `tools`   | What scripts can call    | [Tools and the registry](/guide/tools), [MCP servers](/guide/mcp)        |
+| `rules`   | What they may do         | [Policies and approvals](/guide/policies)                                |
+| `show`    | What they can show       | [Showing results to the user](/guide/artifacts)                          |
+| `sandbox` | Where they run           | [Sandbox and limits](/guide/sandbox)                                     |
+| `check`   | How they are checked     | [Sandbox and limits](/guide/sandbox#typescript-or-javascript)            |
+| `prompt`  | What the model reads     | [Search mode](/guide/search-mode)                                        |
+| `store`   | Where shared state lives | [Limits](/guide/policies#limits), [approvals](/guide/policies#approvals) |
+| `watch`   | Who watches              | [Events and the journal](/guide/events)                                  |
+
+What is true of one tool is said on that tool, not here: its effect, whether the
+model may also [call it directly](/guide/direct-tools), and
+[what the model already knows about it](/guide/tools#a-smaller-prompt).
 
 ### Each part by hand
 
@@ -73,12 +117,12 @@ it when you install `@forceps/lockgate-core` without the main package, or keep
 one registry for several code tools:
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate";
+import { codeMode, createRegistry, defaultRules } from "@forceps/lockgate";
 import { quickjs } from "@forceps/lockgate/quickjs";
 
 const registry = await createRegistry([listCustomers, listInvoices]);
 
-const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy() });
+const code = codeMode({ registry, rules: defaultRules(), sandbox: { executor: quickjs() } });
 ```
 
 You can look at what the model will see:
@@ -104,7 +148,7 @@ const result = await generateText({
 ```
 
 `aiSdkTools` returns the code tool under its name, `code`. `approve` answers
-when the policy asks a person, as it does before a write. `terminalApprove()`
+when a rule asks a person, as it does before a write. `terminalApprove()`
 asks you at the terminal, which is enough for development; a deployed
 application [asks its own user](/guide/policies#approvals). Without `approve`,
 every such call is denied.
@@ -144,7 +188,7 @@ switch (result.status) {
 }
 ```
 
-`context` reaches your tools and policy rules. It never enters the sandbox or
+`context` reaches your tools and rules. It never enters the sandbox or
 the journal.
 
 ## Start from files that run

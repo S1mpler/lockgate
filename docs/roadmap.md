@@ -70,11 +70,15 @@ In build order. The first four items decide the shape of everything after them.
 - [x] Easier after the first run: `terminalApprove()` for development, `lockgate init --adapter`
       for an agent that runs, one function per adapter, `code.close()`, and guides that use
       `codeTool`. See [decision 0034](decisions/0034-easier-after-the-first-run.md).
-- [x] What an integration asked for: a type check made for scripts, `toModel` and a limit of
+- [x] What an integration asked for: a type check made for scripts, `forModel` and a limit of
       their own for direct tools, `codemode.show` for results that go to the user, shared
       types declared once, `fromAiSdkTools` with a function, AI SDK 6 and 7, and
       `@forceps/lockgate/next`. See
       [decision 0035](decisions/0035-what-an-integration-asked-for.md).
+- [x] An API that reads without the docs: `codeTool` has one key per question (`tools`,
+      `rules`, `show`, `sandbox`, `check`, `prompt`, `store`, `watch`), limits are rules, and
+      facts about a tool are on the tool. See
+      [decision 0036](decisions/0036-an-api-that-reads-without-the-docs.md).
 
 ## Adapters
 

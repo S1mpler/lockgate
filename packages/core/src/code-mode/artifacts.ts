@@ -80,7 +80,7 @@ export function assertShowIsFree(tools: ToolDescriptor[]): void {
   const clash = tools.find((tool) => tool.name === SHOW_NAMESPACE || isShowTool(tool.name));
   if (clash !== undefined) {
     throw new Error(
-      `The tool "${clash.name}" uses the name ${SHOW_NAMESPACE}, which "artifacts" needs. Rename the tool.`,
+      `The tool "${clash.name}" uses the name ${SHOW_NAMESPACE}, which "show" needs. Rename the tool.`,
     );
   }
 }

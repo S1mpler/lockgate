@@ -49,6 +49,7 @@ replaces it instead.
 | [0033](0033-easier-first-use.md)                      | One-call setup, tools from frameworks, hints, CLI in the box |
 | [0034](0034-easier-after-the-first-run.md)            | Terminal approve, starter agents, one adapter function       |
 | [0035](0035-what-an-integration-asked-for.md)         | Script-friendly check, results for the UI, a smaller prompt  |
+| [0036](0036-an-api-that-reads-without-the-docs.md)    | One key per question: rules, show, sandbox, check, watch     |
 
 Template:
 

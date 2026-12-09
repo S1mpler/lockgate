@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defineTool } from "../descriptor/define-tool.js";
-import { defaultPolicy } from "../policy/default-policy.js";
+import { defaultRules } from "../policy/default-rules.js";
 import { allow } from "../policy/rules.js";
 import { createRegistry } from "../registry/registry.js";
 import { objectSchema } from "../test-support/schema.js";
@@ -24,9 +24,9 @@ const listAmounts = defineTool({
 async function withTable(overrides: Partial<CodeModeOptions> = {}) {
   return codeMode({
     registry: await createRegistry([listAmounts]),
-    executor: unsafeInProcessExecutor(),
-    policy: defaultPolicy(),
-    artifacts: {
+    sandbox: { executor: unsafeInProcessExecutor() },
+    rules: defaultRules(),
+    show: {
       table: {
         description: "A table of numbers.",
         schema: objectSchema<{ rows: number[] }>(TABLE),
@@ -57,7 +57,9 @@ describe("artifacts", () => {
   });
 
   it("does not count what was shown against the limit on what a script returns", async () => {
-    const code = await withTable({ limits: { maxOutputBytes: 40 } });
+    const code = await withTable({
+      sandbox: { executor: unsafeInProcessExecutor(), maxOutput: 40 },
+    });
 
     const run = completed(
       await code.execute({
@@ -85,14 +87,14 @@ describe("artifacts", () => {
   });
 
   it("shows them in search mode too, and does not count them as tools", async () => {
-    const code = await withTable({ api: "search" });
+    const code = await withTable({ prompt: { discovery: "search" } });
 
     expect(code.typings).toContain("table(input: {");
     expect(code.description).toContain("The API has 1 tools.");
   });
 
   it("says nothing about show without artifacts, and returns none", async () => {
-    const code = await withTable({ artifacts: {} });
+    const code = await withTable({ show: {} });
 
     const run = completed(await code.execute({ code: "return 1;" }));
 
@@ -117,7 +119,7 @@ describe("artifacts", () => {
   });
 
   it("shows nothing when the policy does not allow it", async () => {
-    const code = await withTable({ policy: [allow("billing.*")] });
+    const code = await withTable({ rules: [allow("billing.*")] });
 
     const run = completed(
       await code.execute({
@@ -172,7 +174,7 @@ describe("artifacts", () => {
     const code = await withTable({ registry: await createRegistry([clash]) });
 
     expect(() => code.typings).toThrow(
-      'The tool "show.invoice" uses the name show, which "artifacts" needs. Rename the tool.',
+      'The tool "show.invoice" uses the name show, which "show" needs. Rename the tool.',
     );
   });
 });
