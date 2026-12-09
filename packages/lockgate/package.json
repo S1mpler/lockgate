@@ -55,6 +55,11 @@
       "lockgate-source": "./src/openai-agents.ts",
       "types": "./dist/openai-agents.d.ts",
       "default": "./dist/openai-agents.js"
+    },
+    "./langchain": {
+      "lockgate-source": "./src/langchain.ts",
+      "types": "./dist/langchain.d.ts",
+      "default": "./dist/langchain.js"
     }
   },
   "files": [
@@ -67,6 +72,7 @@
   "dependencies": {
     "@lockgate/adapter-ai-sdk": "workspace:*",
     "@lockgate/adapter-anthropic": "workspace:*",
+    "@lockgate/adapter-langchain": "workspace:*",
     "@lockgate/adapter-mcp": "workspace:*",
     "@lockgate/adapter-openai": "workspace:*",
     "@lockgate/adapter-openai-agents": "workspace:*",
@@ -77,9 +83,12 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@langchain/core": "^1.5.3",
+    "@langchain/langgraph": "^1.7.7",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@openai/agents": "^0.23.1",
     "ai": "^7.1.1",
+    "langchain": "^1.6.11",
     "openai": "^7.71.0",
     "zod": "^4.6.7"
   }

@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { AIMessage } from "@langchain/core/messages";
+import { fakeModel } from "@langchain/core/testing";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -12,6 +14,7 @@ import {
 } from "@openai/agents";
 import { generateText, stepCountIs } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
+import { createAgent } from "langchain";
 import OpenAI from "openai";
 import type { ResponseInput } from "openai/resources/responses/responses";
 import { describe, expect, it } from "vitest";
@@ -27,6 +30,7 @@ import {
   startCall,
   type ToolDescriptor,
 } from "./index.js";
+import { langchainTool } from "./langchain.js";
 import { mcp } from "./mcp.js";
 import { mcpServer } from "./mcp-server.js";
 import { openaiTool } from "./openai.js";
@@ -549,5 +553,38 @@ describe("lockgate as a tool of an OpenAI Agents SDK agent", () => {
     expect(JSON.stringify(requests[0]?.tools)).toContain("codemode");
     expect(JSON.stringify(requests[1]?.input)).toContain("Property 'amont' does not exist");
     expect(JSON.stringify(requests[2]?.input)).toContain("[7000,5000]");
+  });
+});
+
+describe("lockgate as a tool of a LangChain agent", () => {
+  const writes = (code: string) => [{ name: "code", args: { code }, id: `call_${code.length}` }];
+
+  it("lets the agent fix a type error and then returns the script's value", async () => {
+    const model = fakeModel()
+      .respondWithTools(
+        writes(
+          `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amont);`,
+        ),
+      )
+      .respondWithTools(
+        writes(
+          `return (await codemode.billing.listInvoices({ customerId: "acme" })).map((i) => i.amount);`,
+        ),
+      )
+      .respond(new AIMessage("Done."));
+    const agent = createAgent({ model, tools: [langchainTool(await billing())] });
+
+    const result = await agent.invoke({
+      messages: [{ role: "user", content: "What are Acme's invoice amounts?" }],
+    });
+
+    const toolMessages = result.messages.filter((message) => message.getType() === "tool");
+    expect(result.messages.at(-1)?.content).toBe("Done.");
+    expect(toolMessages.map((message) => (message as { status?: string }).status)).toEqual([
+      "error",
+      "success",
+    ]);
+    expect(toolMessages[0]?.content).toContain("Property 'amont' does not exist");
+    expect(toolMessages[1]?.content).toBe("[7000,5000]");
   });
 });

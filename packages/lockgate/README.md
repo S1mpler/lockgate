@@ -15,6 +15,7 @@ One install for the common setup. It re-exports the scoped packages:
 | `lockgate/anthropic`     | `@lockgate/adapter-anthropic`     |
 | `lockgate/openai`        | `@lockgate/adapter-openai`        |
 | `lockgate/openai-agents` | `@lockgate/adapter-openai-agents` |
+| `lockgate/langchain`     | `@lockgate/adapter-langchain`     |
 
 Install the scoped packages directly if you want only some of them.
 

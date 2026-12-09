@@ -32,6 +32,9 @@
     },
     {
       "path": "../adapter-openai-agents"
+    },
+    {
+      "path": "../adapter-langchain"
     }
   ]
 }
