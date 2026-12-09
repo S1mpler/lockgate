@@ -32,13 +32,12 @@ has no opinion. **The first verdict wins.** When no rule answers, or a rule
 throws, the call is denied: lockgate fails closed.
 
 ```ts
-import { allow, ask, codeMode, defaultPolicy, deny } from "@forceps/lockgate";
+import { allow, ask, codeTool, defaultPolicy, deny } from "@forceps/lockgate";
 
 type Session = { userId: string; isAdmin: boolean };
 
-const code = codeMode<Session>({
-  registry,
-  executor,
+const code = await codeTool<Session>({
+  tools,
   policy: [
     deny("billing.*", {
       when: (_call, ctx) => !ctx.context.isAdmin,
@@ -65,7 +64,7 @@ and the [call context](/guide/tools#host-context), and can be `async`. Each rule
 names itself for the journal, such as `deny billing.*`; pass `name` to choose
 another.
 
-`codeMode<Session>` types the host context once: `ctx.context` in every rule,
+`codeTool<Session>` types the host context once: `ctx.context` in every rule,
 the `context` of `execute` and `resume`, and the `context` function of every
 adapter.
 
@@ -181,7 +180,7 @@ your application.
 Every adapter takes an `approve` function. It is called while the run waits:
 
 ```ts
-aiSdkTool(code, {
+aiSdkTools(code, {
   approve: async (pending) => {
     const yes = await askTheUser(pending.prompt, pending.input);
     return yes ? { kind: "allow" } : { kind: "deny", reason: "The user said no." };
@@ -190,6 +189,15 @@ aiSdkTool(code, {
 ```
 
 Without `approve`, every such call is denied.
+
+During development, `terminalApprove()` is an `approve` that asks you at the
+terminal, one question at a time. Without a terminal, its answer is no:
+
+```ts
+import { terminalApprove } from "@forceps/lockgate";
+
+aiSdkTools(code, { approve: terminalApprove() });
+```
 
 ### In a later request
 
@@ -218,7 +226,7 @@ The Vercel AI SDK adapter has a helper for this flow, `aiSdkWaitingTool`. See
 
 ::: warning Keep the journal on your server
 Whoever can change a stored journal can change what the run does. Each pause can
-be resumed only once; with several processes, pass `codeMode({ resumes })`
+be resumed only once; with several processes, pass `resumes` to `codeTool`,
 backed by a shared store. Build `context` again at `resume` and check there that
 the person who answers may do so.
 :::
@@ -226,14 +234,12 @@ the person who answers may do so.
 ## Quotas
 
 A rule decides one call. A quota counts calls across runs: at most so many per
-tenant, per user or per API key in a window of time. Give `codeMode` a list of
+tenant, per user or per API key in a window of time. Give `codeTool` a list of
 quotas. Each one reads its key from the host context:
 
 ```ts
-const code = codeMode<Session>({
-  registry,
-  executor,
-  policy,
+const code = await codeTool<Session>({
+  tools,
   quotas: [
     {
       name: "calls-per-tenant",
@@ -272,7 +278,7 @@ the units by quota, so `onRun` can send them to your billing:
 ```ts
 import { usageOf } from "@forceps/lockgate";
 
-aiSdkTool(code, {
+aiSdkTools(code, {
   context: () => session,
   onRun: (run) => billing.record(session.tenantId, usageOf(run.journal)),
 });
@@ -320,7 +326,7 @@ Every adapter takes `approvePlan` next to `approve`. With it, each script the
 model sends is dry-run first, and `approvePlan` answers its plan once:
 
 ```ts
-aiSdkTool(code, {
+aiSdkTools(code, {
   approvePlan: async (plan) => {
     const yes = await askTheUser(describePlan(plan)); // or build your own view of plan.changes
     return yes ? { kind: "allow" } : { kind: "deny", reason: "The user said no." };

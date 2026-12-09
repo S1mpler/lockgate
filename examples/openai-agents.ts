@@ -1,13 +1,14 @@
 // The OpenAI Agents SDK. Needs OPENAI_API_KEY.
-import { openaiAgentsTool } from "@forceps/lockgate/openai-agents";
+import { terminalApprove } from "@forceps/lockgate";
+import { openaiAgentsTools } from "@forceps/lockgate/openai-agents";
 import { Agent, run } from "@openai/agents";
-import { approveInTerminal, billingCodeTool, QUESTION } from "./shared/billing.ts";
+import { billingCodeTool, QUESTION } from "./shared/billing.ts";
 
 const agent = new Agent({
   name: "Billing",
   instructions: "You answer questions about customers and invoices.",
   model: process.env.MODEL ?? "gpt-5",
-  tools: [openaiAgentsTool(await billingCodeTool(), { approve: approveInTerminal })],
+  tools: openaiAgentsTools(await billingCodeTool(), { approve: terminalApprove() }),
 });
 
 const result = await run(agent, QUESTION);

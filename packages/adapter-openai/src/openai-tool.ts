@@ -50,6 +50,8 @@ function toolMessage(callId: string, content: string): ChatCompletionToolMessage
 /**
  * The lockgate code tool for the OpenAI SDK. A failed run never throws:
  * the model receives text that starts with "Error:", with the line and the code around it.
+ *
+ * @deprecated Use `openaiTools`. It has the same operations for the code tool and the direct tools together.
  */
 export function openaiTool<HostContext = unknown>(
   code: CodeTool<HostContext>,

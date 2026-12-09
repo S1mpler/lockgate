@@ -67,6 +67,9 @@ In build order. The first four items decide the shape of everything after them.
       `fromLangChainTools` and `fromOpenAIAgentsTools` for tools a host already has, hints
       under the denials that come from the setup, and the `lockgate` command with `init` in
       the main package. See [decision 0033](decisions/0033-easier-first-use.md).
+- [x] Easier after the first run: `terminalApprove()` for development, `lockgate init --adapter`
+      for an agent that runs, one function per adapter, `code.close()`, and guides that use
+      `codeTool`. See [decision 0034](decisions/0034-easier-after-the-first-run.md).
 
 ## Adapters
 

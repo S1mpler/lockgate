@@ -46,8 +46,8 @@ bun add @forceps/lockgate
 | `@forceps/lockgate/openai-agents` | [`@forceps/lockgate-adapter-openai-agents`](/packages/adapter-openai-agents) |
 | `@forceps/lockgate/langchain`     | [`@forceps/lockgate-adapter-langchain`](/packages/adapter-langchain)         |
 
-`codeMode` from `@forceps/lockgate` lets the model write TypeScript and checks it
-before a run. With `@forceps/lockgate-core` alone, the model writes plain
+`codeTool` and `codeMode` from `@forceps/lockgate` let the model write TypeScript
+and check it before a run. With `@forceps/lockgate-core` alone, the model writes plain
 JavaScript.
 
 ## Your framework's SDK

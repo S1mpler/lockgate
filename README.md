@@ -50,9 +50,11 @@ The adapters need the SDK of their framework, for example `ai`, `openai` or
 ## Usage
 
 ```ts
-import { codeTool, consoleReporter, defineTool } from "@forceps/lockgate";
-import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
+import { codeTool, consoleReporter, defineTool, terminalApprove } from "@forceps/lockgate";
+import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
 import { mcp } from "@forceps/lockgate/mcp";
+import { generateText, stepCountIs } from "ai";
+import { z } from "zod";
 
 const getVessel = defineTool({
   name: "fleet.getVessel",
@@ -67,13 +69,26 @@ const code = await codeTool({
   onEvent: consoleReporter(), // prints every step of a run, live
 });
 
-await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: stepCountIs(10) });
+await generateText({
+  model, // your model
+  prompt,
+  tools: aiSdkTools(code, { approve: terminalApprove() }), // asks you before a write
+  stopWhen: stepCountIs(10),
+});
+
+await code.close(); // closes the connection to the MCP server
 ```
 
 `codeTool` is the common setup in one call: the QuickJS sandbox, a type check of
 the model's code, and the default policy, which runs reads, asks a person before
-writes and refuses destructive tools. `codeMode` takes each of these parts from
-you. To start from a file that runs, use `npx lockgate init`.
+writes and refuses destructive tools. `terminalApprove` is that person during
+development: it asks at your terminal. `codeMode` takes each part from you.
+
+To start from files that run, with an agent for your framework:
+
+```sh
+npx lockgate init --adapter ai-sdk   # or anthropic, openai, openai-agents, langchain, mcp-server
+```
 
 Every adapter has a runnable example in [`examples/`](examples).
 
@@ -107,7 +122,7 @@ tokens on every turn. Search mode shows only the namespaces and a `searchTools`
 function; the model looks up the types it needs first:
 
 ```ts
-const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy(), api: "search" });
+const code = await codeTool({ tools, api: "search" });
 ```
 
 ## One call or a script
@@ -117,16 +132,9 @@ overhead. With `direct`, the model can also call the tools you choose directly,
 and it picks per task: a direct call for one lookup, code for the rest.
 
 ```ts
-import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
+const code = await codeTool({ tools, direct: ["billing"] });
 
-const code = codeMode({
-  registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
-  direct: ["billing"],
-});
-
-const tools = aiSdkTools(code); // code, billing_listInvoices, billing_sendReminder, ...
+aiSdkTools(code); // code, billing_listInvoices, billing_sendReminder, ...
 ```
 
 A direct call passes the same policy and is recorded in the same journal. It

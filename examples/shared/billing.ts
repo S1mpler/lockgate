@@ -1,15 +1,4 @@
-import { stdin, stdout } from "node:process";
-import { createInterface } from "node:readline/promises";
-import {
-  type Approve,
-  type CodeTool,
-  codeMode,
-  consoleReporter,
-  createRegistry,
-  defaultPolicy,
-  defineTool,
-} from "@forceps/lockgate";
-import { quickjs } from "@forceps/lockgate/quickjs";
+import { type CodeTool, codeTool, consoleReporter, defineTool } from "@forceps/lockgate";
 import { z } from "zod";
 
 /** The question every example asks. It needs several reads, some filtering and one write per customer. */
@@ -68,22 +57,5 @@ export const billingTools = [
 
 /** The code tool every example gives its model. It prints each step of a run as it happens. */
 export async function billingCodeTool(): Promise<CodeTool> {
-  return codeMode({
-    registry: await createRegistry(billingTools),
-    executor: quickjs(),
-    policy: defaultPolicy(),
-    onEvent: consoleReporter(),
-  });
+  return codeTool({ tools: billingTools, onEvent: consoleReporter() });
 }
-
-/** Asks in the terminal before a tool that makes changes runs. */
-export const approveInTerminal: Approve = async (pending) => {
-  const terminal = createInterface({ input: stdin, output: stdout });
-  const reply = await terminal.question(
-    `\n${pending.prompt}\n${pending.tool} ${JSON.stringify(pending.input)}\n[y/N] `,
-  );
-  terminal.close();
-  return reply.trim().toLowerCase() === "y"
-    ? { kind: "allow" }
-    : { kind: "deny", reason: "The person at the terminal said no." };
-};

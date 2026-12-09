@@ -39,6 +39,8 @@ export interface ToolDescriptor {
 export interface ToolSource {
   name: string;
   load(): Promise<ToolDescriptor[]>;
+  /** Releases what the source holds open, such as the connection to a server. `close` of a registry and of the code tool call it. */
+  close?(): Promise<void>;
 }
 
 export interface TraceContext {

@@ -1,12 +1,13 @@
 // The Vercel AI SDK. Needs AI_GATEWAY_API_KEY, or change `model` to a provider of your own.
-import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
+import { terminalApprove } from "@forceps/lockgate";
+import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
 import { generateText, stepCountIs } from "ai";
-import { approveInTerminal, billingCodeTool, QUESTION } from "./shared/billing.ts";
+import { billingCodeTool, QUESTION } from "./shared/billing.ts";
 
 const result = await generateText({
   model: process.env.MODEL ?? "anthropic/claude-sonnet-5-5",
   prompt: QUESTION,
-  tools: { code: aiSdkTool(await billingCodeTool(), { approve: approveInTerminal }) },
+  tools: aiSdkTools(await billingCodeTool(), { approve: terminalApprove() }),
   stopWhen: stepCountIs(10),
 });
 

@@ -63,12 +63,14 @@ const code = await codeTool({
   before it runs.
 
 Pass `executor` or `policy` to replace a default. Every other option of
-`codeMode` works here too.
+`codeMode` works here too, and the other guides use `codeTool` with those
+options.
 
 ### Each part by hand
 
-`codeTool` is a short form of `codeMode`, which takes each part from you. The
-other guides use this form, because it shows where each part goes:
+`codeTool` is a short form of `codeMode`, which takes each part from you. Use
+it when you install `@forceps/lockgate-core` without the main package, or keep
+one registry for several code tools:
 
 ```ts
 import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate";
@@ -90,15 +92,22 @@ code.typings; // the generated .d.ts
 
 ```ts
 import { generateText, stepCountIs } from "ai";
-import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
+import { terminalApprove } from "@forceps/lockgate";
+import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
 
 const result = await generateText({
   model,
   prompt: "Which enterprise customers have overdue invoices?",
-  tools: { code: aiSdkTool(code) },
+  tools: aiSdkTools(code, { approve: terminalApprove() }),
   stopWhen: stepCountIs(10),
 });
 ```
+
+`aiSdkTools` returns the code tool under its name, `code`. `approve` answers
+when the policy asks a person, as it does before a write. `terminalApprove()`
+asks you at the terminal, which is enough for development; a deployed
+application [asks its own user](/guide/policies#approvals). Without `approve`,
+every such call is denied.
 
 The model writes one script that lists the customers, loops over their
 invoices and returns the names. `consoleReporter` prints each step:
@@ -137,6 +146,29 @@ switch (result.status) {
 
 `context` reaches your tools and policy rules. It never enters the sandbox or
 the journal.
+
+## Start from files that run
+
+`lockgate init` writes this page as two files: the tools, and an agent for your
+framework that gives them to a model.
+
+```sh
+npx lockgate init --adapter ai-sdk
+```
+
+The adapters are `ai-sdk`, `anthropic`, `openai`, `openai-agents`, `langchain`
+and `mcp-server`. It prints what to install and run, and never overwrites a
+file. See [the CLI](/packages/cli).
+
+## When you are done
+
+A tool source can hold a connection open, as an [MCP server](/guide/mcp) does.
+`code.close()` closes every source the code tool loaded, so the process can
+exit:
+
+```ts
+await code.close();
+```
 
 ## Next steps
 

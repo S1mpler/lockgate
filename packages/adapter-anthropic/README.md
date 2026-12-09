@@ -3,13 +3,13 @@
 The lockgate code tool for the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript).
 
 ```ts
-import { anthropicTool } from "@forceps/lockgate-adapter-anthropic";
+import { anthropicTools } from "@forceps/lockgate-adapter-anthropic";
 
-const codeTool = anthropicTool(code);
+const tools = anthropicTools(code);
 ```
 
-`code` is what `codeMode()` returns. `codeTool` gives you the same tool in two
-forms. The package needs `@anthropic-ai/sdk` version 1.
+`code` is what `codeMode()` returns. `tools` gives you the code tool in two
+forms. With [`direct`](https://s1mpler.github.io/lockgate/docs/guide/direct-tools), the tools the model may call directly come with it. The package needs `@anthropic-ai/sdk` version 1.
 
 ## With the SDK's tool runner
 
@@ -23,7 +23,7 @@ const client = new Anthropic();
 const message = await client.beta.messages.toolRunner({
   model: "claude-opus-5-5",
   max_tokens: 16000,
-  tools: [codeTool.runnable],
+  tools: tools.runnables,
   messages: [{ role: "user", content: "Which customers have overdue invoices?" }],
 });
 ```
@@ -34,12 +34,12 @@ const message = await client.beta.messages.toolRunner({
 const response = await client.messages.create({
   model: "claude-opus-5-5",
   max_tokens: 16000,
-  tools: [codeTool.definition],
+  tools: tools.definitions,
   messages,
 });
 
 const toolUses = response.content.filter((block) => block.type === "tool_use");
-const results = await Promise.all(toolUses.map((toolUse) => codeTool.handle(toolUse)));
+const results = await Promise.all(toolUses.map((toolUse) => tools.handle(toolUse)));
 
 messages.push({ role: "assistant", content: response.content });
 messages.push({ role: "user", content: results });
@@ -58,7 +58,7 @@ throw when a script fails.
 ## Approvals, host context and run logs
 
 ```ts
-anthropicTool(code, {
+anthropicTools(code, {
   approve: async (pending) =>
     (await askTheUser(pending)) ? { kind: "allow" } : { kind: "deny", reason: "The user said no." },
   context: () => ({ userId: session.userId }),
@@ -77,7 +77,7 @@ anthropicTool(code, {
 often answers in a later request. Use `start` and `resume` for that:
 
 ```ts
-const step = await codeTool.start(toolUse);
+const step = await tools.start(toolUse);
 if (step.status === "waiting") {
   await db.save(step.waiting); // plain JSON
   return showToThePerson(step.waiting.pending); // the tool, its input, its effect
@@ -88,7 +88,7 @@ toolResults.push(step.result);
 In the request that brings the answer:
 
 ```ts
-const step = await codeTool.resume(await db.take(id), { kind: "allow" });
+const step = await tools.resume(await db.take(id), { kind: "allow" });
 ```
 
 `resume` returns the `tool_result` block, or `waiting` again when the script

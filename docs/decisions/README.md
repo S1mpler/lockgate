@@ -47,6 +47,7 @@ replaces it instead.
 | [0031](0031-data-flow-labels.md)                      | Data-flow rules: labels on tool output, `after` on rules     |
 | [0032](0032-dry-runs-and-idempotency.md)              | Dry runs, approved plans and idempotency keys                |
 | [0033](0033-easier-first-use.md)                      | One-call setup, tools from frameworks, hints, CLI in the box |
+| [0034](0034-easier-after-the-first-run.md)            | Terminal approve, starter agents, one adapter function       |
 
 Template:
 

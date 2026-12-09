@@ -1,13 +1,15 @@
 # Agent frameworks
 
-`codeMode()` returns a code tool in no framework's format. An adapter turns it
+`codeTool()` returns a code tool in no framework's format. An adapter turns it
 into the tool type of your framework. Every adapter keeps the same contract:
 
 - the model sees lockgate's prompt and input schema, unchanged;
 - a completed run gives the model the script's value;
 - a failed run gives the model the message, the line and the code around it, so
   it can fix its script;
-- `approve` answers calls that need a person; without it they are denied;
+- `approve` answers calls that need a person; without it they are denied.
+  During development, `terminalApprove()` from `@forceps/lockgate` asks you at
+  the terminal;
 - `approvePlan`, if you give it, answers the whole plan of a script once, before
   it runs ([dry runs](/guide/policies#dry-runs-and-approved-plans));
 - `context` reaches your tools and policy, and `onRun` receives every finished
@@ -16,19 +18,23 @@ into the tool type of your framework. Every adapter keeps the same contract:
 All examples below start from the same `code`:
 
 ```ts
-const code = codeMode({ registry, executor: quickjs(), policy: defaultPolicy() });
+const code = await codeTool({ tools });
 ```
+
+Each adapter has one function. It returns the code tool and, when `codeTool`
+got [`direct`](/guide/direct-tools), every direct tool with it, in the form the
+framework takes.
 
 ## Vercel AI SDK
 
 ```ts
 import { generateText, stepCountIs } from "ai";
-import { aiSdkTool } from "@forceps/lockgate/ai-sdk";
+import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
 
 await generateText({
   model,
   prompt: "Which customers have overdue invoices?",
-  tools: { code: aiSdkTool(code) },
+  tools: aiSdkTools(code),
   stopWhen: stepCountIs(10),
 });
 ```
@@ -40,37 +46,37 @@ Works with `generateText`, `streamText` and agents. Needs `ai` version 7.
 
 ```ts
 import Anthropic from "@anthropic-ai/sdk";
-import { anthropicTool } from "@forceps/lockgate/anthropic";
+import { anthropicTools } from "@forceps/lockgate/anthropic";
 
-const codeTool = anthropicTool(code);
+const tools = anthropicTools(code);
 const client = new Anthropic();
 
 const message = await client.beta.messages.toolRunner({
   model: "claude-opus-5-5",
   max_tokens: 16000,
-  tools: [codeTool.runnable],
+  tools: tools.runnables,
   messages: [{ role: "user", content: "Which customers have overdue invoices?" }],
 });
 ```
 
-Use `codeTool.definition` and `codeTool.handle` in a loop of your own.
+Use `tools.definitions` and `tools.handle` in a loop of your own.
 [More](/packages/adapter-anthropic)
 
 ## OpenAI SDK
 
 ```ts
 import OpenAI from "openai";
-import { openaiTool } from "@forceps/lockgate/openai";
+import { openaiTools } from "@forceps/lockgate/openai";
 
-const codeTool = openaiTool(code);
+const tools = openaiTools(code);
 const client = new OpenAI();
 
 const response = await client.responses.create({
   model,
-  tools: [codeTool.responses.definition],
+  tools: tools.responses.definitions,
   input,
 });
-// for each function_call item: await codeTool.responses.handle(call)
+// for each function_call item: await tools.responses.handle(call)
 ```
 
 Serves the Responses API and Chat Completions. [More](/packages/adapter-openai)
@@ -79,12 +85,12 @@ Serves the Responses API and Chat Completions. [More](/packages/adapter-openai)
 
 ```ts
 import { Agent, run } from "@openai/agents";
-import { openaiAgentsTool } from "@forceps/lockgate/openai-agents";
+import { openaiAgentsTools } from "@forceps/lockgate/openai-agents";
 
 const agent = new Agent({
   name: "Billing",
   instructions: "Answer questions about invoices.",
-  tools: [openaiAgentsTool(code)],
+  tools: openaiAgentsTools(code),
 });
 
 await run(agent, "Which customers have overdue invoices?");
@@ -96,9 +102,9 @@ await run(agent, "Which customers have overdue invoices?");
 
 ```ts
 import { createAgent } from "langchain";
-import { langchainTool } from "@forceps/lockgate/langchain";
+import { langchainTools } from "@forceps/lockgate/langchain";
 
-const agent = createAgent({ model, tools: [langchainTool(code)] });
+const agent = createAgent({ model, tools: langchainTools(code) });
 
 await agent.invoke({
   messages: [{ role: "user", content: "Which customers have overdue invoices?" }],
@@ -125,26 +131,11 @@ With `approve: "ask-client"`, the person at the client approves calls through
 MCP elicitation. With `approvePlan: "ask-client"`, they approve the whole plan of
 a script at once. [More](/packages/adapter-mcp)
 
-## With direct tools
+## One tool only
 
-When `codeMode` gets [`direct`](/guide/direct-tools), use the plural function of
-your adapter. It returns the code tool and every direct tool, with the same
-options:
-
-| Single code tool         | Code tool and direct tools |
-| ------------------------ | -------------------------- |
-| `aiSdkTool(code)`        | `aiSdkTools(code)`         |
-| `anthropicTool(code)`    | `anthropicTools(code)`     |
-| `openaiTool(code)`       | `openaiTools(code)`        |
-| `openaiAgentsTool(code)` | `openaiAgentsTools(code)`  |
-| `langchainTool(code)`    | `langchainTools(code)`     |
-| `mcpServer(code)`        | `mcpServer(code)`          |
-
-```ts
-const tools = anthropicTools(code, { approve });
-
-await client.beta.messages.toolRunner({ model, max_tokens, tools: tools.runnables, messages });
-```
+`aiSdkTool`, `anthropicTool`, `openaiTool`, `openaiAgentsTool` and
+`langchainTool` return the code tool alone. They are deprecated: the functions
+above do the same and also carry the direct tools.
 
 ## Runnable examples
 

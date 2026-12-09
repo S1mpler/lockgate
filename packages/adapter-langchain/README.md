@@ -4,12 +4,12 @@ The lockgate code tool for [LangChain.js](https://github.com/langchain-ai/langch
 and LangGraph.
 
 ```ts
-import { langchainTool } from "@forceps/lockgate-adapter-langchain";
+import { langchainTools } from "@forceps/lockgate-adapter-langchain";
 import { createAgent } from "langchain";
 
 const agent = createAgent({
   model,
-  tools: [langchainTool(code)],
+  tools: langchainTools(code),
 });
 
 const result = await agent.invoke({
@@ -17,7 +17,8 @@ const result = await agent.invoke({
 });
 ```
 
-`code` is what `codeMode()` returns. The tool is a LangChain structured tool, so
+`code` is what `codeMode()` returns. `langchainTools` returns the code tool in an
+array. With [`direct`](https://s1mpler.github.io/lockgate/docs/guide/direct-tools), the tools the model may call directly come with it. The tool is a LangChain structured tool, so
 it also works in a LangGraph `ToolNode`, with `model.bindTools`, and in a loop
 of your own. The package needs `@langchain/core` version 1.
 
@@ -45,7 +46,7 @@ await agent.invoke(input, { context: { userId: session.userId } });
 To send something else, derive it from the run's config:
 
 ```ts
-langchainTool(code, {
+langchainTools(code, {
   context: (config) => ({ threadId: config.configurable?.thread_id }),
 });
 ```
@@ -53,7 +54,7 @@ langchainTool(code, {
 ## Approvals and run logs
 
 ```ts
-langchainTool(code, {
+langchainTools(code, {
   approve: async (pending) =>
     (await askTheUser(pending)) ? { kind: "allow" } : { kind: "deny", reason: "The user said no." },
   onRun: (run) => auditLog.write(run.journal),

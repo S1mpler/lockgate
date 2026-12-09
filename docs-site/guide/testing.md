@@ -14,13 +14,13 @@ npm install --save-dev @forceps/lockgate-testkit vitest
 needs no WebAssembly:
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy } from "@forceps/lockgate";
+import { codeTool, defaultPolicy } from "@forceps/lockgate";
 import { fakeExecutor } from "@forceps/lockgate-testkit";
 import { expect, test } from "vitest";
 
 test("refunds wait for a human", async () => {
-  const code = codeMode({
-    registry: await createRegistry([refundOrder]),
+  const code = await codeTool({
+    tools: [refundOrder],
     executor: fakeExecutor(),
     policy: [...myRules, ...defaultPolicy()],
   });

@@ -42,6 +42,8 @@ type StrictParameters = {
  * The lockgate code tool as a function tool for an agent of the OpenAI Agents SDK.
  * A failed run never throws: the model receives text that starts with "Error:",
  * with the line and the code around it. The SDK would replace a thrown error with a fixed sentence.
+ *
+ * @deprecated Use `openaiAgentsTools`. It returns the code tool and the direct tools as the array an agent takes.
  */
 export function openaiAgentsTool<Context = unknown, HostContext = unknown>(
   code: CodeTool<HostContext>,

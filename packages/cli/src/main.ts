@@ -8,7 +8,9 @@ import { typingsCommand } from "./typings-command.js";
 
 export const USAGE = `Usage: lockgate <command>
 
-  init [file]                       Write a starter module with one tool. Defaults to lockgate.config.ts.
+  init [file]                       Write a starter module with two tools. Defaults to lockgate.config.ts.
+      --adapter <name>              Also write lockgate.agent.ts, an agent that gives the code tool to a model:
+                                    ai-sdk, anthropic, openai, openai-agents, langchain or mcp-server.
   typings <module>                  Print the prompt and the .d.ts the model sees, and their size.
   run <module> [script-file]        Run a script against your tools and policy, without a model.
       --code <script>               The script itself, instead of a file.
@@ -19,7 +21,7 @@ export const USAGE = `Usage: lockgate <command>
       --html <file>                 Write it as a timeline page instead.
 
 <module> exports the code tool as "default" or "code": the result of codeMode, or a function that returns it.
-TypeScript modules need Node 23.6 or later, or a loader such as tsx.`;
+TypeScript modules need a Node that loads them, 23.6 or later, or a loader: NODE_OPTIONS="--import tsx".`;
 
 /** Runs the CLI with the given arguments and returns the exit code. */
 export async function main(argv: readonly string[], io: CliIo): Promise<number> {
@@ -42,6 +44,7 @@ async function dispatch(argv: readonly string[], io: CliIo): Promise<number> {
       yes: { type: "boolean", default: false },
       journal: { type: "string" },
       html: { type: "string" },
+      adapter: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -53,7 +56,10 @@ async function dispatch(argv: readonly string[], io: CliIo): Promise<number> {
   }
   switch (command) {
     case "init":
-      return initCommand(io, first);
+      return initCommand(io, {
+        ...(first !== undefined && { path: first }),
+        ...(values.adapter !== undefined && { adapter: values.adapter }),
+      });
     case "typings":
       return typingsCommand(
         io,

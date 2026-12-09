@@ -10,15 +10,22 @@ export interface ToolRegistry {
   search(query: string, limit?: number): ToolDescriptor[];
   /** The `.d.ts` text the model reads. */
   typings(filter?: (tool: ToolDescriptor) => boolean): string;
+  /**
+   * Closes every source that was added, such as the connections to MCP servers.
+   * Every source is closed even when one fails; the first failure is thrown afterwards.
+   */
+  close(): Promise<void>;
 }
 
 export async function createRegistry(
   sources: Array<ToolSource | ToolDescriptor> = [],
 ): Promise<ToolRegistry> {
   const tools = new Map<string, ToolDescriptor>();
+  const openSources = new Set<ToolSource>();
 
   const registry: ToolRegistry = {
     async add(source) {
+      if (isToolSource(source)) openSources.add(source);
       const loaded = isToolSource(source) ? await source.load() : [source];
       const combined = [...tools.values(), ...loaded];
       assertNamesFitTogether(combined);
@@ -28,6 +35,13 @@ export async function createRegistry(
     get: (name) => tools.get(name),
     search: (query, limit = 10) => rankByRelevance([...tools.values()], query).slice(0, limit),
     typings: (filter = () => true) => generateTypings([...tools.values()].filter(filter)),
+    async close() {
+      const closing = [...openSources];
+      openSources.clear();
+      const outcomes = await Promise.allSettled(closing.map((source) => source.close?.()));
+      const failed = outcomes.find((outcome) => outcome.status === "rejected");
+      if (failed !== undefined) throw failed.reason;
+    },
   };
 
   for (const source of sources) await registry.add(source);

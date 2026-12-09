@@ -36,6 +36,8 @@ export interface LangChainToolOptions<HostContext = unknown> {
  * The lockgate code tool as a LangChain tool, for an agent, a LangGraph tool node or a loop of your own.
  * A failed run never throws: the model receives text that starts with "Error:", with the line
  * and the code around it. When LangChain calls the tool with a tool call, the message has status "error".
+ *
+ * @deprecated Use `langchainTools`. It returns the code tool and the direct tools as the array an agent takes.
  */
 export function langchainTool<HostContext = unknown>(
   code: CodeTool<HostContext>,

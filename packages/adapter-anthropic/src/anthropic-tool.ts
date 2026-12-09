@@ -95,7 +95,9 @@ export interface AnthropicTools {
   resume(waiting: WaitingCall, answer: Answer, options?: HandleOptions): Promise<AnthropicStep>;
 }
 
-/** The lockgate code tool for the Anthropic SDK, for a loop of your own or for the SDK's tool runner. */
+/** The lockgate code tool for the Anthropic SDK, for a loop of your own or for the SDK's tool runner. *
+ * @deprecated Use `anthropicTools`. It has the same operations for the code tool and the direct tools together.
+ */
 export function anthropicTool<HostContext = unknown>(
   code: CodeTool<HostContext>,
   options: AnthropicToolOptions<HostContext> = {},

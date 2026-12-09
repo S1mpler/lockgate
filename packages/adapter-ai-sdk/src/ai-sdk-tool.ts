@@ -32,6 +32,8 @@ export interface AiSdkToolOptions<HostContext = unknown> {
  * The lockgate code tool as a Vercel AI SDK tool.
  * A completed run returns the script's value. A failed run throws,
  * so the model receives the error with its line and can fix the script.
+ *
+ * @deprecated Use `aiSdkTools`. It returns the code tool under its name, ready for `tools`, and the direct tools with it.
  */
 export function aiSdkTool<HostContext = unknown>(
   code: CodeTool<HostContext>,

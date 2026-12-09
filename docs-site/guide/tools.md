@@ -58,7 +58,7 @@ invoke: (input, ctx) => {
 ```
 
 Type it on the context parameter, `invoke: (input, ctx: CallContext<Session>) => ...`,
-and on the code tool, `codeMode<Session>(...)`, so policy rules and `execute` see
+and on the code tool, `codeTool<Session>(...)`, so policy rules and `execute` see
 the same type.
 
 `defineTool` keeps the types of its schemas, so a test can call the tool
@@ -82,12 +82,14 @@ import { fromAiSdkTools } from "@forceps/lockgate/ai-sdk";
 import { fromLangChainTools } from "@forceps/lockgate/langchain";
 import { fromOpenAIAgentsTools } from "@forceps/lockgate/openai-agents";
 
-const registry = await createRegistry([
-  fromAiSdkTools(tools, {
-    namespace: "app",
-    effects: { getVessel: "read", listVessels: "read" },
-  }),
-]);
+const code = await codeTool({
+  tools: [
+    fromAiSdkTools(tools, {
+      namespace: "app",
+      effects: { getVessel: "read", listVessels: "read" },
+    }),
+  ],
+});
 ```
 
 Each tool keeps its description, its schemas and its function. A script calls
@@ -125,6 +127,9 @@ so there is nothing to convert. Write those tools with `defineTool`.
 
 ## The registry
 
+`codeTool` puts its `tools` into a registry for you. Make one yourself when you
+give it to `codeMode`, or want to add tools later:
+
 ```ts
 import { createRegistry } from "@forceps/lockgate";
 import { mcp } from "@forceps/lockgate/mcp";
@@ -159,4 +164,4 @@ declare const codemode: {
 ```
 
 `code.typings` holds the exact text, and `code.description` the full prompt of
-the code tool. To write your own prompt, pass `describe` to `codeMode`.
+the code tool. To write your own prompt, pass `describe` to `codeTool`.

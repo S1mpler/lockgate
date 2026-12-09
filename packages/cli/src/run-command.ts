@@ -1,6 +1,7 @@
-import { type Answer, formatJournal, type Json, runToEnd } from "@forceps/lockgate-core";
+import { type Approve, formatJournal, type Json, runToEnd } from "@forceps/lockgate-core";
 import { type CliIo, EXIT } from "./io.js";
 import { loadCodeTool, UsageError } from "./load-code-tool.js";
+import { terminalApprove } from "./terminal-approve.js";
 
 export interface RunCommandOptions {
   modulePath: string;
@@ -21,16 +22,16 @@ export async function runCommand(io: CliIo, options: RunCommandOptions): Promise
     "file" in options.script ? await io.readFile(options.script.file) : options.script.inline;
   const context = parseContext(options.context);
 
+  const approve: Approve = options.yes
+    ? () => ({ kind: "allow" })
+    : terminalApprove({ confirm: io.confirm });
+
   const run = await runToEnd(
     code,
     { code: script },
-    async (pending): Promise<Answer> => {
-      const question = `${pending.prompt}\n  ${pending.tool}(${JSON.stringify(pending.input)}) [rule ${pending.rule}]`;
-      if (options.yes || (await io.confirm(question))) return { kind: "allow" };
-      return { kind: "deny", reason: "The person at the terminal said no." };
-    },
+    approve,
     context === undefined ? {} : { context },
-  );
+  ).finally(() => code.close?.());
 
   io.out(formatJournal(run.journal));
   if (options.journalPath !== undefined) {

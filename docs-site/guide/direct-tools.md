@@ -9,12 +9,7 @@ the code tool. It picks per task: a direct call for one lookup, code for the
 rest.
 
 ```ts
-const code = codeMode({
-  registry,
-  executor: quickjs(),
-  policy: defaultPolicy(),
-  direct: ["billing", "crm.getCustomer"],
-});
+const code = await codeTool({ tools, direct: ["billing", "crm.getCustomer"] });
 
 code.direct; // billing_listInvoices, billing_sendReminder, crm_getCustomer
 ```
@@ -36,8 +31,8 @@ names the tool.
 
 ## Giving them to the model
 
-Every adapter has a second function that returns the code tool together with
-the direct tools:
+The function of every adapter returns the code tool together with the direct
+tools, so nothing changes in your agent:
 
 | Framework         | Function                  | Returns                                                      |
 | ----------------- | ------------------------- | ------------------------------------------------------------ |
@@ -59,8 +54,8 @@ await generateText({
 });
 ```
 
-They take the same options as the single-tool functions: `approve`, `context`
-and `onRun`.
+`approve`, `context` and `onRun` apply to the direct tools as they do to the
+code tool.
 
 ## What stays the same
 

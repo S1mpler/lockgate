@@ -35,11 +35,29 @@ and the default policy. Pass `executor` or `policy` to replace a default; every
 other option of `codeMode` passes through. QuickJS is loaded only when you give
 no executor.
 
+`await code.close()` closes every source the code tool loaded, such as the
+connection to an MCP server.
+
+## An `approve` for development
+
+The default policy asks a person before a write. `terminalApprove()` is that
+person while you develop: it asks at the terminal of the process, one question
+at a time. Without a terminal, its answer is no.
+
+```ts
+import { terminalApprove } from "@forceps/lockgate";
+import { aiSdkTools } from "@forceps/lockgate/ai-sdk";
+
+const tools = aiSdkTools(code, { approve: terminalApprove() });
+```
+
+A deployed application asks its own user instead.
+
 ## The command line
 
 This package has the `lockgate` command of `@forceps/lockgate-cli`:
 
 ```sh
-npx lockgate init
+npx lockgate init --adapter ai-sdk
 npx lockgate typings lockgate.config.ts
 ```

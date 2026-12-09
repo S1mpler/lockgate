@@ -33,6 +33,7 @@ export function withSearchTool(registry: ToolRegistry): ToolRegistry {
     get: (name) => (name === SEARCH_TOOL_NAME ? searchTool : registry.get(name)),
     search: (query, limit) => registry.search(query, limit),
     typings: (filter = () => true) => generateTypings(allTools().filter(filter)),
+    close: () => registry.close(),
   };
 }
 
