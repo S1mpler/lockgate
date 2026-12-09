@@ -36,5 +36,61 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/core/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "error"
+          },
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "process": "Core is runtime-neutral. Take the value as a parameter.",
+                  "Buffer": "Core is runtime-neutral. Use Uint8Array.",
+                  "__dirname": "Core is runtime-neutral.",
+                  "__filename": "Core is runtime-neutral."
+                }
+              }
+            },
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@lockgate/*"],
+                    "message": "Core depends on no other lockgate package."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/**", "!packages/core/**", "!packages/lockgate/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@lockgate/*", "!@lockgate/core"],
+                    "message": "Extension packages depend only on @lockgate/core, never on each other."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -12,15 +12,16 @@ pnpm check
 
 ## Commands
 
-| Command          | What it does                                                    |
-| ---------------- | --------------------------------------------------------------- |
-| `pnpm build`     | Compile every package with TypeScript project references        |
-| `pnpm typecheck` | Same as `build`; incremental, so it is fast after the first run |
-| `pnpm test`      | Run all tests with Vitest                                       |
-| `pnpm lint`      | Lint and check formatting with Biome                            |
-| `pnpm format`    | Fix formatting and safe lint issues                             |
-| `pnpm check`     | Lint, typecheck and test; CI runs the same                      |
-| `pnpm changeset` | Describe a change for the next release                          |
+| Command              | What it does                                                    |
+| -------------------- | --------------------------------------------------------------- |
+| `pnpm build`         | Compile every package with TypeScript project references        |
+| `pnpm typecheck`     | Same as `build`; incremental, so it is fast after the first run |
+| `pnpm test`          | Run all tests with Vitest                                       |
+| `pnpm lint`          | Lint and check formatting with Biome                            |
+| `pnpm format`        | Fix formatting and safe lint issues                             |
+| `pnpm lint:packages` | Build, then check every package with `publint` and `attw`       |
+| `pnpm check`         | Lint, typecheck, test and package checks; CI runs the same      |
+| `pnpm changeset`     | Describe a change for the next release                          |
 
 Tests run against the TypeScript sources, so you do not need to build first.
 
