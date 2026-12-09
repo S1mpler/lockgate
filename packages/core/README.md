@@ -7,7 +7,13 @@ Core defines the `Executor` interface but ships no sandbox. Use it with an
 executor package.
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy, defineTool } from "@lockgate/core";
+import {
+  codeMode,
+  consoleReporter,
+  createRegistry,
+  defaultPolicy,
+  defineTool,
+} from "@lockgate/core";
 
 const listInvoices = defineTool({
   name: "billing.listInvoices",

@@ -34,11 +34,11 @@ In build order. The first four items decide the shape of everything after them.
 - [x] `codeMode()` returning a framework-neutral `CodeTool`
 - [x] Suspend and resume by replaying the journal (planned for v0.2, built with core)
 - [x] Executor conformance suite
-- [ ] Fake executor for unit tests
+- [x] Fake executor for unit tests
 - [x] QuickJS executor with hard limits
 - [x] MCP source
 - [x] AI SDK adapter
-- [ ] Console reporter
+- [x] Console reporter
 
 ## Adapters
 

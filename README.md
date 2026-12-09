@@ -29,7 +29,7 @@ the same. lockgate works on plain Node with any model and any sandbox.
 ## Usage
 
 ```ts
-import { codeMode, createRegistry, defaultPolicy, defineTool } from "lockgate";
+import { codeMode, consoleReporter, createRegistry, defaultPolicy, defineTool } from "lockgate";
 import { aiSdkTool } from "lockgate/ai-sdk";
 import { mcp } from "lockgate/mcp";
 import { quickjs } from "lockgate/quickjs";
@@ -48,7 +48,7 @@ const code = codeMode({
   registry,
   executor: quickjs(),
   policy: defaultPolicy(),
-  onEvent: (event) => logger.debug(event), // every step of a run, live
+  onEvent: consoleReporter(), // prints every step of a run, live
 });
 
 await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: stepCountIs(10) });
