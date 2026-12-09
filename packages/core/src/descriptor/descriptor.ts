@@ -21,6 +21,12 @@ export interface ToolDescriptor {
   effects: Effects;
   effectsSource: EffectsSource;
   examples?: ToolExample[];
+  /**
+   * What the tool's output is, for data-flow rules: for example `"untrusted"` for text anyone
+   * can write, or `"pii"`. Once a run has read output with a label, every later call in the run
+   * carries it in `labelsSeen`, and rules with `after` can refuse or ask. See `allow`, `deny`, `ask`.
+   */
+  labels?: readonly string[];
   /** Runs in the host, never in the sandbox. */
   invoke(input: unknown, ctx: CallContext): Promise<unknown>;
 }

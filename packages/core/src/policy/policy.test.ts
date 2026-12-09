@@ -17,6 +17,7 @@ const call = (effects: Effects, tool = "crm.update"): ToolCall => ({
   input: {},
   effects,
   effectsSource: "declared",
+  labelsSeen: [],
 });
 
 describe("decide", () => {

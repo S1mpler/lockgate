@@ -47,8 +47,15 @@ export type {
   SandboxLog,
   ScriptFailure,
 } from "./executor/executor.js";
-export type { Journal, RunError, RunEvent, RunEventBody } from "./journal/events.js";
-export { JOURNAL_FORMAT_VERSION } from "./journal/events.js";
+export type {
+  Journal,
+  JournalFormatVersion,
+  RunError,
+  RunEvent,
+  RunEventBody,
+} from "./journal/events.js";
+export { isReadableJournalVersion, JOURNAL_FORMAT_VERSION } from "./journal/events.js";
+export { labelsOf } from "./journal/labels.js";
 export type { EventListener } from "./journal/recorder.js";
 export type { JSONSchema, JSONSchemaObject, Json } from "./json.js";
 export type { PolicyQuestion } from "./policy/check-policy.js";

@@ -8,9 +8,12 @@ const LONGEST_VALUE = 120;
 export function describeEvent(event: RunEvent, toolOf: (callId: string) => string): string {
   switch (event.type) {
     case "run.started":
-      return event.executor === DIRECT_EXECUTOR_NAME
-        ? "direct call started (no code runs)"
-        : `run started on ${event.executor} (isolation: ${event.capabilities.isolation})`;
+      return (
+        (event.executor === DIRECT_EXECUTOR_NAME
+          ? "direct call started (no code runs)"
+          : `run started on ${event.executor} (isolation: ${event.capabilities.isolation})`) +
+        labeled(event.labels)
+      );
     case "run.resumed":
       return `run resumed: ${toolOf(event.callId)} ${answered(event.answer)}`;
     case "compile.rejected":
@@ -20,9 +23,9 @@ export function describeEvent(event: RunEvent, toolOf: (callId: string) => strin
     case "policy.decided":
       return `    policy: ${answered(event.decision)} [${event.decision.rule}]`;
     case "tool.completed":
-      return `  done ${toolOf(event.callId)} in ${event.durationMs} ms: ${short(event.output)}`;
+      return `  done ${toolOf(event.callId)} in ${event.durationMs} ms${labeled(event.labels)}: ${short(event.output)}`;
     case "tool.failed":
-      return `  FAILED ${toolOf(event.callId)} in ${event.durationMs} ms: ${event.message}`;
+      return `  FAILED ${toolOf(event.callId)} in ${event.durationMs} ms${labeled(event.labels)}: ${event.message}`;
     case "sandbox.log":
       return `  console.${event.level}: ${event.message}`;
     case "run.suspended":
@@ -32,6 +35,10 @@ export function describeEvent(event: RunEvent, toolOf: (callId: string) => strin
     case "run.failed":
       return `run FAILED: ${event.error.message}`;
   }
+}
+
+function labeled(labels: string[] | undefined): string {
+  return labels === undefined ? "" : ` [data: ${labels.join(", ")}]`;
 }
 
 function answered(verdict: { kind: string; reason?: string; prompt?: string }): string {

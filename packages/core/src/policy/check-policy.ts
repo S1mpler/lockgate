@@ -10,6 +10,8 @@ export interface PolicyQuestion<HostContext = unknown> {
   effectsSource?: EffectsSource;
   /** Defaults to `{}`. */
   input?: Json;
+  /** Labels of the data the run has read before the call. Defaults to none. */
+  labelsSeen?: readonly string[];
   /** The host context the rules receive, as `execute` would pass it. */
   context?: HostContext;
 }
@@ -31,6 +33,7 @@ export function checkPolicy<HostContext = unknown>(
       input: question.input ?? {},
       effects: question.effects,
       effectsSource: question.effectsSource ?? "declared",
+      labelsSeen: [...(question.labelsSeen ?? [])].sort(),
     },
     {
       runId: "policy-check",

@@ -48,6 +48,8 @@ In build order. The first four items decide the shape of everything after them.
       See [decision 0027](decisions/0027-direct-tools.md).
 - [x] Published benchmarks (v0.4): [benchmarks.md](benchmarks.md), from `benchmarks/`.
 - [x] `examples/` (v0.5): one runnable example per adapter.
+- [x] Data-flow rules: tools label their output, rules with `after` refuse or ask
+      once a run has read labeled data. See [decision 0028](decisions/0028-data-flow-labels.md).
 - [x] OpenTelemetry exporter (v0.4): `@forceps/lockgate-otel`, a listener that turns runs into traces.
 - [x] Command line: `@forceps/lockgate-cli` shows the prompt and typings, runs a script
       without a model, and prints or renders a stored journal.

@@ -80,3 +80,59 @@ describe("checkPolicy", () => {
     });
   });
 });
+
+describe("rules with after", () => {
+  const policy: Policy = [
+    deny("email.send", { after: "untrusted" }),
+    ask("crm.*", { after: ["untrusted", "pii"] }),
+    allow("*"),
+  ];
+
+  it("has no opinion before the run has read data with the label", async () => {
+    await expect(
+      checkPolicy(policy, { tool: "email.send", effects: "write", labelsSeen: ["internal"] }),
+    ).resolves.toEqual({ kind: "allow", rule: "allow *" });
+  });
+
+  it("refuses once the run has read data with the label, and says why", async () => {
+    await expect(
+      checkPolicy(policy, { tool: "email.send", effects: "write", labelsSeen: ["untrusted"] }),
+    ).resolves.toEqual({
+      kind: "deny",
+      reason:
+        'The policy does not allow email.send after the run has read "untrusted" data. Return what you found instead, and let the user decide.',
+      rule: "deny email.send after untrusted",
+    });
+  });
+
+  it("answers when any one of its labels was read, and names the ones that were", async () => {
+    await expect(
+      checkPolicy(policy, { tool: "crm.update", effects: "write", labelsSeen: ["pii"] }),
+    ).resolves.toEqual({
+      kind: "ask",
+      prompt: 'Allow crm.update? The run has read "pii" data, which may have shaped this call.',
+      rule: "ask crm.* after untrusted, pii",
+    });
+  });
+
+  it("needs both its labels and its condition", async () => {
+    const onlyForGuests: Policy<Session> = [
+      deny("email.send", { after: "untrusted", when: (_call, ctx) => !ctx.context.isAdmin }),
+      allow("*"),
+    ];
+    const question = { tool: "email.send", effects: "write", labelsSeen: ["untrusted"] } as const;
+
+    await expect(checkPolicy(onlyForGuests, { ...question, context: admin })).resolves.toEqual({
+      kind: "allow",
+      rule: "allow *",
+    });
+    await expect(
+      checkPolicy(onlyForGuests, { ...question, context: guest }),
+    ).resolves.toMatchObject({ kind: "deny" });
+  });
+
+  it("refuses an empty list of labels", () => {
+    expect(() => deny("email.send", { after: [] })).toThrow(/at least one label/);
+    expect(() => deny("email.send", { after: " " })).toThrow(/is empty/);
+  });
+});

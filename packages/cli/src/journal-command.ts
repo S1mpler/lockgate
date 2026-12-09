@@ -1,4 +1,9 @@
-import { formatJournal, JOURNAL_FORMAT_VERSION, type Journal } from "@forceps/lockgate-core";
+import {
+  formatJournal,
+  isReadableJournalVersion,
+  JOURNAL_FORMAT_VERSION,
+  type Journal,
+} from "@forceps/lockgate-core";
 import { type CliIo, EXIT } from "./io.js";
 import { journalPage } from "./journal-page.js";
 import { UsageError } from "./load-code-tool.js";
@@ -31,9 +36,9 @@ function parseJournal(path: string, text: string): Journal {
       `${path} is not a lockgate journal: it needs formatVersion, runId and events.`,
     );
   }
-  if (value.formatVersion !== JOURNAL_FORMAT_VERSION) {
+  if (!isReadableJournalVersion(value.formatVersion)) {
     throw new UsageError(
-      `${path} has journal format version ${value.formatVersion}. This version reads ${JOURNAL_FORMAT_VERSION}.`,
+      `${path} has journal format version ${value.formatVersion}. This version reads versions 1 to ${JOURNAL_FORMAT_VERSION}.`,
     );
   }
   return value;

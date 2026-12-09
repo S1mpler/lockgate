@@ -18,6 +18,7 @@ const deleteCustomer: PendingCall = {
   input: { id: "acme" },
   effects: "destructive",
   effectsSource: "declared",
+  labelsSeen: [],
   prompt: "Allow crm.deleteCustomer? It cannot be undone.",
   rule: "ask-before-listed-destructive",
 };

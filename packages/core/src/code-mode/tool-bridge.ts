@@ -1,5 +1,6 @@
 import type { Bridge, BridgeRequest, BridgeResponse, ToolCall } from "../bridge/protocol.js";
 import type { CallContext, ToolDescriptor, TraceContext } from "../descriptor/descriptor.js";
+import { labelsField, labelsOfEvent } from "../journal/labels.js";
 import type { Recorder } from "../journal/recorder.js";
 import { byteLength, type Json, toJson } from "../json.js";
 import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
@@ -35,9 +36,17 @@ export class ToolBridge {
   private callCount = 0;
   private readonly inFlight = new Set<Promise<BridgeResponse>>();
   private readonly recordedAnswers: RecordedAnswers | undefined;
+  /**
+   * Labels of all data the sandbox has received so far. A label is added before the output
+   * reaches the script, so no call the script makes with that output can miss it.
+   */
+  private readonly labelsSeen: Set<string>;
 
   constructor(private readonly options: ToolBridgeOptions) {
-    this.recordedAnswers = options.replay && new RecordedAnswers(options.replay);
+    this.labelsSeen = new Set(startLabelsOf(options.recorder));
+    const replay = options.replay;
+    this.recordedAnswers =
+      replay && new RecordedAnswers(replay, (callId) => this.see(replay.labels.get(callId) ?? []));
   }
 
   readonly bridge: Bridge = (request) => {
@@ -93,6 +102,7 @@ export class ToolBridge {
       ...request,
       effects: tool.effects,
       effectsSource: tool.effectsSource,
+      labelsSeen: [...this.labelsSeen].sort(),
     };
     const ctx = this.callContext(callId);
     const decision = await this.decisionFor(call, ctx);
@@ -126,20 +136,29 @@ export class ToolBridge {
   ): Promise<BridgeResponse> {
     const startedAt = performance.now();
     const elapsed = () => Math.round(performance.now() - startedAt);
+    const labels = tool.labels ?? [];
     try {
       const output = toJson(await tool.invoke(call.input, ctx));
       const tooLarge = this.tooLargeMessage(call, output);
       if (tooLarge !== undefined) return this.fail(call.callId, tooLarge, elapsed());
+      this.see(labels);
       this.options.recorder.record({
         type: "tool.completed",
         callId: call.callId,
         output,
         durationMs: elapsed(),
+        ...labelsField(labels),
       });
       return { status: "ok", output };
     } catch (error) {
-      return this.fail(call.callId, messageOf(error), elapsed());
+      // The tool wrote the message, so it can carry the same data as its output.
+      this.see(labels);
+      return this.fail(call.callId, messageOf(error), elapsed(), labels);
     }
+  }
+
+  private see(labels: readonly string[]): void {
+    for (const label of labels) this.labelsSeen.add(label);
   }
 
   private tooLargeMessage(call: ToolCall, output: Json): string | undefined {
@@ -153,8 +172,19 @@ export class ToolBridge {
     return `${call.tool} ran, but returned ${size} bytes and the limit for one tool output is ${limit}, so the output was dropped. Ask for less, for example with a filter or a smaller page.${alreadyChanged}`;
   }
 
-  private fail(callId: string, message: string, durationMs = 0): BridgeResponse {
-    this.options.recorder.record({ type: "tool.failed", callId, message, durationMs });
+  private fail(
+    callId: string,
+    message: string,
+    durationMs = 0,
+    labels: readonly string[] = [],
+  ): BridgeResponse {
+    this.options.recorder.record({
+      type: "tool.failed",
+      callId,
+      message,
+      durationMs,
+      ...labelsField(labels),
+    });
     return { status: "error", message };
   }
 
@@ -179,7 +209,10 @@ class RecordedAnswers {
   private next = 0;
   private readonly waiting = new Map<string, (response: BridgeResponse) => void>();
 
-  constructor(private readonly replay: Replay) {}
+  constructor(
+    private readonly replay: Replay,
+    private readonly onAnswer: (callId: string) => void,
+  ) {}
 
   /** Nothing when the call was not answered before the pause. */
   answer(callId: string): Promise<BridgeResponse> | undefined {
@@ -193,11 +226,17 @@ class RecordedAnswers {
   private releaseInOrder(): void {
     let callId = this.replay.answerOrder[this.next];
     while (callId !== undefined && this.waiting.has(callId)) {
+      this.onAnswer(callId);
       this.waiting.get(callId)?.(this.replay.responses.get(callId) as BridgeResponse);
       this.waiting.delete(callId);
       callId = this.replay.answerOrder[++this.next];
     }
   }
+}
+
+function startLabelsOf(recorder: Recorder): readonly string[] {
+  const started = recorder.journal.events.find((event) => event.type === "run.started");
+  return started === undefined ? [] : labelsOfEvent(started);
 }
 
 function isSameRequest(a: BridgeRequest, b: BridgeRequest): boolean {
