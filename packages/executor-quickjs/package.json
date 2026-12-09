@@ -1,6 +1,6 @@
 {
   "name": "@lockgate/executor-quickjs",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Run model-written code in an in-process QuickJS (WASM) sandbox.",
   "license": "Apache-2.0",
   "repository": {
