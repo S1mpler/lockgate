@@ -56,18 +56,19 @@ await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: 
 
 ## Packages
 
-| Package                                                     | Purpose                                                                                                |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [`lockgate`](packages/lockgate)                             | One install for the common setup; re-exports the packages below                                        |
-| [`@lockgate/core`](packages/core)                           | Tool descriptors, `defineTool`, registry, `.d.ts` generation, policies, event journal, the `code` tool |
-| [`@lockgate/compiler`](packages/compiler)                   | Strips types from the model's TypeScript and type-checks it before a run                               |
-| [`@lockgate/source-mcp`](packages/source-mcp)               | Load tools from MCP servers                                                                            |
-| [`@lockgate/executor-quickjs`](packages/executor-quickjs)   | In-process QuickJS (WASM) sandbox                                                                      |
-| [`@lockgate/adapter-ai-sdk`](packages/adapter-ai-sdk)       | Use the `code` tool with the Vercel AI SDK                                                             |
-| [`@lockgate/adapter-mcp`](packages/adapter-mcp)             | Serve the `code` tool to any MCP client: Claude Code, Cursor, agent frameworks                         |
-| [`@lockgate/adapter-anthropic`](packages/adapter-anthropic) | Use the `code` tool with the Anthropic SDK, in your own loop or its tool runner                        |
-| [`@lockgate/adapter-openai`](packages/adapter-openai)       | Use the `code` tool with the OpenAI SDK: Responses and Chat Completions                                |
-| [`@lockgate/testkit`](packages/testkit)                     | Conformance tests for executors, and a fake executor for unit tests                                    |
+| Package                                                             | Purpose                                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [`lockgate`](packages/lockgate)                                     | One install for the common setup; re-exports the packages below                                        |
+| [`@lockgate/core`](packages/core)                                   | Tool descriptors, `defineTool`, registry, `.d.ts` generation, policies, event journal, the `code` tool |
+| [`@lockgate/compiler`](packages/compiler)                           | Strips types from the model's TypeScript and type-checks it before a run                               |
+| [`@lockgate/source-mcp`](packages/source-mcp)                       | Load tools from MCP servers                                                                            |
+| [`@lockgate/executor-quickjs`](packages/executor-quickjs)           | In-process QuickJS (WASM) sandbox                                                                      |
+| [`@lockgate/adapter-ai-sdk`](packages/adapter-ai-sdk)               | Use the `code` tool with the Vercel AI SDK                                                             |
+| [`@lockgate/adapter-mcp`](packages/adapter-mcp)                     | Serve the `code` tool to any MCP client: Claude Code, Cursor, agent frameworks                         |
+| [`@lockgate/adapter-anthropic`](packages/adapter-anthropic)         | Use the `code` tool with the Anthropic SDK, in your own loop or its tool runner                        |
+| [`@lockgate/adapter-openai`](packages/adapter-openai)               | Use the `code` tool with the OpenAI SDK: Responses and Chat Completions                                |
+| [`@lockgate/adapter-openai-agents`](packages/adapter-openai-agents) | Use the `code` tool as a tool of an OpenAI Agents SDK agent                                            |
+| [`@lockgate/testkit`](packages/testkit)                             | Conformance tests for executors, and a fake executor for unit tests                                    |
 
 ## Documentation
 
