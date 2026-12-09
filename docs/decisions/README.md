@@ -37,6 +37,7 @@ replaces it instead.
 | [0022](0022-openai-agents-adapter.md)                 | The OpenAI Agents adapter: a strict function tool            |
 | [0023](0023-langchain-adapter.md)                     | The LangChain adapter: an error message, not a thrown error  |
 | [0024](0024-npm-names.md)                             | npm names: `@forceps/lockgate` and `@forceps/lockgate-*`     |
+| [0025](0025-resume-once-and-tool-output-limit.md)     | Each pause resumes once, and tool output has a limit         |
 
 Template:
 

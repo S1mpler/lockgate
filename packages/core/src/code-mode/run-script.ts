@@ -42,6 +42,7 @@ export async function runScript(run: ScriptRun): Promise<CodeResult> {
     policy: run.policy,
     recorder,
     maxToolCalls: run.limits.maxToolCalls,
+    maxToolOutputBytes: run.limits.maxToolOutputBytes,
     signal,
     context: run.runOptions.context,
     traceContext: run.runOptions.traceContext,

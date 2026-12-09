@@ -11,6 +11,8 @@ export interface Replay {
   answerOrder: readonly string[];
   /** The call that waits for a human, and the human's answer. */
   pendingCallId: string;
+  /** Names this one pause of this run, so it can be resumed only once. */
+  pauseId: string;
   answer: Answer;
 }
 
@@ -39,12 +41,14 @@ export function replayOf(journal: Journal, answer: Answer): Replay {
     }
   }
 
+  const pause = lastPause(journal, responses);
   return {
     code: startedCode(journal),
     requests,
     responses,
     answerOrder,
-    pendingCallId: pendingCallId(journal, responses),
+    pendingCallId: pause.callId,
+    pauseId: `${journal.runId}/${pause.seq}`,
     answer,
   };
 }
@@ -70,10 +74,13 @@ function startedCode(journal: Journal): string {
   return started.code;
 }
 
-function pendingCallId(journal: Journal, responses: ReadonlyMap<string, BridgeResponse>): string {
+function lastPause(
+  journal: Journal,
+  responses: ReadonlyMap<string, BridgeResponse>,
+): { callId: string; seq: number } {
   const suspended = journal.events.findLast((event) => event.type === "run.suspended");
   if (suspended === undefined || responses.has(suspended.callId)) {
     throw new Error("The journal has no tool call that waits for an answer.");
   }
-  return suspended.callId;
+  return suspended;
 }

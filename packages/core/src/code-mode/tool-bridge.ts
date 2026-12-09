@@ -1,7 +1,7 @@
 import type { Bridge, BridgeRequest, BridgeResponse, ToolCall } from "../bridge/protocol.js";
 import type { CallContext, ToolDescriptor, TraceContext } from "../descriptor/descriptor.js";
 import type { Recorder } from "../journal/recorder.js";
-import { toJson } from "../json.js";
+import { byteLength, type Json, toJson } from "../json.js";
 import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
 import type { ToolRegistry } from "../registry/registry.js";
 import type { PendingCall } from "./code-mode.js";
@@ -12,6 +12,7 @@ export interface ToolBridgeOptions {
   policy: Policy;
   recorder: Recorder;
   maxToolCalls: number;
+  maxToolOutputBytes: number;
   signal: AbortSignal;
   context: unknown;
   traceContext: TraceContext | undefined;
@@ -127,6 +128,8 @@ export class ToolBridge {
     const elapsed = () => Math.round(performance.now() - startedAt);
     try {
       const output = toJson(await tool.invoke(call.input, ctx));
+      const tooLarge = this.tooLargeMessage(call, output);
+      if (tooLarge !== undefined) return this.fail(call.callId, tooLarge, elapsed());
       this.options.recorder.record({
         type: "tool.completed",
         callId: call.callId,
@@ -137,6 +140,17 @@ export class ToolBridge {
     } catch (error) {
       return this.fail(call.callId, messageOf(error), elapsed());
     }
+  }
+
+  private tooLargeMessage(call: ToolCall, output: Json): string | undefined {
+    const size = byteLength(output);
+    const limit = this.options.maxToolOutputBytes;
+    if (size <= limit) return undefined;
+    const alreadyChanged =
+      call.effects === "read"
+        ? ""
+        : " Do not call it again for the output: its change is already made.";
+    return `${call.tool} ran, but returned ${size} bytes and the limit for one tool output is ${limit}, so the output was dropped. Ask for less, for example with a filter or a smaller page.${alreadyChanged}`;
   }
 
   private fail(callId: string, message: string, durationMs = 0): BridgeResponse {

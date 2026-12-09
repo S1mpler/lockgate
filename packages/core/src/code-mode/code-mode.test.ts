@@ -204,6 +204,36 @@ describe("a tool call that does not go through", () => {
     expect(eventTypes(result.journal)).not.toContain("tool.completed");
   });
 
+  it("drops a tool output past the limit and says whether the tool made its change", async () => {
+    const big = "x".repeat(2_000);
+    const code = codeMode({
+      registry: await createRegistry([
+        tool("files.read", "read", () => big),
+        tool("files.write", "write", () => big),
+      ]),
+      executor: unsafeInProcessExecutor(),
+      policy: [{ name: "allow-all", decide: () => ({ kind: "allow" }) }],
+      limits: { maxToolOutputBytes: 1_000 },
+    });
+
+    const result = await code.execute({
+      code: `
+        const errors = [];
+        for (const call of [codemode.files.read, codemode.files.write]) {
+          try { await call(); } catch (error) { errors.push(error.message); }
+        }
+        return errors;
+      `,
+    });
+
+    assertStatus(result, "completed");
+    expect(result.value).toEqual([
+      "files.read ran, but returned 2002 bytes and the limit for one tool output is 1000, so the output was dropped. Ask for less, for example with a filter or a smaller page.",
+      "files.write ran, but returned 2002 bytes and the limit for one tool output is 1000, so the output was dropped. Ask for less, for example with a filter or a smaller page. Do not call it again for the output: its change is already made.",
+    ]);
+    expect(JSON.stringify(result.journal)).not.toContain(big);
+  });
+
   it("throws the tool's own error message", async () => {
     const { code } = await billingCodeMode();
 
@@ -524,6 +554,40 @@ describe("a run that waits for a human", () => {
 
     expect(seen[1]).toEqual(seen[0]);
     expect(seen[0]?.startedAt).toBe(Date.parse(suspended.journal.events[0]?.at ?? ""));
+  });
+
+  it("refuses to resume the same pause twice, even from another code tool", async () => {
+    const { code, sendReminder } = await billingCodeMode();
+    const later = await billingCodeMode();
+    const suspended = await code.execute({ code: REMIND_OVERDUE });
+    const stored: Journal = JSON.parse(JSON.stringify(suspended.journal));
+
+    const [first, second] = await Promise.allSettled([
+      code.resume(stored, { kind: "allow" }),
+      later.code.resume(stored, { kind: "allow" }),
+    ]);
+
+    expect(first.status).toBe("fulfilled");
+    expect(second).toMatchObject({
+      status: "rejected",
+      reason: { message: expect.stringMatching(/call-2 of run .+ was already resumed/) },
+    });
+    expect(sendReminder).toHaveBeenCalledTimes(1);
+    expect(later.sendReminder).not.toHaveBeenCalled();
+  });
+
+  it("asks the host's ledger before it resumes", async () => {
+    const claim = vi.fn(async () => false);
+    const { code, sendReminder } = await billingCodeMode({ resumes: { claim } });
+    const suspended = await code.execute({ code: REMIND_OVERDUE });
+
+    await expect(code.resume(suspended.journal, { kind: "allow" })).rejects.toThrow(
+      /already resumed/,
+    );
+    expect(claim).toHaveBeenCalledWith(
+      `${suspended.journal.runId}/${suspended.journal.events.at(-1)?.seq}`,
+    );
+    expect(sendReminder).not.toHaveBeenCalled();
   });
 
   it("refuses a journal it cannot read", async () => {

@@ -11,7 +11,9 @@ this project.
 - Secrets stay in the host. A tool's `invoke()` runs in the host, never in the
   sandbox.
 - Every run has hard limits: time, memory, number of tool calls, output size,
-  and how much console output the journal keeps.
+  the size of one tool's output, and how much console output the journal keeps.
+- Each pause for approval resumes once. A second resume of the same waiting
+  call is refused, so an approved tool does not run twice.
 - `node:vm` is not a security boundary. lockgate does not ship it as an executor.
 - Every tool call passes the policy before it runs. A call that no rule matches
   is denied.

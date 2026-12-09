@@ -8,7 +8,8 @@ import type { JSONSchema, Json } from "../json.js";
 import type { Answer, Policy } from "../policy/policy.js";
 import type { ToolRegistry } from "../registry/registry.js";
 import { type ApiDescription, CODE_TOOL_INPUT_SCHEMA, describeCodeTool } from "./describe.js";
-import { replayOf } from "./replay.js";
+import { type Replay, replayOf } from "./replay.js";
+import { PROCESS_RESUME_LEDGER, type ResumeLedger } from "./resume-ledger.js";
 import { runScript } from "./run-script.js";
 
 export interface CodeModeOptions {
@@ -22,6 +23,12 @@ export interface CodeModeOptions {
   onEvent?: EventListener;
   /** Replaces the default prompt of the code tool. */
   describe?: (api: ApiDescription) => string;
+  /**
+   * Remembers resumed pauses, so resuming the same waiting call twice is refused
+   * instead of running the approved tool twice. The default remembers them in this
+   * process only. Give a shared ledger when several processes resume runs.
+   */
+  resumes?: ResumeLedger;
 }
 
 /** Per-run input from the host. None of it enters the sandbox or the journal. */
@@ -53,7 +60,10 @@ export interface CodeTool {
   /** The `.d.ts` text the model sees. */
   readonly typings: string;
   execute(input: { code: string }, options?: RunOptions): Promise<CodeResult>;
-  /** Continues a suspended run with a human's answer. Completed tool calls do not run again. */
+  /**
+   * Continues a suspended run with a human's answer. Completed tool calls do not run again.
+   * Each pause can be resumed once: a second resume of the same journal is refused.
+   */
   resume(journal: Journal, answer: Answer, options?: RunOptions): Promise<CodeResult>;
 }
 
@@ -63,10 +73,12 @@ export const DEFAULT_LIMITS: RunLimits = {
   maxToolCalls: 100,
   maxOutputBytes: 64 * 1024,
   maxLogBytes: 64 * 1024,
+  maxToolOutputBytes: 1024 * 1024,
 };
 
 export function codeMode(options: CodeModeOptions): CodeTool {
   const { registry, executor, policy, onEvent } = options;
+  const resumes = options.resumes ?? PROCESS_RESUME_LEDGER;
   const compiler = options.compiler ?? plainJavaScript();
   const describe = options.describe ?? describeCodeTool;
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
@@ -95,10 +107,23 @@ export function codeMode(options: CodeModeOptions): CodeTool {
 
     resume(journal, answer, runOptions = {}) {
       const replay = replayOf(journal, answer);
-      const continued = { ...journal, events: [...journal.events] };
-      const recorder = createRecorder(continued, onEvent);
-      recorder.record({ type: "run.resumed", callId: replay.pendingCallId, answer });
-      return runScript({ ...stages, code: replay.code, recorder, replay, runOptions });
+      return claimPause(resumes, replay, journal.runId).then(() =>
+        continueRun(journal, replay, runOptions),
+      );
     },
   };
+
+  function continueRun(journal: Journal, replay: Replay, runOptions: RunOptions) {
+    const continued = { ...journal, events: [...journal.events] };
+    const recorder = createRecorder(continued, onEvent);
+    recorder.record({ type: "run.resumed", callId: replay.pendingCallId, answer: replay.answer });
+    return runScript({ ...stages, code: replay.code, recorder, replay, runOptions });
+  }
+}
+
+async function claimPause(resumes: ResumeLedger, replay: Replay, runId: string): Promise<void> {
+  if (await resumes.claim(replay.pauseId)) return;
+  throw new Error(
+    `The call ${replay.pendingCallId} of run ${runId} was already resumed. Resuming it again would repeat what the human answered.`,
+  );
 }
