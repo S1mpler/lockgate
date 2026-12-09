@@ -1,0 +1,9 @@
+# Generated on every build from the packages and /docs. Edit the sources instead.
+/api/
+/packages/
+/project/
+/public/brand/
+/public/favicon.*
+/public/apple-touch-icon.png
+/.vitepress/cache/
+/.vitepress/dist/

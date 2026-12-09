@@ -7,6 +7,10 @@
 
 # Documentation
 
+The documentation site, with guides and the API reference, is at
+**[s1mpler.github.io/lockgate/docs](https://s1mpler.github.io/lockgate/docs/)**.
+It is built from these files.
+
 | Read this                               | To learn                                                     |
 | --------------------------------------- | ------------------------------------------------------------ |
 | [Proposal](proposal.md)                 | The problem, how Code Mode works, the design and the risks   |

@@ -1,0 +1,48 @@
+---
+layout: home
+
+hero:
+  name: lockgate
+  text: Code Mode for the agent you already have
+  tagline: One typed code tool instead of hundreds of tool schemas. The model writes a script, a sandbox runs it, a policy checks every tool call, and only the answer comes back.
+  image:
+    light: /brand/lockgate-mark-black.svg
+    dark: /brand/lockgate-mark-white.svg
+    alt: lockgate
+  actions:
+    - theme: brand
+      text: Get started
+      link: /guide/getting-started
+    - theme: alt
+      text: What is lockgate?
+      link: /guide/introduction
+    - theme: alt
+      text: API reference
+      link: /api/
+
+features:
+  - icon: "{ }"
+    title: A lean context
+    details: Your tools become one compact TypeScript API. The model sees types, not a JSON schema per tool.
+    link: /guide/tools
+  - icon: "▶"
+    title: No round trips
+    details: Loops, filters and joins run in the sandbox. Only the script's final value enters the model's context.
+    link: /guide/sandbox
+  - icon: "✓"
+    title: Every call checked
+    details: A policy allows, asks or denies each tool call. Runs pause for a human and resume where they stopped.
+    link: /guide/policies
+  - icon: "⇄"
+    title: Any framework
+    details: Adapters for the Vercel AI SDK, Anthropic, OpenAI, OpenAI Agents, LangChain and any MCP client.
+    link: /guide/adapters
+  - icon: "⧉"
+    title: MCP servers as typed functions
+    details: Load the tools of any MCP server. Tokens stay in your process; the script never sees them.
+    link: /guide/mcp
+  - icon: "≡"
+    title: A journal of every run
+    details: Code, tool calls, policy decisions and results are events you can log, audit and replay.
+    link: /guide/events
+---

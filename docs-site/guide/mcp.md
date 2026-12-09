@@ -1,0 +1,71 @@
+# MCP servers as tools
+
+`mcp()` loads the tools of an MCP server into the registry. The model then calls
+them as typed functions inside one script, instead of one tool call each.
+
+```ts
+import { createRegistry } from "@forceps/lockgate";
+import { mcp } from "@forceps/lockgate/mcp";
+
+const crm = mcp("https://crm.example.com/mcp", {
+  headers: { Authorization: `Bearer ${process.env.CRM_TOKEN}` },
+  effects: { "list-customers": "read", "get-customer": "read" },
+});
+
+const registry = await createRegistry([crm]);
+// on shutdown: await crm.close();
+```
+
+The token stays in your process. The script never sees it.
+
+## Transports
+
+- A URL connects over Streamable HTTP.
+- Any transport of the MCP SDK works too: stdio, WebSocket, in-memory.
+
+```ts
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const files = mcp(new StdioClientTransport({ command: "my-mcp-server" }), { namespace: "files" });
+```
+
+## Names
+
+A script calls a tool as `codemode.<namespace>.<tool>`. The namespace is the
+server's own name unless you pass `namespace`.
+
+| On the server        | In the script              |
+| -------------------- | -------------------------- |
+| `list_customers`     | `crm.list_customers`       |
+| `create-issue`       | `github.createIssue`       |
+| `issues/add-comment` | `github.issues.addComment` |
+
+## Effects: every MCP tool writes until you say otherwise
+
+A server can describe its tools with hints, but a hint is only the server's
+claim. So by default every MCP tool counts as a `write`, and the
+[default policy](/guide/policies#the-default-policy) asks a human before each
+call. Change that in one of two ways:
+
+- **Declare effects yourself**, by the tool's name on the server. This always wins:
+
+  ```ts
+  mcp(url, { effects: { "list-customers": "read", "delete-customer": "destructive" } });
+  ```
+
+- **Trust the server's hints**, for a server you run or have reviewed:
+
+  ```ts
+  mcp(url, { trustEffectHints: true });
+  ```
+
+Each tool records where its effect came from: `declared`, `hinted` or `assumed`.
+
+## Results
+
+- Structured content is returned as it is.
+- Text is returned as a string, or parsed if it is JSON.
+- A result the server marks as an error throws in the script, with the server's
+  message.
+
+See the [package page](/packages/source-mcp) for every option.

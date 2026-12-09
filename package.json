@@ -14,11 +14,13 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm lint:packages",
-    "clean": "pnpm -r exec rm -rf dist *.tsbuildinfo",
+    "clean": "pnpm -r --filter \"./packages/*\" exec rm -rf dist *.tsbuildinfo",
     "changeset": "changeset",
     "version-packages": "changeset version && biome check --write .",
     "release": "pnpm build && changeset publish",
-    "lint:packages": "pnpm build && pnpm -r exec publint --strict && pnpm -r exec attw --pack . --profile esm-only"
+    "lint:packages": "pnpm build && pnpm -r --filter \"./packages/*\" exec publint --strict && pnpm -r --filter \"./packages/*\" exec attw --pack . --profile esm-only",
+    "docs:dev": "pnpm --filter lockgate-docs dev",
+    "docs:build": "pnpm --filter lockgate-docs build"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

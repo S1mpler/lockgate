@@ -19,7 +19,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/README.md">Docs</a> ·
+  <a href="https://s1mpler.github.io/lockgate/docs/">Documentation</a> ·
+  <a href="https://s1mpler.github.io/lockgate/docs/guide/getting-started">Get started</a> ·
+  <a href="https://s1mpler.github.io/lockgate/docs/api/">API</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="SECURITY.md">Security</a>
@@ -98,7 +100,12 @@ await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: 
 
 ## Documentation
 
-Start at the [docs index](docs/README.md).
+**[s1mpler.github.io/lockgate/docs](https://s1mpler.github.io/lockgate/docs/)** has
+the guides, a page per package and an API reference generated from the code. It
+is rebuilt on every change to `main`.
+
+The sources live in this repository: [`docs/`](docs/README.md), the package
+READMEs and the guides in [`docs-site/`](docs-site).
 
 - [Proposal](docs/proposal.md): the problem, the design and the risks
 - [Architecture](docs/architecture.md): how the packages fit together
