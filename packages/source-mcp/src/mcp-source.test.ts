@@ -1,0 +1,182 @@
+import type { CallContext, ToolDescriptor } from "@lockgate/core";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { type McpOptions, type McpSource, mcp } from "./mcp-source.js";
+
+const CUSTOMERS = [
+  { id: "acme", tier: "enterprise" },
+  { id: "globex", tier: "starter" },
+];
+
+function crmServer(): McpServer {
+  const server = new McpServer({ name: "acme-crm", version: "1.0.0" });
+
+  server.registerTool(
+    "list-customers",
+    {
+      description: "List customers by tier.",
+      inputSchema: { tier: z.enum(["enterprise", "starter"]) },
+      outputSchema: { customers: z.array(z.object({ id: z.string(), tier: z.string() })) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ tier }) => {
+      const customers = CUSTOMERS.filter((customer) => customer.tier === tier);
+      return {
+        structuredContent: { customers },
+        content: [{ type: "text", text: JSON.stringify({ customers }) }],
+      };
+    },
+  );
+  server.registerTool(
+    "notes.add",
+    { description: "Add a note.", inputSchema: { text: z.string() } },
+    async ({ text }) => ({ content: [{ type: "text", text: `saved: ${text}` }] }),
+  );
+  server.registerTool(
+    "customers/delete",
+    { inputSchema: { id: z.string() }, annotations: { destructiveHint: true } },
+    async () => ({ content: [{ type: "text", text: '{"deleted":true}' }] }),
+  );
+  server.registerTool(
+    "archive",
+    { inputSchema: {}, annotations: { destructiveHint: false } },
+    async () => ({ isError: true, content: [{ type: "text", text: "archive is offline" }] }),
+  );
+  return server;
+}
+
+const callContext: CallContext = {
+  runId: "run",
+  callId: "call-1",
+  signal: new AbortController().signal,
+  context: undefined,
+};
+
+describe("mcp()", () => {
+  let source: McpSource | undefined;
+  afterEach(() => source?.close());
+
+  async function crmTools(options?: McpOptions): Promise<Map<string, ToolDescriptor>> {
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await crmServer().connect(serverSide);
+    source = mcp(clientSide, options);
+    const tools = await source.load();
+    return new Map(tools.map((tool) => [tool.name, tool]));
+  }
+
+  function toolNamed(tools: Map<string, ToolDescriptor>, name: string): ToolDescriptor {
+    const tool = tools.get(name);
+    if (tool === undefined) throw new Error(`No tool ${name} in ${[...tools.keys()].join(", ")}`);
+    return tool;
+  }
+
+  it("names the tools after the server, as JavaScript paths", async () => {
+    const tools = await crmTools();
+
+    expect([...tools.keys()]).toEqual([
+      "acmeCrm.listCustomers",
+      "acmeCrm.notes.add",
+      "acmeCrm.customers.delete",
+      "acmeCrm.archive",
+    ]);
+  });
+
+  it("uses the namespace the host chooses", async () => {
+    const tools = await crmTools({ namespace: "crm" });
+
+    expect(tools.has("crm.listCustomers")).toBe(true);
+  });
+
+  it("carries the description and the schemas", async () => {
+    const listCustomers = toolNamed(await crmTools(), "acmeCrm.listCustomers");
+
+    expect(listCustomers.description).toBe("List customers by tier.");
+    expect(listCustomers.input).toMatchObject({
+      type: "object",
+      properties: { tier: { enum: ["enterprise", "starter"] } },
+      required: ["tier"],
+    });
+    expect(listCustomers.output).toMatchObject({
+      properties: { customers: { type: "array" } },
+    });
+    expect(listCustomers.outputSource).toBe("declared");
+  });
+
+  it("assumes every tool writes until the host says otherwise", async () => {
+    const tools = await crmTools();
+
+    for (const tool of tools.values()) {
+      expect(tool).toMatchObject({ effects: "write", effectsSource: "assumed" });
+    }
+  });
+
+  it("uses the server's hints only when the host trusts them", async () => {
+    const tools = await crmTools({ trustEffectHints: true });
+
+    expect(toolNamed(tools, "acmeCrm.listCustomers")).toMatchObject({
+      effects: "read",
+      effectsSource: "hinted",
+    });
+    expect(toolNamed(tools, "acmeCrm.customers.delete")).toMatchObject({
+      effects: "destructive",
+      effectsSource: "hinted",
+    });
+    expect(toolNamed(tools, "acmeCrm.archive")).toMatchObject({
+      effects: "write",
+      effectsSource: "hinted",
+    });
+    expect(toolNamed(tools, "acmeCrm.notes.add")).toMatchObject({
+      effects: "write",
+      effectsSource: "assumed",
+    });
+  });
+
+  it("puts the host's declaration above the server's hint", async () => {
+    const tools = await crmTools({
+      trustEffectHints: true,
+      effects: { "list-customers": "destructive", "notes.add": "read" },
+    });
+
+    expect(toolNamed(tools, "acmeCrm.listCustomers")).toMatchObject({
+      effects: "destructive",
+      effectsSource: "declared",
+    });
+    expect(toolNamed(tools, "acmeCrm.notes.add")).toMatchObject({
+      effects: "read",
+      effectsSource: "declared",
+    });
+  });
+
+  it("returns structured content from a call", async () => {
+    const listCustomers = toolNamed(await crmTools(), "acmeCrm.listCustomers");
+
+    const output = await listCustomers.invoke({ tier: "enterprise" }, callContext);
+
+    expect(output).toEqual({ customers: [{ id: "acme", tier: "enterprise" }] });
+  });
+
+  it("returns text, and parses it when it is JSON", async () => {
+    const tools = await crmTools();
+
+    expect(
+      await toolNamed(tools, "acmeCrm.notes.add").invoke({ text: "call back" }, callContext),
+    ).toBe("saved: call back");
+    expect(
+      await toolNamed(tools, "acmeCrm.customers.delete").invoke({ id: "acme" }, callContext),
+    ).toEqual({ deleted: true });
+  });
+
+  it("throws the server's message when a tool reports an error", async () => {
+    const archive = toolNamed(await crmTools(), "acmeCrm.archive");
+
+    await expect(archive.invoke({}, callContext)).rejects.toThrow("archive is offline");
+  });
+
+  it("throws when the server rejects the input", async () => {
+    const listCustomers = toolNamed(await crmTools(), "acmeCrm.listCustomers");
+
+    await expect(listCustomers.invoke({ tier: "platinum" }, callContext)).rejects.toThrow(/tier/);
+  });
+});
