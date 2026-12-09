@@ -27,6 +27,7 @@
 | [`@lockgate/adapter-ai-sdk`](../packages/adapter-ai-sdk)       | Using the code tool with the Vercel AI SDK, approvals and run logs    |
 | [`@lockgate/adapter-mcp`](../packages/adapter-mcp)             | Serving the code tool to MCP clients, and approval through the client |
 | [`@lockgate/adapter-anthropic`](../packages/adapter-anthropic) | Using the code tool with the Anthropic SDK                            |
+| [`@lockgate/adapter-openai`](../packages/adapter-openai)       | Using the code tool with the OpenAI SDK                               |
 | [`@lockgate/testkit`](../packages/testkit)                     | The conformance tests for an executor of your own                     |
 
 To change the code, read [CONTRIBUTING.md](../CONTRIBUTING.md) and

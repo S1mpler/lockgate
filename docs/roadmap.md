@@ -59,7 +59,7 @@ format. It holds no logic of its own. Every adapter does the same five things:
 | `adapter-ai-sdk`        | Vercel AI SDK              | v0.1 done | A tool for `generateText`, `streamText` and agents                                       |
 | `adapter-mcp`           | Any MCP client             | v0.2 done | An MCP server with one `code` tool                                                       |
 | `adapter-anthropic`     | Anthropic SDK              | v0.2 done | A tool definition, a handler for `tool_use` blocks, and a tool for the SDK's tool runner |
-| `adapter-openai`        | OpenAI SDK                 | v0.2      | A function tool definition and a handler for its calls                                   |
+| `adapter-openai`        | OpenAI SDK                 | v0.2 done | Function tool definitions and handlers for the Responses and Chat Completions APIs       |
 | `adapter-openai-agents` | OpenAI Agents SDK          | v0.5      | A tool for an agent                                                                      |
 | `adapter-langchain`     | LangChain.js and LangGraph | v0.5      | A structured tool                                                                        |
 | `adapter-mastra`        | Mastra                     | v0.5      | A tool for an agent or a workflow                                                        |
