@@ -8,6 +8,17 @@
 <p align="center"><strong>Code Mode for the agent you already have.</strong></p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/npm/v/lockgate?label=npm" alt="npm version"></a>
+  <a href="https://github.com/S1mpler/lockgate/actions/workflows/ci.yml"><img src="https://github.com/S1mpler/lockgate/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/S1mpler/lockgate/actions/workflows/release.yml"><img src="https://github.com/S1mpler/lockgate/actions/workflows/release.yml/badge.svg?branch=main" alt="Release status"></a>
+  <a href="https://github.com/S1mpler/lockgate/releases"><img src="https://img.shields.io/github/release-date/S1mpler/lockgate?label=last%20release" alt="Last release"></a>
+  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/npm/dm/lockgate" alt="npm downloads"></a>
+  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/node/v/lockgate" alt="Node version"></a>
+  <a href="https://www.npmjs.com/package/lockgate"><img src="https://img.shields.io/npm/types/lockgate" alt="TypeScript types"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/S1mpler/lockgate" alt="License"></a>
+</p>
+
+<p align="center">
   <a href="docs/README.md">Docs</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
@@ -56,20 +67,20 @@ await generateText({ model, prompt, tools: { code: aiSdkTool(code) }, stopWhen: 
 
 ## Packages
 
-| Package                                                             | Purpose                                                                                                |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [`lockgate`](packages/lockgate)                                     | One install for the common setup; re-exports the packages below                                        |
-| [`@lockgate/core`](packages/core)                                   | Tool descriptors, `defineTool`, registry, `.d.ts` generation, policies, event journal, the `code` tool |
-| [`@lockgate/compiler`](packages/compiler)                           | Strips types from the model's TypeScript and type-checks it before a run                               |
-| [`@lockgate/source-mcp`](packages/source-mcp)                       | Load tools from MCP servers                                                                            |
-| [`@lockgate/executor-quickjs`](packages/executor-quickjs)           | In-process QuickJS (WASM) sandbox                                                                      |
-| [`@lockgate/adapter-ai-sdk`](packages/adapter-ai-sdk)               | Use the `code` tool with the Vercel AI SDK                                                             |
-| [`@lockgate/adapter-mcp`](packages/adapter-mcp)                     | Serve the `code` tool to any MCP client: Claude Code, Cursor, agent frameworks                         |
-| [`@lockgate/adapter-anthropic`](packages/adapter-anthropic)         | Use the `code` tool with the Anthropic SDK, in your own loop or its tool runner                        |
-| [`@lockgate/adapter-openai`](packages/adapter-openai)               | Use the `code` tool with the OpenAI SDK: Responses and Chat Completions                                |
-| [`@lockgate/adapter-openai-agents`](packages/adapter-openai-agents) | Use the `code` tool as a tool of an OpenAI Agents SDK agent                                            |
-| [`@lockgate/adapter-langchain`](packages/adapter-langchain)         | Use the `code` tool with LangChain.js and LangGraph                                                    |
-| [`@lockgate/testkit`](packages/testkit)                             | Conformance tests for executors, and a fake executor for unit tests                                    |
+| Package                                                             | Version                                                                                                                                      | Purpose                                                                                                |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [`lockgate`](packages/lockgate)                                     | [![npm](https://img.shields.io/npm/v/lockgate?label=)](https://www.npmjs.com/package/lockgate)                                               | One install for the common setup; re-exports the packages below                                        |
+| [`@lockgate/core`](packages/core)                                   | [![npm](https://img.shields.io/npm/v/@lockgate/core?label=)](https://www.npmjs.com/package/@lockgate/core)                                   | Tool descriptors, `defineTool`, registry, `.d.ts` generation, policies, event journal, the `code` tool |
+| [`@lockgate/compiler`](packages/compiler)                           | [![npm](https://img.shields.io/npm/v/@lockgate/compiler?label=)](https://www.npmjs.com/package/@lockgate/compiler)                           | Strips types from the model's TypeScript and type-checks it before a run                               |
+| [`@lockgate/source-mcp`](packages/source-mcp)                       | [![npm](https://img.shields.io/npm/v/@lockgate/source-mcp?label=)](https://www.npmjs.com/package/@lockgate/source-mcp)                       | Load tools from MCP servers                                                                            |
+| [`@lockgate/executor-quickjs`](packages/executor-quickjs)           | [![npm](https://img.shields.io/npm/v/@lockgate/executor-quickjs?label=)](https://www.npmjs.com/package/@lockgate/executor-quickjs)           | In-process QuickJS (WASM) sandbox                                                                      |
+| [`@lockgate/adapter-ai-sdk`](packages/adapter-ai-sdk)               | [![npm](https://img.shields.io/npm/v/@lockgate/adapter-ai-sdk?label=)](https://www.npmjs.com/package/@lockgate/adapter-ai-sdk)               | Use the `code` tool with the Vercel AI SDK                                                             |
+| [`@lockgate/adapter-mcp`](packages/adapter-mcp)                     | [![npm](https://img.shields.io/npm/v/@lockgate/adapter-mcp?label=)](https://www.npmjs.com/package/@lockgate/adapter-mcp)                     | Serve the `code` tool to any MCP client: Claude Code, Cursor, agent frameworks                         |
+| [`@lockgate/adapter-anthropic`](packages/adapter-anthropic)         | [![npm](https://img.shields.io/npm/v/@lockgate/adapter-anthropic?label=)](https://www.npmjs.com/package/@lockgate/adapter-anthropic)         | Use the `code` tool with the Anthropic SDK, in your own loop or its tool runner                        |
+| [`@lockgate/adapter-openai`](packages/adapter-openai)               | [![npm](https://img.shields.io/npm/v/@lockgate/adapter-openai?label=)](https://www.npmjs.com/package/@lockgate/adapter-openai)               | Use the `code` tool with the OpenAI SDK: Responses and Chat Completions                                |
+| [`@lockgate/adapter-openai-agents`](packages/adapter-openai-agents) | [![npm](https://img.shields.io/npm/v/@lockgate/adapter-openai-agents?label=)](https://www.npmjs.com/package/@lockgate/adapter-openai-agents) | Use the `code` tool as a tool of an OpenAI Agents SDK agent                                            |
+| [`@lockgate/adapter-langchain`](packages/adapter-langchain)         | [![npm](https://img.shields.io/npm/v/@lockgate/adapter-langchain?label=)](https://www.npmjs.com/package/@lockgate/adapter-langchain)         | Use the `code` tool with LangChain.js and LangGraph                                                    |
+| [`@lockgate/testkit`](packages/testkit)                             | [![npm](https://img.shields.io/npm/v/@lockgate/testkit?label=)](https://www.npmjs.com/package/@lockgate/testkit)                             | Conformance tests for executors and adapters, and a fake executor for unit tests                       |
 
 ## Documentation
 
