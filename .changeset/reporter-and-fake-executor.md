@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/core": minor
 "@lockgate/testkit": minor
 ---

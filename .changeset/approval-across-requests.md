@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/core": minor
 "@lockgate/adapter-anthropic": minor
 "@lockgate/adapter-openai": minor

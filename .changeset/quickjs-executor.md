@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/executor-quickjs": minor
 "@lockgate/testkit": minor
 ---

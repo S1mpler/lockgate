@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/adapter-openai-agents": minor
 "lockgate": minor
 ---

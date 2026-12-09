@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/adapter-anthropic": minor
 "lockgate": minor
 ---

@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/compiler": minor
 "lockgate": minor
 ---

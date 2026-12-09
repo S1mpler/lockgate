@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/adapter-langchain": minor
 "lockgate": minor
 ---

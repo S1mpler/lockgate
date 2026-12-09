@@ -1,5 +1,4 @@
 ---
-
 "@lockgate/adapter-mcp": minor
 "@lockgate/adapter-ai-sdk": minor
 "@lockgate/core": minor
