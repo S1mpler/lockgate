@@ -1,0 +1,54 @@
+{
+  "name": "lockgate",
+  "version": "0.0.0",
+  "description": "Code Mode for the agent you already have. One install for the common setup.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/S1mpler/lockgate.git",
+    "directory": "packages/lockgate"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "lockgate-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./compiler": {
+      "lockgate-source": "./src/compiler.ts",
+      "types": "./dist/compiler.d.ts",
+      "default": "./dist/compiler.js"
+    },
+    "./quickjs": {
+      "lockgate-source": "./src/quickjs.ts",
+      "types": "./dist/quickjs.d.ts",
+      "default": "./dist/quickjs.js"
+    },
+    "./mcp": {
+      "lockgate-source": "./src/mcp.ts",
+      "types": "./dist/mcp.d.ts",
+      "default": "./dist/mcp.js"
+    },
+    "./ai-sdk": {
+      "lockgate-source": "./src/ai-sdk.ts",
+      "types": "./dist/ai-sdk.d.ts",
+      "default": "./dist/ai-sdk.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@lockgate/adapter-ai-sdk": "workspace:*",
+    "@lockgate/compiler": "workspace:*",
+    "@lockgate/core": "workspace:*",
+    "@lockgate/executor-quickjs": "workspace:*",
+    "@lockgate/source-mcp": "workspace:*"
+  }
+}

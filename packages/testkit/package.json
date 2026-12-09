@@ -1,12 +1,12 @@
 {
-  "name": "@lockgate/source-zod",
+  "name": "@lockgate/testkit",
   "version": "0.0.0",
-  "description": "Define lockgate tools with Zod schemas.",
+  "description": "Conformance tests for executors and a fake executor for unit tests.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/S1mpler/lockgate.git",
-    "directory": "packages/source-zod"
+    "directory": "packages/testkit"
   },
   "type": "module",
   "sideEffects": false,

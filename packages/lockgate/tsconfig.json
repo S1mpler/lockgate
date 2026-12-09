@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../core" },
+    { "path": "../compiler" },
+    { "path": "../executor-quickjs" },
+    { "path": "../source-mcp" },
+    { "path": "../adapter-ai-sdk" }
+  ]
+}

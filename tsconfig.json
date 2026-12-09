@@ -2,9 +2,11 @@
   "files": [],
   "references": [
     { "path": "packages/core" },
+    { "path": "packages/compiler" },
     { "path": "packages/source-mcp" },
-    { "path": "packages/source-zod" },
     { "path": "packages/executor-quickjs" },
-    { "path": "packages/adapter-ai-sdk" }
+    { "path": "packages/adapter-ai-sdk" },
+    { "path": "packages/testkit" },
+    { "path": "packages/lockgate" }
   ]
 }
