@@ -83,8 +83,9 @@ Work that all adapters share:
   request from a `WaitingCall`, which is plain JSON. The Anthropic, OpenAI and
   AI SDK adapters expose it. The MCP adapter asks the person at the client
   instead. See [decision 0020](decisions/0020-approval-across-requests.md).
-- **An adapter conformance suite in `testkit`**, like the one for executors, that
-  checks the five points above.
+- **Done: an adapter conformance suite in `testkit`.**
+  `describeAdapterConformance` checks the five points above. All four adapters
+  run it. See [decision 0021](decisions/0021-adapter-conformance.md).
 
 ## Open questions
 

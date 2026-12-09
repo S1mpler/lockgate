@@ -53,6 +53,9 @@ and [docs/architecture.md](docs/architecture.md) before larger changes.
 - Every executor runs the conformance suite from `@lockgate/testkit`. It proves
   the sandbox cannot reach the network, the file system or the host environment,
   and that the limits hold.
+- Every adapter runs the adapter conformance suite from `@lockgate/testkit`. It
+  proves the adapter keeps the five points of the adapter contract in
+  [docs/roadmap.md](docs/roadmap.md#adapters).
 
 ## Security
 
