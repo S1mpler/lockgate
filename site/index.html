@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>lockgate</title>
+    <meta name="description" content="lockgate: a portable Code Mode layer for Node. Website coming soon.">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #111;
+        --muted: #666;
+        --bg: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #f2f2f2;
+          --muted: #999;
+          --bg: #0b0b0b;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        color: var(--fg);
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        display: grid;
+        justify-items: center;
+        gap: 1.5rem;
+        padding: 2rem;
+        text-align: center;
+      }
+      img {
+        width: min(340px, 80vw);
+        height: auto;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="brand/lockgate-logo-white.svg">
+        <img src="brand/lockgate-logo-black.svg" alt="lockgate">
+      </picture>
+      <p>Website coming soon.</p>
+      <p><a href="https://github.com/S1mpler/lockgate">View on GitHub</a></p>
+    </main>
+  </body>
+</html>
