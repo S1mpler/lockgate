@@ -37,22 +37,24 @@ sends the lines somewhere else.
 
 Every event has a `runId`, a sequence number `seq` and a timestamp `at`.
 
-| Type               | When                                                  |
-| ------------------ | ----------------------------------------------------- |
-| `run.started`      | A run starts. Holds the code and the executor.        |
-| `compile.rejected` | The script did not compile. Holds the diagnostics.    |
-| `tool.requested`   | The script called a tool. Holds the tool and input.   |
-| `policy.decided`   | The policy decided about a call, and which rule did.  |
-| `tool.completed`   | The tool returned. Holds the output and the duration. |
-| `tool.failed`      | The tool threw. Holds the message and the duration.   |
-| `tool.simulated`   | A dry run simulated a write. Holds the output.        |
-| `sandbox.log`      | The script wrote to `console`.                        |
-| `run.suspended`    | A call waits for a human.                             |
-| `run.resumed`      | A human answered, and the run continues.              |
-| `run.completed`    | The run finished with a value.                        |
-| `run.planned`      | A dry run finished. Holds the value and the plan.     |
-| `plan.applied`     | A run started with an approved plan. Names the plan.  |
-| `run.failed`       | The run failed: compile, runtime, denial or limit.    |
+| Type               | When                                                   |
+| ------------------ | ------------------------------------------------------ |
+| `run.started`      | A run starts. Holds the code and the executor.         |
+| `compile.rejected` | The script did not compile. Holds the diagnostics.     |
+| `tool.requested`   | The script called a tool. Holds the tool and input.    |
+| `policy.decided`   | The policy decided about a call, and which rule did.   |
+| `quota.charged`    | A quota counted the call. Holds the units and the use. |
+| `quota.exceeded`   | A quota refused the call. The tool did not run.        |
+| `tool.completed`   | The tool returned. Holds the output and the duration.  |
+| `tool.failed`      | The tool threw. Holds the message and the duration.    |
+| `tool.simulated`   | A dry run simulated a write. Holds the output.         |
+| `sandbox.log`      | The script wrote to `console`.                         |
+| `run.suspended`    | A call waits for a human.                              |
+| `run.resumed`      | A human answered, and the run continues.               |
+| `run.completed`    | The run finished with a value.                         |
+| `run.planned`      | A dry run finished. Holds the value and the plan.      |
+| `plan.applied`     | A run started with an approved plan. Names the plan.   |
+| `run.failed`       | The run failed: compile, runtime, denial or limit.     |
 
 See [`RunEventBody`](/api/@forceps/lockgate-core/type-aliases/RunEventBody) for
 the exact shapes.

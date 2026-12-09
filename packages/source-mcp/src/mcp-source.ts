@@ -7,6 +7,7 @@ import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
 import { outputOf } from "./call-result.js";
 import { type EffectOptions, effectsOf, type ToolEffects } from "./effects.js";
 import { loadWarnings } from "./load-warnings.js";
+import { checkPins, pinsOf, type ToolPins } from "./pins.js";
 import { identifierFrom, scriptNameFor } from "./script-name.js";
 
 export interface McpOptions extends EffectOptions {
@@ -20,9 +21,21 @@ export interface McpOptions extends EffectOptions {
    * Pass `() => {}` to silence it.
    */
   onWarning?: (message: string) => void;
+  /**
+   * The pin of each tool you reviewed, by the tool's MCP name, as `pins()` returns them.
+   * With pins, a tool loads only if its name, description, schemas and annotations are
+   * unchanged. A changed or new tool does not load, and `onWarning` says why.
+   * Without pins, every tool loads.
+   */
+  pins?: ToolPins;
 }
 
 export interface McpSource extends ToolSource {
+  /**
+   * The current pin of every tool on the server, by its MCP name.
+   * Review the tools, then save the result and pass it as `pins`.
+   */
+  pins(): Promise<ToolPins>;
   /** Closes the connection to the server. */
   close(): Promise<void>;
 }
@@ -46,15 +59,22 @@ export function mcp(server: string | URL | Transport, options: McpOptions = {}):
     async load() {
       await connected();
       const namespace = options.namespace ?? serverNameOf(client);
-      const tools = (await listAllTools(client)).map((tool) => ({
-        ...tool,
-        ...effectsOf(tool, options),
-      }));
+      const source = `MCP server "${namespace}"`;
+      const listed = await listAllTools(client);
+      const { pinned, warnings: pinWarnings } =
+        options.pins === undefined
+          ? { pinned: listed, warnings: [] }
+          : checkPins(source, listed, options.pins);
+      const tools = pinned.map((tool) => ({ ...tool, ...effectsOf(tool, options) }));
       const warn = options.onWarning ?? warnOnConsole;
-      for (const warning of loadWarnings(`MCP server "${namespace}"`, tools, options)) {
+      for (const warning of [...pinWarnings, ...loadWarnings(source, listed, tools, options)]) {
         warn(warning);
       }
       return tools.map((tool) => descriptorOf(tool, namespace, client));
+    },
+    async pins() {
+      await connected();
+      return pinsOf(await listAllTools(client));
     },
     close: () => client.close(),
   };

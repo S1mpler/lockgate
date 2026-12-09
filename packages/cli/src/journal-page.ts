@@ -69,6 +69,9 @@ function kindOf(event: RunEvent): "tool" | "policy" | "error" | "log" | "run" {
       return "tool";
     case "policy.decided":
       return event.decision.kind === "allow" ? "policy" : "error";
+    case "quota.charged":
+      return "policy";
+    case "quota.exceeded":
     case "tool.failed":
     case "run.failed":
     case "compile.rejected":
@@ -102,6 +105,10 @@ function summaryOf(event: RunEvent, toolOf: (callId: string) => string): string 
             : "";
       return `${decision.kind} by ${decision.rule}${detail}`;
     }
+    case "quota.charged":
+      return `${event.quota}: ${event.used} of ${event.max} used`;
+    case "quota.exceeded":
+      return `${event.quota}: ${event.used} of ${event.max} used, needs ${event.units}, resets at ${event.resetsAt}`;
     case "tool.completed":
       return `${toolOf(event.callId)} in ${event.durationMs} ms`;
     case "tool.failed":

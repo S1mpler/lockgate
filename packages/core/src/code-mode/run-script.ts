@@ -4,6 +4,7 @@ import type { Journal, RunError } from "../journal/events.js";
 import type { Recorder } from "../journal/recorder.js";
 import { byteLength, type Json } from "../json.js";
 import type { Policy } from "../policy/policy.js";
+import type { Quota, QuotaStore } from "../quota/quota.js";
 import type { ToolRegistry } from "../registry/registry.js";
 import { excerptAround } from "./code-excerpt.js";
 import type { CodeResult, RunOptions } from "./code-mode.js";
@@ -16,6 +17,8 @@ export interface ScriptRun {
   registry: ToolRegistry;
   executor: Executor;
   policy: Policy;
+  quotas: readonly Quota[];
+  quotaStore: QuotaStore;
   compiler: Compiler;
   limits: RunLimits;
   code: string;
@@ -51,6 +54,7 @@ export async function runProgram(run: ProgramRun, program: string): Promise<Code
     registry,
     policy: run.policy,
     recorder,
+    quotas: { quotas: run.quotas, store: run.quotaStore, recorder },
     maxToolCalls: run.limits.maxToolCalls,
     maxToolOutputBytes: run.limits.maxToolOutputBytes,
     signal,

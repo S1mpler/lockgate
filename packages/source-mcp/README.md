@@ -63,6 +63,32 @@ You have two ways to change that:
 
 Each tool records where its effect came from: `declared`, `hinted` or `assumed`.
 
+## Pins: a tool loads only as you reviewed it
+
+A server can change a tool after you reviewed it: a new description that tells the
+model to do something else, a wider schema, a read-only hint that is no longer true.
+The model would read the new text the next time the tools load.
+
+Pin the tools to stop that. Take the pins once, review the tools, and save them:
+
+```ts
+const crm = mcp(url);
+console.log(JSON.stringify(await crm.pins(), null, 2)); // save as crm-pins.json
+```
+
+Then pass them:
+
+```ts
+import pins from "./crm-pins.json" with { type: "json" };
+
+mcp(url, { pins, effects: { "list-customers": "read" } });
+```
+
+With pins, a tool loads only if its name, title, description, schemas and annotations
+are unchanged. A tool that changed, or a new tool with no pin, does not load, and
+`onWarning` says which and why. Review the change, then update the pin.
+Without `pins`, every tool loads.
+
 ## Results
 
 - Structured content is returned as it is.

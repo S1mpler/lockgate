@@ -19,6 +19,10 @@ export function describeEvent(event: RunEvent, toolOf: (callId: string) => strin
       return `  call ${event.tool}(${short(event.input)})`;
     case "policy.decided":
       return `    policy: ${answered(event.decision)} [${event.decision.rule}]`;
+    case "quota.charged":
+      return `    quota ${event.quota}: ${event.used} of ${event.max} used`;
+    case "quota.exceeded":
+      return `    quota ${event.quota} EXCEEDED: ${event.used} of ${event.max} used, needs ${event.units}, resets at ${event.resetsAt}`;
     case "tool.completed":
       return `  done ${toolOf(event.callId)} in ${event.durationMs} ms: ${short(event.output)}`;
     case "tool.failed":

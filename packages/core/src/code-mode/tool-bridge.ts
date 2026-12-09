@@ -4,6 +4,7 @@ import type { Recorder } from "../journal/recorder.js";
 import { byteLength, type Json, toJson } from "../json.js";
 import { APPROVED_PLAN, type PlanApprovals, type PlannedChange } from "../plan/plan.js";
 import { type Decision, decide, HOST_ANSWER, type Policy } from "../policy/policy.js";
+import { chargeQuotas, type QuotaCheck } from "../quota/charge-quotas.js";
 import type { ToolRegistry } from "../registry/registry.js";
 import type { PendingCall } from "./code-mode.js";
 import { denialMessage, type Replay } from "./replay.js";
@@ -12,6 +13,7 @@ export interface ToolBridgeOptions {
   registry: ToolRegistry;
   policy: Policy;
   recorder: Recorder;
+  quotas: QuotaCheck;
   maxToolCalls: number;
   maxToolOutputBytes: number;
   signal: AbortSignal;
@@ -115,6 +117,16 @@ export class ToolBridge {
     if (decision.kind === "ask") return this.suspendFor(call, decision);
     this.options.recorder.record({ type: "policy.decided", callId, decision });
     if (decision.kind === "deny") return { status: "error", message: denialMessage(decision) };
+    return this.chargeAndInvoke(tool, call, ctx);
+  }
+
+  private async chargeAndInvoke(
+    tool: ToolDescriptor,
+    call: ToolCall,
+    ctx: CallContext,
+  ): Promise<BridgeResponse> {
+    const refusal = await chargeQuotas(this.options.quotas, call, ctx);
+    if (refusal !== undefined) return this.fail(call.callId, refusal);
     return this.invoke(tool, call, ctx);
   }
 
@@ -129,7 +141,10 @@ export class ToolBridge {
     return isApproved ? { kind: "allow", rule: APPROVED_PLAN } : decision;
   }
 
-  /** Reads run as in a real run. Writes are only simulated, and collected as planned changes. */
+  /**
+   * Reads run as in a real run, quotas included. Writes are only simulated, cost no quota,
+   * and are collected as planned changes.
+   */
   private async dryRun(
     tool: ToolDescriptor,
     call: ToolCall,
@@ -140,7 +155,7 @@ export class ToolBridge {
     if (decision.kind === "deny") return { status: "error", message: denialMessage(decision) };
     if (call.effects === "read") {
       return decision.kind === "allow"
-        ? this.invoke(tool, call, ctx)
+        ? this.chargeAndInvoke(tool, call, ctx)
         : this.fail(
             call.callId,
             `${call.tool} reads, but the policy asks a person first, and a dry run asks nobody. Plan without it, or run the script for real.`,
