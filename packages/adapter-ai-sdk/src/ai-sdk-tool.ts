@@ -1,6 +1,12 @@
-import type { CodeTool, Json, RunError } from "@lockgate/core";
+import {
+  type Approve,
+  type CodeTool,
+  type FinishedRun,
+  type Json,
+  type RunError,
+  runToEnd,
+} from "@lockgate/core";
 import { jsonSchema, type Tool, type ToolExecutionOptions, tool } from "ai";
-import { type Approve, type FinishedRun, runToEnd } from "./run-to-end.js";
 
 export interface AiSdkToolOptions {
   /**

@@ -14,6 +14,8 @@ export type {
 export { codeMode, DEFAULT_LIMITS } from "./code-mode/code-mode.js";
 export type { ApiDescription } from "./code-mode/describe.js";
 export { describeCodeTool } from "./code-mode/describe.js";
+export type { Approve, FinishedRun } from "./code-mode/run-to-end.js";
+export { runToEnd } from "./code-mode/run-to-end.js";
 export type { CompileResult, Compiler, Diagnostic } from "./compiler/compiler.js";
 export { plainJavaScript } from "./compiler/compiler.js";
 export type { ToolDefinition } from "./descriptor/define-tool.js";

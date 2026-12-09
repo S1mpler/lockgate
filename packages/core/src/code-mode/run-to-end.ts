@@ -1,4 +1,6 @@
-import type { Answer, CodeResult, CodeTool, RunOptions, ToolCall } from "@lockgate/core";
+import type { ToolCall } from "../bridge/protocol.js";
+import type { Answer } from "../policy/policy.js";
+import type { CodeResult, CodeTool, RunOptions } from "./code-mode.js";
 
 /** Decides a tool call that the policy sent to a human. */
 export type Approve = (pending: ToolCall) => Answer | Promise<Answer>;
@@ -11,14 +13,15 @@ const NOBODY_TO_ASK: Answer = {
 };
 
 /**
- * Runs a script until it completes or fails. Each time the run suspends,
- * the host's `approve` answers and the run resumes. Without `approve`, the answer is no.
+ * Runs a script until it completes or fails. Adapters use this to give a framework one result.
+ * Each time the run suspends, `approve` answers and the run resumes.
+ * Without `approve`, the answer is no.
  */
 export async function runToEnd(
   code: CodeTool,
   script: string,
-  approve: Approve | undefined,
-  runOptions: RunOptions,
+  approve?: Approve,
+  runOptions: RunOptions = {},
 ): Promise<FinishedRun> {
   let result = await code.execute({ code: script }, runOptions);
   while (result.status === "suspended") {
