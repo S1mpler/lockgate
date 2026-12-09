@@ -11,8 +11,7 @@
       "!**/dist",
       "!**/*.tsbuildinfo",
       "!assets",
-      "!.changeset/*.md",
-      "!**/CHANGELOG.md"
+      "!.changeset/*.md"
     ]
   },
   "formatter": {
